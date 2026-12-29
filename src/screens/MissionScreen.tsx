@@ -23,8 +23,8 @@ import {
   getPlanetById,
 } from '../types';
 import { Challenge, MoralOption, generatePlanetChallenge } from '../lib/content';
-import { AvatarSVG } from '../components/VectorArt';
-import { BreathingStar } from '../components/BreathingStar';
+import { AvatarSVG, SolarPanelFractionSVG } from '../components/VectorArt';
+import { NebulaBreath } from '../components/NebulaBreath';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
 import { WordIllustration } from '../components/WordIllustration';
@@ -42,6 +42,12 @@ import {
 } from '../lib/dialogues';
 import { SOCIAL_MICRO_SCENES, WONDER_BY_GALAXY } from '../lib/humanistContent';
 import { appendDiscovery, appendTodayActivity, recordEmotion } from '../lib/storage';
+import {
+  ScaffoldLayer,
+  appendSessionTelemetry,
+  applyZdpAttempt,
+  getScaffoldLayer,
+} from '../lib/pedagogyEngine';
 
 export interface MissionOutcome {
   won: boolean;
@@ -157,8 +163,18 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const [checkinEmotion, setCheckinEmotion] = useState<EmotionDef | null>(null);
   const [softMode, setSoftMode] = useState(false);
   const [wonderRevealed, setWonderRevealed] = useState(false);
+  const [wonderTaps, setWonderTaps] = useState<number[]>([]);
   const [pendingOutcome, setPendingOutcome] = useState<MissionOutcome | null>(null);
   const [socialReply, setSocialReply] = useState<{ text: string; synergy: boolean } | null>(null);
+  const [showVoiceDilemma, setShowVoiceDilemma] = useState(false);
+  const [usedVoiceDilemma, setUsedVoiceDilemma] = useState(false);
+  const [scaffoldLayer, setScaffoldLayer] = useState<ScaffoldLayer>(0);
+  const [unlockedHintSteps, setUnlockedHintSteps] = useState<number[]>([0]);
+  const [gritFlowerBanner, setGritFlowerBanner] = useState(false);
+  const sessionStartRef = useRef(Date.now());
+  const sessionMissesRef = useRef(0);
+  const maxScaffoldRef = useRef<ScaffoldLayer>(0);
+  const hadMissOnCurrentRef = useRef(false);
   const [wonderItem] = useState(() => {
     const arr = WONDER_BY_GALAXY[type] || WONDER_BY_GALAXY.math;
     return arr[Math.floor(Math.random() * arr.length)];
@@ -326,6 +342,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
     const updatedMasteredArr = Array.from(prevMastered).sort((a, b) => a - b);
 
+    let gritNow = false;
     onUpdateProfile((p) => {
       const sk = { ...p.skills[type] };
       sk.attempts += 1;
@@ -350,28 +367,47 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           ? [...p.moralHistory, challenge.moralId]
           : p.moralHistory;
 
-      return {
-        ...p,
-        skills: { ...p.skills, [type]: sk },
-        planetProgress: { ...p.planetProgress, [trackKey]: nextPct },
-        masteredTopics: { ...p.masteredTopics, [type]: updatedMasteredArr },
-        topicMastery: { ...p.topicMastery, [type]: nextPct },
-        readHistory,
-        moralHistory,
-        skillHistory: [
-          ...p.skillHistory.slice(-220),
-          {
-            date: new Date().toLocaleDateString('en-CA'),
-            area: type,
-            level: activeLevelRef.current,
-            planetId: challenge.planetId,
-            correct,
-            seconds: Math.round(elapsed),
-            neededTutor,
-          },
-        ],
-      };
+      const zdpRes = applyZdpAttempt(
+        {
+          ...p,
+          skills: { ...p.skills, [type]: sk },
+          planetProgress: { ...p.planetProgress, [trackKey]: nextPct },
+          masteredTopics: { ...p.masteredTopics, [type]: updatedMasteredArr },
+          topicMastery: { ...p.topicMastery, [type]: nextPct },
+          readHistory,
+          moralHistory,
+          skillHistory: [
+            ...p.skillHistory.slice(-220),
+            {
+              date: new Date().toLocaleDateString('en-CA'),
+              area: type,
+              level: activeLevelRef.current,
+              planetId: challenge.planetId,
+              correct,
+              seconds: Math.round(elapsed),
+              neededTutor,
+            },
+          ],
+        },
+        {
+          skillKey: trackKey,
+          label: displayTitle,
+          area: type,
+          correct,
+          scaffoldLayerUsed: maxScaffoldRef.current,
+          wasRetryAfterMiss: correct && hadMissOnCurrentRef.current,
+        }
+      );
+
+      if (zdpRes.gritAwarded) gritNow = true;
+      return zdpRes.nextProfile;
     });
+
+    if (gritNow) {
+      hadMissOnCurrentRef.current = false;
+      setGritFlowerBanner(true);
+      window.setTimeout(() => setGritFlowerBanner(false), 3200);
+    }
 
     if (masteredNow && onTopicMastered) {
       window.setTimeout(() => onTopicMastered(type, activeLevelRef.current, displayTitle), 450);
@@ -483,7 +519,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     const elapsed = (Date.now() - startedAtRef.current) / 1000;
     responseTimesRef.current.push(elapsed);
     sessionAttemptsRef.current += 1;
+    sessionMissesRef.current += 1;
+    hadMissOnCurrentRef.current = true;
     topicMissesRef.current += 1;
+    const layer = getScaffoldLayer(topicMissesRef.current);
+    setScaffoldLayer(layer);
+    setUnlockedHintSteps(layer >= 2 ? [0] : []);
+    if (layer > maxScaffoldRef.current) maxScaffoldRef.current = layer;
+
     sfxSoftHint();
     setFastStreak(0);
     recordAttempt(false, elapsed, true);
@@ -492,16 +535,23 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       perseveranceCount: (p.perseveranceCount || 0) + 1,
       discoveryNodes: appendDiscovery(p, `Perseveró en ${displayTitle}`, 'effort'),
     }));
-    const msg = customMsg
-      ? `${estrellitaSocraticHint(profile.name)} ${customMsg}`
-      : estrellitaSocraticHint(profile.name);
+
+    const socraticBase = estrellitaSocraticHint(profile.name);
+    const msg = customMsg ? `${socraticBase} ${customMsg}` : socraticBase;
     setTutorMessage(msg);
 
-    // Go to planet's didactic Moon on 2nd consecutive gentle miss!
-    if (topicMissesRef.current >= 2) {
+    // 3-Layer Socratic Scaffolding:
+    // Error 1 -> Socratic question
+    // Error 2 -> Step-by-step interactive visual hints
+    // Error 3 -> Soft transition to planet's Didactic Moon
+    if (layer >= 3) {
       topicMissesRef.current = 0;
+      setScaffoldLayer(0);
       setShowMiniGame(true);
-      speakText(`Vamos a la Luna Didáctica sin reloj para descubrirlo jugando juntos, ${profile.name}.`);
+      speakText(`Vamos a la Luna Didáctica sin reloj para descubrir la base jugando juntos, ${profile.name}.`);
+    } else if (layer === 2) {
+      setMode('tutor');
+      speakText(`Activé pistas visuales paso a paso para ti, ${profile.name}. Toca cada pista para iluminarla.`);
     } else {
       setMode('tutor');
       speakText(msg);
@@ -511,11 +561,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const resumeFromTutor = () => {
     sfxTap();
     setShowMiniGame(false);
-    if (shields <= 0) {
-      triggerLossOrRescue('¡Te quedaste sin escudos!');
+    setMode('warmup');
+    if (scaffoldLayer === 1 || scaffoldLayer === 2) {
+      // Retry the same concept gently so the child can autocorrect and earn gritScore!
+      startedAtRef.current = Date.now();
       return;
     }
-    setMode('warmup');
     spawnChallenge();
   };
 
@@ -571,6 +622,19 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const finishSocialStep = () => {
     if (!pendingOutcome) return;
+    onUpdateProfile((p) =>
+      appendSessionTelemetry(p, {
+        skillKey: trackKey,
+        label: displayTitle,
+        area: type,
+        durationSec: Math.max(10, Math.round((Date.now() - sessionStartRef.current) / 1000)),
+        misses: sessionMissesRef.current,
+        recovered: sessionMissesRef.current > 0,
+        maxScaffoldLayer: maxScaffoldRef.current,
+        usedVoiceDilemma,
+        emotion: checkinEmotion?.id,
+      })
+    );
     onFinish(pendingOutcome);
   };
 
@@ -589,7 +653,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <ArrowLeft className="w-4 h-4" />
             Volver
           </button>
-          <span className="text-xs font-semibold text-cyan-300">Paso 1 de 4 · Check-in</span>
+          <span className="text-xs font-semibold text-cyan-300">Momento 1 de 4 · Check-in</span>
         </div>
 
         <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/95 p-5 sm:p-7 space-y-5 anim-pop-in">
@@ -624,21 +688,21 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <div className="space-y-4">
               <CompanionGuide
                 mood="empathy"
-                message={`Gracias por contarme que sientes ${checkinEmotion.label.toLowerCase()}, ${profile.name}. Hagamos una micro-pausa y empezaremos con un ritmo suavecito.`}
+                message={`Gracias por contarme que sientes ${checkinEmotion.label.toLowerCase()}, ${profile.name}. Respiremos como una nebulosa antes de jugar.`}
                 size={54}
                 compact
               />
-              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-2">
-                <BreathingStar
-                  cycles={1}
+              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4">
+                <NebulaBreath
                   childName={profile.name}
-                  compact
-                  autoStart
+                  targetCycles={2}
                   onComplete={() => {
-                    window.setTimeout(() => {
-                      setLoopPhase('wonder');
-                      speakText(wonderItem.question);
-                    }, 900);
+                    onUpdateProfile((p) => ({
+                      ...p,
+                      calmSessions: (p.calmSessions || 0) + 1,
+                    }));
+                    setLoopPhase('wonder');
+                    speakText(wonderItem.question);
                   }}
                 />
               </div>
@@ -649,7 +713,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                   setLoopPhase('wonder');
                   speakText(wonderItem.question);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-sm hover:bg-cyan-300"
+                className="w-full min-h-[46px] rounded-2xl border border-slate-700 bg-slate-900/80 text-slate-200 font-medium text-sm hover:text-white"
               >
                 Continuar al detonador de asombro
               </button>
@@ -661,11 +725,13 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   }
 
   if (loopPhase === 'wonder') {
+    const miniNodes = [0, 1, 2];
+    const allTapped = wonderTaps.length >= 3 || wonderRevealed;
     return (
       <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">{displayTitle}</span>
-          <span className="text-xs font-semibold text-amber-300">Paso 2 de 4 · Asombro</span>
+          <span className="text-xs font-semibold text-amber-300">Momento 2 de 4 · Asombro</span>
         </div>
 
         <section className="rounded-3xl border border-amber-400/35 bg-[#0d1735]/95 p-6 sm:p-8 text-center space-y-5 anim-pop-in">
@@ -676,23 +742,55 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             {wonderItem.question}
           </h1>
 
-          {wonderRevealed ? (
+          {/* Interactive mini-experiment: tap the 3 glowing curiosity nodes */}
+          <div className="space-y-2">
+            <p className="text-xs text-slate-400">
+              Toca las 3 chispas de curiosidad para descubrir la pista:
+            </p>
+            <div className="flex items-center justify-center gap-4">
+              {miniNodes.map((n) => {
+                const lit = wonderTaps.includes(n) || wonderRevealed;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => {
+                      sfxOk();
+                      setWonderTaps((prev) => {
+                        const next = prev.includes(n) ? prev : [...prev, n];
+                        if (next.length >= 3 && !wonderRevealed) {
+                          setWonderRevealed(true);
+                          speakText(wonderItem.reveal);
+                          onUpdateProfile((p) => ({
+                            ...p,
+                            curiosityCount: (p.curiosityCount || 0) + 1,
+                            discoveryNodes: appendDiscovery(p, `Curiosidad encendida en ${displayTitle}`, 'discovery'),
+                          }));
+                        }
+                        return next;
+                      });
+                    }}
+                    className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center transition active:scale-90 ${
+                      lit
+                        ? 'border-amber-300 bg-amber-400/25 text-amber-200 scale-105'
+                        : 'border-slate-700 bg-[#081128] text-slate-500 hover:border-cyan-400'
+                    }`}
+                    aria-label={`Chispa de curiosidad ${n + 1}`}
+                  >
+                    <Sparkles className="w-6 h-6" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {allTapped && (
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm sm:text-base text-emerald-100 leading-relaxed anim-pop-in">
               {wonderItem.reveal}
+              <div className="text-[11px] text-emerald-300 mt-1 font-semibold">
+                +1 hoja de curiosidad en tu Árbol Cósmico
+              </div>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                sfxOk();
-                setWonderRevealed(true);
-                speakText(wonderItem.reveal);
-              }}
-              className="min-h-[50px] px-6 rounded-2xl border border-amber-300/60 bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 font-semibold text-sm inline-flex items-center gap-2 transition"
-            >
-              <Sparkles className="w-4 h-4" />
-              {wonderItem.actionLabel}
-            </button>
           )}
 
           <button
@@ -712,7 +810,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">{displayTitle}</span>
-          <span className="text-xs font-semibold text-rose-300">Paso 4 de 4 · Misión Social</span>
+          <span className="text-xs font-semibold text-rose-300">Momento 4 de 4 · Dilema con Voz</span>
         </div>
 
         <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-6 sm:p-7 space-y-5 anim-pop-in">
@@ -722,38 +820,88 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 ¡Ayuda a {socialScene.character}!
               </h1>
-              <p className="text-xs text-rose-200">Aplica lo que aprendiste para sumar Sinergia</p>
+              <p className="text-xs text-rose-200">Elige una opción o cuenta con tu voz qué harías</p>
             </div>
           </div>
 
           <p className="text-base text-slate-200 leading-relaxed">{socialScene.situation}</p>
 
-          <div className="space-y-2.5">
-            {socialScene.options.map((opt) => (
-              <button
-                key={opt.text}
-                type="button"
-                onClick={() => {
-                  setSocialReply({ text: opt.reply, synergy: opt.synergy });
-                  if (opt.synergy) {
-                    sfxSynergy();
-                    speakText(estrellitaSocialPraise(profile.name));
-                    onUpdateProfile((p) => ({
-                      ...p,
-                      synergyPoints: (p.synergyPoints || 0) + 5,
-                      discoveryNodes: appendDiscovery(p, `Ayudó a ${socialScene.character}`, 'synergy'),
-                    }));
-                  } else {
-                    sfxSoftHint();
-                    speakText(opt.reply);
-                  }
-                }}
-                className="w-full min-h-[54px] rounded-2xl border border-slate-700 bg-[#081128] hover:border-rose-300/70 p-4 text-left text-sm sm:text-base font-medium text-white transition"
-              >
-                {opt.text}
-              </button>
-            ))}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                setShowVoiceDilemma(false);
+              }}
+              className={`flex-1 min-h-[42px] rounded-xl border text-xs font-semibold transition ${
+                !showVoiceDilemma
+                  ? 'border-rose-300 bg-rose-500/20 text-white'
+                  : 'border-slate-700 bg-[#081128] text-slate-300'
+              }`}
+            >
+              Elegir opción
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                setShowVoiceDilemma(true);
+              }}
+              className={`flex-1 min-h-[42px] rounded-xl border text-xs font-semibold transition ${
+                showVoiceDilemma
+                  ? 'border-emerald-300 bg-emerald-500/20 text-white'
+                  : 'border-slate-700 bg-[#081128] text-slate-300'
+              }`}
+            >
+              Explicar con mi voz
+            </button>
           </div>
+
+          {!showVoiceDilemma ? (
+            <div className="space-y-2.5">
+              {socialScene.options.map((opt) => (
+                <button
+                  key={opt.text}
+                  type="button"
+                  onClick={() => {
+                    setSocialReply({ text: opt.reply, synergy: opt.synergy });
+                    if (opt.synergy) {
+                      sfxSynergy();
+                      speakText(estrellitaSocialPraise(profile.name));
+                      onUpdateProfile((p) => ({
+                        ...p,
+                        synergyPoints: (p.synergyPoints || 0) + 5,
+                        discoveryNodes: appendDiscovery(p, `Ayudó a ${socialScene.character}`, 'synergy'),
+                      }));
+                    } else {
+                      sfxSoftHint();
+                      speakText(opt.reply);
+                    }
+                  }}
+                  className="w-full min-h-[54px] rounded-2xl border border-slate-700 bg-[#081128] hover:border-rose-300/70 p-4 text-left text-sm sm:text-base font-medium text-white transition"
+                >
+                  {opt.text}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <HoldToTalk
+              onListenExample={() => speakText(`${socialScene.situation} ¿Tú qué le dirías o cómo le ayudarías?`)}
+              onComplete={() => {
+                setUsedVoiceDilemma(true);
+                sfxSynergy();
+                const praise = estrellitaSocialPraise(profile.name);
+                setSocialReply({ text: praise, synergy: true });
+                speakText(praise);
+                onUpdateProfile((p) => ({
+                  ...p,
+                  synergyPoints: (p.synergyPoints || 0) + 6,
+                  curiosityCount: (p.curiosityCount || 0) + 1,
+                  discoveryNodes: appendDiscovery(p, `Explicó con su voz cómo ayudar a ${socialScene.character}`, 'synergy'),
+                }));
+              }}
+            />
+          )}
 
           {socialReply && (
             <div className="space-y-4">
@@ -769,7 +917,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                   onClick={finishSocialStep}
                   className="w-full min-h-[52px] rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-base transition"
                 >
-                  Ver mis estrellas y misión final (+5 Sinergia)
+                  Ver mis estrellas y misión final (+{usedVoiceDilemma ? 6 : 5} Sinergia)
                 </button>
               )}
             </div>
@@ -794,17 +942,22 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        {/* Shields */}
-        <div className="flex items-center gap-1" aria-label={`${shields} escudos restantes`}>
+        {/* Learning Support Shields (never punitive Game Over) */}
+        <div className="flex items-center gap-1" aria-label="Apoyo activo de Estrellita">
           {[0, 1, 2].map((i) => (
             <Shield
               key={i}
               className={`w-6 h-6 transition-transform ${
-                i < shields ? 'text-cyan-300 fill-cyan-400/30' : 'text-slate-700 scale-90'
+                i < Math.max(1, shields) ? 'text-cyan-300 fill-cyan-400/30' : 'text-slate-700 scale-90'
               }`}
             />
           ))}
         </div>
+        {gritFlowerBanner && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl border border-emerald-400/60 bg-emerald-950/95 text-emerald-100 text-xs font-semibold shadow-lg anim-pop-in whitespace-nowrap">
+            ¡Nueva flor de perseverancia en tu Árbol Cósmico!
+          </div>
+        )}
 
         {/* Battery bar */}
         <div className="flex-1 max-w-[200px] h-8 rounded-xl bg-slate-950 border border-emerald-400/50 relative overflow-hidden">
@@ -974,32 +1127,57 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               <div className="inline-block anim-float">
                 <AvatarSVG avatar={profile.avatar} size={92} mood="think" />
               </div>
-              <h2 className="font-display text-2xl font-semibold text-white mt-2">
-                Vamos paso a paso
+              <div className="text-xs font-semibold text-cyan-300 mt-2">
+                {scaffoldLayer >= 2
+                  ? 'Capa 2 de 3 · Pistas visuales interactivas'
+                  : 'Capa 1 de 3 · Pregunta socrática'}
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-white mt-0.5">
+                {scaffoldLayer >= 2 ? '¡Ilumina cada pista paso a paso!' : 'Pensemos juntos'}
               </h2>
               <p className="text-sm text-slate-300 mt-1 max-w-md mx-auto leading-relaxed">
                 {tutorMessage}
               </p>
             </div>
-            <ol className="space-y-2.5 max-w-md mx-auto text-sm text-slate-200">
-              {challenge.tutorSteps.map((s, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-3 rounded-2xl bg-slate-900/75 border border-slate-800 px-4 py-3"
-                >
-                  <span className="font-mono text-xs font-semibold text-cyan-300 mt-0.5 tabular-nums">
-                    {idx + 1}.
-                  </span>
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ol>
+
+            {scaffoldLayer >= 2 && (
+              <ol className="space-y-2.5 max-w-md mx-auto text-sm text-slate-200">
+                {challenge.tutorSteps.map((s, idx) => {
+                  const revealed = unlockedHintSteps.includes(idx);
+                  return (
+                    <li key={idx}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfxTap();
+                          setUnlockedHintSteps((prev) =>
+                            prev.includes(idx) ? prev : [...prev, idx]
+                          );
+                          speakText(s);
+                        }}
+                        className={`w-full flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition ${
+                          revealed
+                            ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100'
+                            : 'bg-slate-900/75 border-slate-700 text-slate-400 hover:border-cyan-400/60'
+                        }`}
+                      >
+                        <span className="font-mono text-xs font-semibold text-cyan-300 mt-0.5 tabular-nums">
+                          {idx + 1}.
+                        </span>
+                        <span>{revealed ? s : 'Toca para iluminar esta pista'}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
               <button
                 onClick={resumeFromTutor}
                 className="min-h-[50px] px-7 rounded-2xl bg-emerald-400 text-slate-950 font-semibold text-base hover:bg-emerald-300 transition active:scale-[0.98]"
               >
-                ¡Entendido! Intentar otro
+                ¡Volver a intentarlo!
               </button>
               <button
                 onClick={() => {
@@ -1230,22 +1408,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                     <div className="h-0.5 w-10 bg-white my-1 mx-auto" />
                     <div>{challenge.denominator}</div>
                   </div>
-                  <div className="flex gap-2 p-2.5 rounded-2xl border border-slate-700 bg-[#081026]">
-                    {Array.from({ length: challenge.denominator || 4 }).map((_, i) => {
-                      const active = filledCells.includes(i);
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => toggleCell(i)}
-                          className={`w-9 sm:w-11 h-16 rounded-xl border transition active:scale-90 ${
-                            active
-                              ? 'bg-emerald-400 border-emerald-200 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
-                              : 'bg-slate-900 border-slate-700 hover:border-slate-500'
-                          }`}
-                        />
-                      );
-                    })}
+                  <div className="flex-1 min-w-[220px] max-w-[380px]">
+                    <SolarPanelFractionSVG
+                      denominator={challenge.denominator || 4}
+                      filledCells={filledCells}
+                      onToggleCell={toggleCell}
+                    />
                   </div>
                 </div>
                 <p className="text-sm text-slate-300 tabular-nums">

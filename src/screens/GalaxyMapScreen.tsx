@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Moon, Play, Sparkles, Sun, Zap } from 'lucide-react';
+import { ArrowLeft, Moon, Play, Sparkles } from 'lucide-react';
 import {
   GALAXY_META,
   GalaxyType,
@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { CompanionGuide } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
+import { CometSVG, MoonOrbSVG, PlanetOrbSVG, SunBossSVG } from '../components/VectorArt';
 import { sfxTap } from '../lib/audio';
 
 interface GalaxyMapScreenProps {
@@ -31,10 +32,11 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
   const planets = PLANET_CATALOG[galaxy];
   const [activeMoonPlanet, setActiveMoonPlanet] = useState<PlanetDef | null>(null);
 
-  const masteredCount = planets.filter((p) => (profile.planetProgress[p.id] || 0) >= 100).length;
-  const sunPct = profile.planetProgress[meta.sunId] || 0;
+  const progressMap = profile.planetProgress || {};
+  const masteredCount = planets.filter((p) => (progressMap[p.id] || 0) >= 100).length;
+  const sunPct = progressMap[meta.sunId] || 0;
   const avgPct = Math.round(
-    planets.reduce((acc, p) => acc + (profile.planetProgress[p.id] || 0), 0) / planets.length
+    planets.reduce((acc, p) => acc + (progressMap[p.id] || 0), 0) / planets.length
   );
 
   // Orbital node coordinates around central Sun (170, 145) in viewBox 340x290
@@ -122,119 +124,69 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
         compact
       />
 
-      {/* Interactive Orbital Solar System SVG */}
+      {/* Interactive Orbital Solar System Stage */}
       <section className="rounded-3xl border border-slate-800/90 bg-[#0d1735]/90 p-3 sm:p-5 overflow-hidden">
-        <svg
-          viewBox="0 0 340 290"
-          className="w-full max-w-[460px] mx-auto h-auto select-none"
-          role="img"
-          aria-label={`Sistema solar de ${meta.title}`}
-        >
-          <defs>
-            <radialGradient id={`sun-glow-${galaxy}`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fde047" stopOpacity="0.95" />
-              <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-            </radialGradient>
-          </defs>
+        <div className="relative w-full max-w-[460px] h-[300px] sm:h-[320px] mx-auto select-none">
+          {/* Dashed orbital ellipse */}
+          <svg viewBox="0 0 340 290" className="w-full h-full pointer-events-none" aria-hidden="true">
+            <ellipse
+              cx="170"
+              cy="145"
+              rx="124"
+              ry="104"
+              fill="none"
+              stroke="#334155"
+              strokeWidth="1.8"
+              strokeDasharray="6 6"
+            />
+          </svg>
 
-          {/* Orbital ellipse */}
-          <ellipse
-            cx="170"
-            cy="145"
-            rx="122"
-            ry="102"
-            fill="none"
-            stroke="#334155"
-            strokeWidth="1.8"
-            strokeDasharray="6 6"
-          />
-
-          {/* Sun Boss in Center */}
-          <g
-            className={dailyLimitReached ? 'opacity-50' : 'cursor-pointer'}
+          {/* Rich Sun Boss centered */}
+          <button
+            type="button"
+            disabled={dailyLimitReached}
             onClick={() => {
-              if (dailyLimitReached) return;
               sfxTap();
               onStartMission(galaxy, meta.sunId, 'sun');
             }}
+            aria-label={`Desafío ${meta.sunName}`}
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
           >
-            <circle cx="170" cy="145" r="54" fill={`url(#sun-glow-${galaxy})`} />
-            <circle
-              cx="170"
-              cy="145"
-              r="32"
-              fill={sunPct >= 100 ? '#fde047' : '#f59e0b'}
-              stroke="#fef9c3"
-              strokeWidth="3"
-            />
-            <text x="170" y="142" textAnchor="middle" fontSize="11" fontWeight="800" fill="#081128">
+            <SunBossSVG size={112} pct={sunPct} />
+            <span className="absolute font-display text-[11px] font-extrabold text-slate-950 tracking-wide drop-shadow">
               SOL
-            </text>
-            <text x="170" y="156" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#451a03">
-              {sunPct >= 100 ? '100%' : 'JEFE'}
-            </text>
-          </g>
+            </span>
+          </button>
 
-          {/* Orbiting Planets with SVG 0-100% progress rings */}
-          {orbitPositions.map(({ pl, x, y, pct }) => {
-            const r = 21;
-            const circ = 2 * Math.PI * r;
-            const dashOffset = circ - (pct / 100) * circ;
+          {/* Orbiting multi-layered planets with craters, rings & moons */}
+          {orbitPositions.map(({ pl, x, y, pct }, idx) => {
+            const leftPct = (x / 340) * 100;
+            const topPct = (y / 290) * 100;
             return (
-              <g
+              <button
                 key={pl.id}
-                className={dailyLimitReached ? 'opacity-50' : 'cursor-pointer'}
+                type="button"
+                disabled={dailyLimitReached}
                 onClick={() => {
-                  if (dailyLimitReached) return;
                   sfxTap();
                   onStartMission(galaxy, pl.id, 'planet');
                 }}
+                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
               >
-                {/* Progress ring track */}
-                <circle cx={x} cy={y} r={r + 4} fill="#081128" stroke="#1e293b" strokeWidth="4" />
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={r + 4}
-                  fill="none"
-                  stroke={pct >= 100 ? '#facc15' : pl.color}
-                  strokeWidth="4"
-                  strokeDasharray={circ}
-                  strokeDashoffset={dashOffset}
-                  strokeLinecap="round"
-                  transform={`rotate(-90 ${x} ${y})`}
-                />
-                {/* Planet orb */}
-                <circle cx={x} cy={y} r={r - 1} fill={pl.color} opacity={pct >= 100 ? 1 : 0.85} />
-                {/* Cute orbiting moon dot */}
-                <circle
-                  cx={x + 24}
-                  cy={y - 16}
-                  r="6"
-                  fill="#c7d2fe"
-                  stroke="#081128"
-                  strokeWidth="1.5"
-                />
-                {/* Percentage text */}
-                <text x={x} y={y + 4} textAnchor="middle" fontSize="10" fontWeight="800" fill="#081128">
-                  {pct}%
-                </text>
-                {/* Label below/above */}
-                <text
-                  x={x}
-                  y={y > 145 ? y + 39 : y - 31}
-                  textAnchor="middle"
-                  fontSize="9.5"
-                  fontWeight="700"
-                  fill="#f1f5f9"
-                >
-                  {pl.shortName}
-                </text>
-              </g>
+                <div className="relative">
+                  <PlanetOrbSVG color={pl.color} size={58} pct={pct} hasRing={idx % 2 === 1} />
+                  <div className="absolute -right-1 -top-1">
+                    <MoonOrbSVG size={18} />
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold text-white leading-tight drop-shadow whitespace-nowrap -mt-1">
+                  {pl.shortName} · <span style={{ color: pct >= 100 ? '#fde047' : pl.color }}>{pct}%</span>
+                </span>
+              </button>
             );
           })}
-        </svg>
+        </div>
 
         {/* Sun Boss & Comet Mode Quick Actions */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -245,12 +197,10 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
               sfxTap();
               onStartMission(galaxy, meta.sunId, 'sun');
             }}
-            className="min-h-[60px] px-4 py-3 rounded-2xl border border-amber-400/50 bg-amber-400/15 hover:bg-amber-400/25 text-left flex items-center justify-between gap-3 transition active:scale-[0.98] disabled:opacity-50"
+            className="min-h-[68px] px-4 py-2.5 rounded-2xl border border-amber-400/50 bg-amber-400/15 hover:bg-amber-400/25 text-left flex items-center justify-between gap-2 transition active:scale-[0.98] disabled:opacity-50"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
-                <Sun className="w-5 h-5" />
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <SunBossSVG size={48} pct={sunPct} className="shrink-0" />
               <div className="min-w-0">
                 <div className="font-display font-bold text-sm sm:text-base text-amber-200 truncate">
                   {meta.sunName}
@@ -270,12 +220,10 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
               sfxTap();
               onStartMission(galaxy, meta.cometId, 'comet');
             }}
-            className="min-h-[60px] px-4 py-3 rounded-2xl border border-fuchsia-400/45 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-left flex items-center justify-between gap-3 transition active:scale-[0.98] disabled:opacity-50"
+            className="min-h-[68px] px-4 py-2.5 rounded-2xl border border-fuchsia-400/45 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-left flex items-center justify-between gap-2 transition active:scale-[0.98] disabled:opacity-50"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-fuchsia-400 text-slate-950 flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5" />
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <CometSVG size={64} className="shrink-0" />
               <div className="min-w-0">
                 <div className="font-display font-bold text-sm sm:text-base text-fuchsia-200 truncate">
                   {meta.cometName}

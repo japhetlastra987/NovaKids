@@ -879,3 +879,348 @@ export function drawShipOnCanvas(
 
   ctx.restore();
 }
+
+/* ==================== COMMERCIAL-GRADE SPACE SVG ART ==================== */
+
+export const SunBossSVG: React.FC<{ size?: number; pct?: number; className?: string }> = ({
+  size = 110,
+  pct = 0,
+  className = '',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const mastered = pct >= 100;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 140 140"
+      className={`select-none ${className}`}
+      aria-label="Sol jefe del sistema"
+    >
+      <defs>
+        <radialGradient id={`sun-outer-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={mastered ? '#fef08a' : '#fb923c'} stopOpacity="0.95" />
+          <stop offset="52%" stopColor={mastered ? '#facc15' : '#f59e0b'} stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`sun-core-${uid}`} cx="38%" cy="34%" r="70%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="28%" stopColor="#fef08a" />
+          <stop offset="68%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#c2410c" />
+        </radialGradient>
+        <filter id={`sun-blur-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Outer atmospheric glow */}
+      <circle cx="70" cy="70" r="66" fill={`url(#sun-outer-${uid})`} />
+
+      {/* Rotating solar corona flares */}
+      <g filter={`url(#sun-blur-${uid})`}>
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          from="0 70 70"
+          to="360 70 70"
+          dur="26s"
+          repeatCount="indefinite"
+        />
+        {Array.from({ length: 12 }).map((_, i) => {
+          const ang = (i * 30 * Math.PI) / 180;
+          const x1 = 70 + Math.cos(ang) * 38;
+          const y1 = 70 + Math.sin(ang) * 38;
+          const x2 = 70 + Math.cos(ang + 0.14) * (i % 2 === 0 ? 58 : 50);
+          const y2 = 70 + Math.sin(ang + 0.14) * (i % 2 === 0 ? 58 : 50);
+          const x3 = 70 + Math.cos(ang + 0.28) * 38;
+          const y3 = 70 + Math.sin(ang + 0.28) * 38;
+          return (
+            <path
+              key={i}
+              d={`M${x1},${y1} Q${x2},${y2} ${x3},${y3} Z`}
+              fill={i % 2 === 0 ? '#fde047' : '#fb923c'}
+              opacity={i % 2 === 0 ? 0.8 : 0.62}
+            />
+          );
+        })}
+      </g>
+
+      {/* Incandescent core */}
+      <circle cx="70" cy="70" r="39" fill={`url(#sun-core-${uid})`} stroke="#fef9c3" strokeWidth="2.4" />
+      <ellipse cx="56" cy="54" rx="14" ry="8" fill="#ffffff" opacity="0.45" transform="rotate(-24 56 54)" />
+    </svg>
+  );
+};
+
+export const CometSVG: React.FC<{ size?: number; className?: string }> = ({
+  size = 90,
+  className = '',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  return (
+    <svg
+      width={size}
+      height={size * 0.56}
+      viewBox="0 0 160 90"
+      className={`select-none ${className}`}
+      aria-label="Cometa estelar"
+    >
+      <defs>
+        <linearGradient id={`cm-tail-${uid}`} x1="0%" y1="50%" x2="100%" y2="50%">
+          <stop offset="0%" stopColor="#a855f7" stopOpacity="0" />
+          <stop offset="32%" stopColor="#d946ef" stopOpacity="0.45" />
+          <stop offset="66%" stopColor="#22d3ee" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#fef08a" stopOpacity="1" />
+        </linearGradient>
+        <linearGradient id={`cm-core-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="45%" stopColor="#67e8f9" />
+          <stop offset="100%" stopColor="#a855f7" />
+        </linearGradient>
+        <filter id={`cm-glow-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Flowing multi-color particle tail */}
+      <path
+        d="M6,56 Q44,24 114,34 Q122,45 114,56 Q56,64 16,66 Z"
+        fill={`url(#cm-tail-${uid})`}
+        filter={`url(#cm-glow-${uid})`}
+      />
+      <path
+        d="M22,44 Q64,34 116,42"
+        fill="none"
+        stroke="#fef08a"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+
+      {/* Sparkle particles */}
+      <circle cx="28" cy="52" r="2.4" fill="#d946ef" />
+      <circle cx="54" cy="36" r="2.8" fill="#22d3ee" />
+      <circle cx="72" cy="58" r="2.2" fill="#fde047" />
+      <circle cx="90" cy="32" r="2.2" fill="#ffffff" />
+
+      {/* Faceted crystalline nucleus */}
+      <g filter={`url(#cm-glow-${uid})`}>
+        <polygon points="122,22 146,40 132,68 104,58 102,34" fill={`url(#cm-core-${uid})`} stroke="#ffffff" strokeWidth="1.8" />
+        <polygon points="122,22 132,44 102,34" fill="#ffffff" opacity="0.6" />
+        <polygon points="132,44 146,40 132,68" fill="#0ea5e9" opacity="0.55" />
+      </g>
+    </svg>
+  );
+};
+
+export const PlanetOrbSVG: React.FC<{
+  color: string;
+  size?: number;
+  pct?: number;
+  hasRing?: boolean;
+  className?: string;
+}> = ({ color, size = 56, pct = 0, hasRing = false, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const mastered = pct >= 100;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 84 84"
+      className={`select-none ${className}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={`pl-body-${uid}`} cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+          <stop offset="28%" stopColor={mastered ? '#facc15' : color} />
+          <stop offset="78%" stopColor={color} />
+          <stop offset="100%" stopColor="#081128" />
+        </radialGradient>
+        <radialGradient id={`pl-atm-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="68%" stopColor={mastered ? '#fde047' : color} stopOpacity="0" />
+          <stop offset="92%" stopColor={mastered ? '#fde047' : color} stopOpacity="0.45" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Atmospheric halo */}
+      <circle cx="42" cy="42" r="39" fill={`url(#pl-atm-${uid})`} />
+
+      {/* Back ring */}
+      {hasRing && (
+        <ellipse
+          cx="42"
+          cy="44"
+          rx="36"
+          ry="11"
+          fill="none"
+          stroke={mastered ? '#fef08a' : '#bae6fd'}
+          strokeWidth="4"
+          opacity="0.42"
+          transform="rotate(-16 42 44)"
+        />
+      )}
+
+      {/* Glossy planet sphere */}
+      <circle cx="42" cy="42" r="24" fill={`url(#pl-body-${uid})`} />
+
+      {/* Cloud bands & craters with relief */}
+      <path d="M22,38 Q42,32 62,38" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" opacity="0.26" />
+      <path d="M25,51 Q42,56 59,49" fill="none" stroke="#081128" strokeWidth="2.8" strokeLinecap="round" opacity="0.2" />
+      <ellipse cx="33" cy="33" rx="5.5" ry="4.2" fill="#081128" opacity="0.18" />
+      <ellipse cx="32" cy="32" rx="4.2" ry="3" fill="#ffffff" opacity="0.12" />
+      <ellipse cx="50" cy="47" rx="4.5" ry="3.2" fill="#081128" opacity="0.2" />
+
+      {/* Specular shine */}
+      <ellipse cx="32" cy="27" rx="7" ry="4" fill="#ffffff" opacity="0.52" transform="rotate(-28 32 27)" />
+
+      {/* Front ring arc */}
+      {hasRing && (
+        <path
+          d="M8,52 A36,11 -16 0,0 76,34"
+          fill="none"
+          stroke={mastered ? '#fef08a' : '#e0f2fe'}
+          strokeWidth="3.6"
+          opacity="0.72"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+};
+
+export const MoonOrbSVG: React.FC<{ size?: number; className?: string }> = ({
+  size = 24,
+  className = '',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id={`mn-g-${uid}`} cx="36%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#f8fafc" />
+          <stop offset="55%" stopColor="#c7d2fe" />
+          <stop offset="100%" stopColor="#4338ca" />
+        </radialGradient>
+      </defs>
+      <circle cx="18" cy="18" r="14" fill={`url(#mn-g-${uid})`} stroke="#e0e7ff" strokeWidth="1.2" />
+      <circle cx="13" cy="14" r="3" fill="#6366f1" opacity="0.35" />
+      <circle cx="23" cy="21" r="2.2" fill="#4338ca" opacity="0.38" />
+      <circle cx="15" cy="24" r="1.6" fill="#6366f1" opacity="0.3" />
+    </svg>
+  );
+};
+
+export const SolarPanelFractionSVG: React.FC<{
+  denominator: number;
+  filledCells: number[];
+  onToggleCell: (idx: number) => void;
+}> = ({ denominator, filledCells, onToggleCell }) => {
+  const uid = useId().replace(/:/g, '');
+  const cellW = 44;
+  const gap = 7;
+  const totalW = denominator * cellW + (denominator - 1) * gap + 32;
+
+  return (
+    <svg
+      viewBox={`0 0 ${totalW} 112`}
+      className="w-full max-w-[440px] h-auto select-none"
+      role="group"
+      aria-label="Panel solar de fracciones interactivo"
+    >
+      <defs>
+        <linearGradient id={`sp-frame-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#475569" />
+          <stop offset="50%" stopColor="#1e293b" />
+          <stop offset="100%" stopColor="#0f172a" />
+        </linearGradient>
+        <linearGradient id={`sp-on-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#a7f3d0" />
+          <stop offset="45%" stopColor="#34d399" />
+          <stop offset="100%" stopColor="#059669" />
+        </linearGradient>
+        <linearGradient id={`sp-off-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="100%" stopColor="#09132b" />
+        </linearGradient>
+        <filter id={`sp-glow-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Metallic reactor frame */}
+      <rect
+        x="2"
+        y="4"
+        width={totalW - 4}
+        height="104"
+        rx="16"
+        fill={`url(#sp-frame-${uid})`}
+        stroke="#64748b"
+        strokeWidth="2.5"
+      />
+      <rect x="8" y="10" width={totalW - 16} height="92" rx="12" fill="#060e21" stroke="#334155" strokeWidth="1.2" />
+
+      {/* Circuit bus line */}
+      <line x1="16" y1="56" x2={totalW - 16} y2="56" stroke="#22d3ee" strokeWidth="1.8" opacity="0.25" />
+
+      {/* Interactive crystalline photovoltaic cells */}
+      {Array.from({ length: denominator }).map((_, i) => {
+        const x = 16 + i * (cellW + gap);
+        const active = filledCells.includes(i);
+        return (
+          <g
+            key={i}
+            className="cursor-pointer"
+            onClick={() => onToggleCell(i)}
+            role="button"
+            aria-label={`Celda ${i + 1} ${active ? 'encendida' : 'apagada'}`}
+          >
+            <rect
+              x={x}
+              y="18"
+              width={cellW}
+              height="76"
+              rx="8"
+              fill={active ? `url(#sp-on-${uid})` : `url(#sp-off-${uid})`}
+              stroke={active ? '#a7f3d0' : '#475569'}
+              strokeWidth={active ? 2 : 1.4}
+              filter={active ? `url(#sp-glow-${uid})` : undefined}
+            />
+            {/* Photovoltaic grid lines */}
+            <line x1={x + 6} y1="43" x2={x + cellW - 6} y2="43" stroke={active ? '#ecfdf5' : '#334155'} strokeWidth="1" opacity="0.55" />
+            <line x1={x + 6} y1="69" x2={x + cellW - 6} y2="69" stroke={active ? '#ecfdf5' : '#334155'} strokeWidth="1" opacity="0.55" />
+            {/* Diagonal glass shine */}
+            <path
+              d={`M${x + 4},34 L${x + 18},18 L${x + 28},18 L${x + 4},46 Z`}
+              fill="#ffffff"
+              opacity={active ? 0.34 : 0.1}
+            />
+            {/* Energy core spark when charged */}
+            {active && (
+              <>
+                <circle cx={x + cellW / 2} cy="56" r="4.5" fill="#fef08a" opacity="0.92" />
+                <circle cx={x + cellW / 2 + 8} cy="31" r="2" fill="#ffffff" opacity="0.8" />
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+

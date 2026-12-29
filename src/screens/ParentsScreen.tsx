@@ -9,12 +9,11 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
-import { EMOTION_DEFS, GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
+import { GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
-import { todayKey } from '../lib/storage';
-import { buildParentBridgeQuestions } from '../lib/humanistContent';
+import { buildFaberMazlishBridge, getZdpSummary } from '../lib/pedagogyEngine';
 
 interface ParentsScreenProps {
   profile: Profile;
@@ -134,42 +133,53 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
         </button>
       </header>
 
-      {/* Puente para Padres: Emoción de hoy + 3 preguntas detonadoras */}
+      {/* Puente para Padres: Resumen Emocional + Mapa ZDP + 3 Preguntas Faber & Mazlish */}
       {(() => {
-        const todayEm =
-          profile.dailyEmotion?.date === todayKey()
-            ? EMOTION_DEFS.find((e) => e.id === profile.dailyEmotion?.emotion)
-            : undefined;
-        const activities = profile.lastActivityDate === todayKey() ? profile.todayActivities || [] : [];
-        const questions = buildParentBridgeQuestions(profile.name, todayEm?.id, activities);
+        const bridge = buildFaberMazlishBridge(profile);
+        const zdp = getZdpSummary(profile);
 
         return (
-          <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <MessageCircleHeart className="w-5 h-5 text-rose-300" />
-              <h2 className="font-display text-lg font-semibold text-white">
-                Puente para Padres
-              </h2>
+          <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageCircleHeart className="w-5 h-5 text-rose-300" />
+                <h2 className="font-display text-lg font-semibold text-white">
+                  Puente para Padres · Faber & Mazlish
+                </h2>
+              </div>
+              <span className="text-[11px] text-slate-400 tabular-nums">
+                {bridge.todaySessions.length} sesión(es) hoy
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 space-y-1">
-                <div className="text-xs text-slate-400">Emoción registrada hoy</div>
+              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 space-y-1.5">
+                <div className="text-xs text-slate-400">Resumen emocional del día</div>
                 <div className="flex items-center gap-2 font-display text-lg font-bold text-white">
                   <span
                     className="w-4 h-4 rounded-full shrink-0"
-                    style={{ backgroundColor: todayEm?.color || '#64748b' }}
+                    style={{ backgroundColor: bridge.emotionDef?.color || '#64748b' }}
                   />
-                  {todayEm ? todayEm.label : 'Aún sin registrar hoy'}
+                  {bridge.emotionDef ? bridge.emotionDef.label : 'Aún sin registrar hoy'}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  {todayEm
-                    ? todayEm.parentTip
-                    : 'Invítale a visitar Planeta Emociones para conversar sobre su día.'}
+                  {bridge.emotionSummary}
                 </p>
               </div>
 
               <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 grid grid-cols-2 gap-2 text-center">
+                <div>
+                  <div className="font-display text-xl font-bold text-amber-300 tabular-nums">
+                    {profile.gritScore || 0}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Flores (Grit)</div>
+                </div>
+                <div>
+                  <div className="font-display text-xl font-bold text-emerald-300 tabular-nums">
+                    {(profile.curiosityCount || 0) + (profile.ideasCreated || 0)}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Curiosidad</div>
+                </div>
                 <div>
                   <div className="font-display text-xl font-bold text-rose-300 tabular-nums">
                     {profile.synergyPoints || 0}
@@ -177,22 +187,10 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
                   <div className="text-[11px] text-slate-400">Sinergia</div>
                 </div>
                 <div>
-                  <div className="font-display text-xl font-bold text-emerald-300 tabular-nums">
-                    {profile.perseveranceCount || 0}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Perseverancia</div>
-                </div>
-                <div>
                   <div className="font-display text-xl font-bold text-sky-300 tabular-nums">
-                    {profile.calmSessions || 0}
+                    {profile.offlineMissionsDone || 0}
                   </div>
-                  <div className="text-[11px] text-slate-400">Calma</div>
-                </div>
-                <div>
-                  <div className="font-display text-xl font-bold text-amber-300 tabular-nums">
-                    {profile.ideasCreated || 0}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Ideas</div>
+                  <div className="text-[11px] text-slate-400">Retos reales</div>
                 </div>
               </div>
             </div>
@@ -200,10 +198,10 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
             <div className="space-y-2">
               <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
                 <Heart className="w-3.5 h-3.5 fill-amber-300" />
-                3 preguntas para conversar en familia hoy:
+                3 preguntas detonadoras (basadas en lo que vivió hoy):
               </div>
               <ul className="space-y-2">
-                {questions.map((q, idx) => (
+                {bridge.questions.map((q, idx) => (
                   <li
                     key={idx}
                     className="rounded-2xl bg-slate-950/75 border border-slate-800 px-4 py-3 text-sm text-slate-100 leading-relaxed"
@@ -214,6 +212,47 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
                 ))}
               </ul>
             </div>
+
+            {zdp.skills.length > 0 && (
+              <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-cyan-300">
+                    Zona de Desarrollo Próximo (ZDP) y Repetición Espaciada
+                  </span>
+                  <span className="text-slate-400 tabular-nums">
+                    {zdp.dueToday.length} por repasar
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {zdp.skills.slice(0, 6).map((sk) => (
+                    <div
+                      key={sk.skillKey}
+                      className="rounded-xl bg-[#081128] border border-slate-800 px-3 py-2.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-white truncate">{sk.label}</span>
+                        <span className="font-mono text-cyan-300 tabular-nums shrink-0">
+                          {sk.mastery}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(4, sk.mastery)}%`,
+                            backgroundColor: sk.mastery >= 80 ? '#34d399' : '#22d3ee',
+                          }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-slate-400 tabular-nums">
+                        <span>Repaso: {sk.nextReviewAt}</span>
+                        <span>Recuperaciones: {sk.recoveredCount}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         );
       })()}

@@ -3,6 +3,10 @@ import { ParentSettings } from '../types';
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let queueTimer: number | null = null;
 let speakGeneration = 0;
+let activeAudioEl: HTMLAudioElement | null = null;
+
+// In-memory cache of Neural TTS audio Blob URLs so repeated phrases play instantly
+const neuralAudioCache = new Map<string, string>();
 
 let currentSettings: Pick<ParentSettings, 'voiceEnabled' | 'voiceName' | 'voiceRate'> = {
   voiceEnabled: true,
@@ -20,14 +24,12 @@ function rankVoice(v: SpeechSynthesisVoice): number {
   const lang = v.lang.toLowerCase().replace('_', '-');
   let score = 0;
 
-  // Regional priority: Mexican / US Latin Spanish first
   if (lang === 'es-mx') score += 120;
   else if (lang === 'es-us') score += 110;
   else if (/^es-(419|co|ar|cl|pe|ve|ec|gt|cr|pa|uy|bo|do|pr)/.test(lang)) score += 90;
   else if (lang === 'es-es') score += 40;
   else if (lang.startsWith('es')) score += 60;
 
-  // Quality & warmth priority requested order
   if (/\bnatural\b/.test(name)) score += 400;
   if (/\bonline\b/.test(name)) score += 320;
   if (/\bgoogle\b/.test(name)) score += 260;
@@ -37,7 +39,6 @@ function rankVoice(v: SpeechSynthesisVoice): number {
   if (/neural|wavenet|studio/.test(name)) score += 150;
   if (/sofia|camila|elena|lucia|paloma|renata|isabela|monica|angelica/.test(name)) score += 80;
 
-  // Penalize overly robotic legacy voices
   if (/espeak|festival|compact|david|jorge|pablo|helena desktop/.test(name)) score -= 90;
 
   return score;
@@ -86,6 +87,15 @@ export function cancelSpeech() {
     window.clearTimeout(queueTimer);
     queueTimer = null;
   }
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeAudioEl = null;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -109,8 +119,8 @@ function cleanSpeechText(raw: string): string {
 }
 
 /**
- * Splits text into natural phrases keeping punctuation for expressive intonation,
- * pausing 220ms between clauses so speech sounds calm and human.
+ * Splits text into natural phrases preserving punctuation so intonation
+ * stays expressive, with real 250ms–300ms breathing pauses between clauses.
  */
 function splitIntoPhrases(text: string): string[] {
   const parts = text
@@ -118,10 +128,10 @@ function splitIntoPhrases(text: string): string[] {
     .map((p) => p.trim())
     .filter((p) => p.length > 0 && !/^[¿¡]+$/.test(p));
   if (parts.length === 0) return [text];
-  // Further split very long phrases on commas if not already split
+
   const result: string[] = [];
   for (const part of parts) {
-    if (part.length > 68 && part.includes(',')) {
+    if (part.length > 62 && part.includes(',')) {
       result.push(
         ...part
           .split(/(?<=,)\s+/)
@@ -135,26 +145,101 @@ function splitIntoPhrases(text: string): string[] {
   return result;
 }
 
-export function speakText(raw: string, overrideRate?: number) {
+/**
+ * Dynamic human-like prosody pitch between 1.02 and 1.12 depending on clause mood.
+ */
+function getPhrasePitch(phrase: string, idx: number): number {
+  if (phrase.includes('¿') || phrase.endsWith('?')) return 1.11;
+  if (phrase.includes('¡') || phrase.endsWith('!')) return 1.09;
+  if (phrase.endsWith(',')) return 1.05;
+  return idx % 2 === 0 ? 1.04 : 1.02;
+}
+
+function getPauseMs(phrase: string): number {
+  if (phrase.endsWith('?') || phrase.endsWith('!')) return 290;
+  return 250;
+}
+
+function base64ToBlobUrl(b64: string, mime = 'audio/mp3'): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+}
+
+/**
+ * Optional Neural TTS fetcher (uses VITE_TTS_ENDPOINT proxy if configured,
+ * or Google Cloud Neural2 es-MX if VITE_TTS_API_KEY is present in env).
+ * Never stores or displays API keys in UI.
+ */
+async function tryFetchNeuralAudio(text: string, rate: number): Promise<string | null> {
+  const cacheKey = `${rate.toFixed(2)}:${text}`;
+  const cached = neuralAudioCache.get(cacheKey);
+  if (cached) return cached;
+
+  const endpoint = (import.meta.env.VITE_TTS_ENDPOINT as string | undefined)?.trim();
+  const apiKey = (import.meta.env.VITE_TTS_API_KEY as string | undefined)?.trim();
+
+  if (!endpoint && !apiKey) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+  try {
+    if (endpoint) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, languageCode: 'es-MX', speakingRate: rate }),
+      });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (blob.size < 200) return null;
+      const url = URL.createObjectURL(blob);
+      neuralAudioCache.set(cacheKey, url);
+      return url;
+    }
+
+    if (apiKey) {
+      const res = await fetch(
+        `https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            input: { text },
+            voice: { languageCode: 'es-MX', name: 'es-MX-Neural2-A' },
+            audioConfig: { audioEncoding: 'MP3', speakingRate: rate, pitch: 0.8 },
+          }),
+        }
+      );
+      if (!res.ok) return null;
+      const json = (await res.json()) as { audioContent?: string };
+      if (!json.audioContent) return null;
+      const url = base64ToBlobUrl(json.audioContent, 'audio/mp3');
+      neuralAudioCache.set(cacheKey, url);
+      return url;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function speakLocalProsody(clean: string, rate: number, gen: number) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  if (!currentSettings.voiceEnabled) return;
-
-  const clean = cleanSpeechText(raw);
-  if (!clean) return;
-
-  cancelSpeech();
-  const gen = speakGeneration;
   const phrases = splitIntoPhrases(clean);
   const chosen = getPreferredVoice();
-  const rate = overrideRate ?? currentSettings.voiceRate ?? 0.94;
-  const pitch = 1.06;
-
   let index = 0;
 
   const speakNext = () => {
     if (gen !== speakGeneration) return;
     if (index >= phrases.length) return;
-    const chunk = phrases[index++];
+    const chunk = phrases[index];
+    const pitch = getPhrasePitch(chunk, index);
+    const pauseMs = getPauseMs(chunk);
+    index++;
+
     try {
       const u = new SpeechSynthesisUtterance(chunk);
       u.lang = chosen?.lang || 'es-MX';
@@ -165,7 +250,7 @@ export function speakText(raw: string, overrideRate?: number) {
       const finish = () => {
         if (gen !== speakGeneration) return;
         if (index < phrases.length) {
-          queueTimer = window.setTimeout(speakNext, 220);
+          queueTimer = window.setTimeout(speakNext, pauseMs);
         }
       };
 
@@ -173,11 +258,53 @@ export function speakText(raw: string, overrideRate?: number) {
       u.onerror = finish;
       window.speechSynthesis.speak(u);
     } catch {
-      // Ignore speech synthesis errors on restricted devices
+      // Ignore synthesis errors on restricted devices
     }
   };
 
   speakNext();
+}
+
+export function speakText(raw: string, overrideRate?: number) {
+  if (typeof window === 'undefined') return;
+  if (!currentSettings.voiceEnabled) return;
+
+  const clean = cleanSpeechText(raw);
+  if (!clean) return;
+
+  cancelSpeech();
+  const gen = speakGeneration;
+  const rate = overrideRate ?? currentSettings.voiceRate ?? 0.94;
+
+  const hasNeuralConfig = Boolean(
+    (import.meta.env.VITE_TTS_ENDPOINT as string | undefined)?.trim() ||
+      (import.meta.env.VITE_TTS_API_KEY as string | undefined)?.trim()
+  );
+
+  if (hasNeuralConfig) {
+    tryFetchNeuralAudio(clean, rate).then((url) => {
+      if (gen !== speakGeneration) return;
+      if (url) {
+        try {
+          const audio = new Audio(url);
+          activeAudioEl = audio;
+          audio.onended = () => {
+            if (activeAudioEl === audio) activeAudioEl = null;
+          };
+          audio.play().catch(() => {
+            speakLocalProsody(clean, rate, gen);
+          });
+          return;
+        } catch {
+          // Fall back silently
+        }
+      }
+      speakLocalProsody(clean, rate, gen);
+    });
+    return;
+  }
+
+  speakLocalProsody(clean, rate, gen);
 }
 
 export function subscribeVoicesChanged(cb: (voices: SpeechSynthesisVoice[]) => void): () => void {

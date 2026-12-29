@@ -1,7 +1,27 @@
-import { BADGE_DEFS, DiscoveryNode, EmotionKey, GalaxyType, ParentSettings, Profile, RANKS, SpaceRank } from '../types';
+import {
+  BADGE_DEFS,
+  CURRENT_SCHEMA_VERSION,
+  DiscoveryNode,
+  EmotionKey,
+  GalaxyType,
+  PLANET_CATALOG,
+  ParentSettings,
+  Profile,
+  RANKS,
+  SpaceRank,
+  ZdpSkillRecord,
+} from '../types';
 
 export const PROFILES_KEY = 'al_espacio_v2';
 export const SETTINGS_KEY = 'al_espacio_settings_v1';
+export const BACKUP_BEFORE_MIGRATION_KEY = 'backup_before_migration';
+export const LEGACY_PROFILE_KEYS = [
+  'al_espacio_v1',
+  'al_espacio_profiles',
+  'al_espacio',
+  'aprendo_y_me_divierto_profiles',
+  'astromente_profiles_v1',
+];
 
 export const DEFAULT_SETTINGS: ParentSettings = {
   dailyLimitMinutes: 0, // 0 = sin límite
@@ -90,6 +110,11 @@ export function createDefaultProfile(name: string): Profile {
     emotionLog: [],
     discoveryNodes: [],
     savedIdeas: [],
+    gritScore: 0,
+    curiosityCount: 0,
+    zdpMap: {},
+    sessionTelemetry: [],
+    schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
 
@@ -199,9 +224,94 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     lastActivityDate: raw.lastActivityDate || today,
     discoveryNodes: Array.isArray(raw.discoveryNodes) ? raw.discoveryNodes.slice(-50) : [],
     savedIdeas: Array.isArray(raw.savedIdeas) ? raw.savedIdeas.slice(-6) : [],
+    gritScore: Number.isFinite(raw.gritScore) ? Math.max(0, Number(raw.gritScore)) : 0,
+    curiosityCount: Number.isFinite(raw.curiosityCount) ? Math.max(0, Number(raw.curiosityCount)) : 0,
+    zdpMap: raw.zdpMap && typeof raw.zdpMap === 'object' ? raw.zdpMap : {},
+    sessionTelemetry: Array.isArray(raw.sessionTelemetry) ? raw.sessionTelemetry.slice(-80) : [],
+    schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 
   return checkAndUnlockBadges(profile).profile;
+}
+
+/**
+ * Lossless migration helper: preserves 100% of an older profile's data
+ * (id, name, stars, streak, avatar, unlocked skins/items, skills, history),
+ * maps prior progress into the 4 Galaxies and ZDP map without resetting to zero,
+ * and fills ONLY missing new fields with safe defaults.
+ */
+export function migrateProfile(
+  raw: Partial<Profile> & {
+    name: string;
+    unlocked?: string[];
+    emotionalState?: { date?: string; emotion?: EmotionKey };
+    discoveryTree?: DiscoveryNode[];
+  }
+): Profile {
+  const base = ensureProfile(raw);
+  const today = todayKey();
+
+  // Preserve previous id strictly if valid
+  if (raw.id && typeof raw.id === 'string') {
+    base.id = raw.id;
+  }
+
+  // Carry over legacy aliases if present
+  if (!base.dailyEmotion && raw.emotionalState?.emotion) {
+    base.dailyEmotion = {
+      date: raw.emotionalState.date || today,
+      emotion: raw.emotionalState.emotion,
+    };
+  }
+  if ((!base.discoveryNodes || base.discoveryNodes.length === 0) && Array.isArray(raw.discoveryTree)) {
+    base.discoveryNodes = raw.discoveryTree.slice(-50);
+  }
+
+  // Seed planetProgress & zdpMap from prior skills/masteredTopics so nothing ever resets to zero
+  const nextPlanetProgress = { ...base.planetProgress };
+  const nextZdp: Record<string, ZdpSkillRecord> = { ...(base.zdpMap || {}) };
+
+  const seedGalaxy = (g: GalaxyType) => {
+    const sk = base.skills[g];
+    const planets = PLANET_CATALOG[g];
+    const masteredSet = new Set(base.masteredTopics[g] || []);
+    planets.forEach((pl) => {
+      const priorPct = nextPlanetProgress[pl.id] || 0;
+      let inferred = priorPct;
+      if (masteredSet.has(pl.level) || pl.level < sk.level) {
+        inferred = Math.max(inferred, 100);
+      } else if (pl.level === sk.level && sk.mastery > 0) {
+        inferred = Math.max(inferred, Math.min(95, sk.mastery));
+      }
+      if (inferred > 0) nextPlanetProgress[pl.id] = inferred;
+
+      if (inferred > 0 && !nextZdp[pl.id]) {
+        nextZdp[pl.id] = {
+          skillKey: pl.id,
+          label: pl.name,
+          area: g,
+          mastery: inferred,
+          attempts: Math.max(1, sk.attempts || 1),
+          successes: Math.max(1, sk.correct || 1),
+          consecutiveMisses: 0,
+          recoveredCount: 0,
+          lastPracticedAt: today,
+          nextReviewAt: today,
+          reviewStage: inferred >= 100 ? 2 : 0,
+          lastScaffoldLayer: 0,
+        };
+      }
+    });
+  };
+
+  (['math', 'reading', 'time', 'moral'] as GalaxyType[]).forEach(seedGalaxy);
+
+  return checkAndUnlockBadges({
+    ...base,
+    planetProgress: nextPlanetProgress,
+    zdpMap: nextZdp,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+  }).profile;
 }
 
 export function appendDiscovery(
@@ -273,16 +383,90 @@ export function getRank(stars: number): SpaceRank {
   return rank;
 }
 
+function parseRawProfileList(rawText: string): Array<Partial<Profile> & { name: string }> {
+  const parsed = JSON.parse(rawText);
+  const list = Array.isArray(parsed) ? parsed : parsed?.profiles;
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => x && typeof x.name === 'string' && x.name.trim());
+}
+
 export function loadProfiles(): Profile[] {
   try {
-    const raw = localStorage.getItem(PROFILES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    const list = Array.isArray(parsed) ? parsed : parsed?.profiles;
-    if (!Array.isArray(list)) return [];
-    return list
-      .filter((x) => x && typeof x.name === 'string' && x.name.trim())
-      .map((x) => ensureProfile(x));
+    let rawText = localStorage.getItem(PROFILES_KEY);
+    let sourceKey = PROFILES_KEY;
+    let foundLegacy = false;
+
+    // Rescue scan: check legacy keys if primary key is empty
+    if (!rawText) {
+      for (const legacyKey of LEGACY_PROFILE_KEYS) {
+        const candidate = localStorage.getItem(legacyKey);
+        if (candidate) {
+          const parsed = parseRawProfileList(candidate);
+          if (parsed.length > 0) {
+            rawText = candidate;
+            sourceKey = legacyKey;
+            foundLegacy = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!rawText) return [];
+
+    const rawList = parseRawProfileList(rawText);
+    if (!rawList.length) return [];
+
+    // Check if any profile requires schema migration
+    const needsMigration =
+      foundLegacy ||
+      rawList.some(
+        (p) =>
+          (p.schemaVersion ?? 0) < CURRENT_SCHEMA_VERSION ||
+          p.gritScore === undefined ||
+          p.zdpMap === undefined
+      );
+
+    if (needsMigration) {
+      try {
+        localStorage.setItem(
+          BACKUP_BEFORE_MIGRATION_KEY,
+          JSON.stringify({
+            savedAt: new Date().toISOString(),
+            sourceKey,
+            data: rawList,
+          })
+        );
+      } catch {
+        // Ignore quota failure on safety backup
+      }
+    }
+
+    const migrated = rawList.map((x) => migrateProfile(x));
+
+    // Also merge any additional legacy profiles not yet present by name/id
+    for (const legacyKey of LEGACY_PROFILE_KEYS) {
+      if (legacyKey === sourceKey) continue;
+      const legacyText = localStorage.getItem(legacyKey);
+      if (!legacyText) continue;
+      try {
+        const legacyItems = parseRawProfileList(legacyText);
+        legacyItems.forEach((item) => {
+          const key = item.name.trim().toLowerCase();
+          if (!migrated.some((m) => m.name.trim().toLowerCase() === key || (item.id && m.id === item.id))) {
+            migrated.push(migrateProfile(item));
+          }
+        });
+      } catch {
+        // ignore corrupted legacy key
+      }
+    }
+
+    if (needsMigration) {
+      saveProfiles(migrated);
+    }
+
+    return migrated;
   } catch {
     return [];
   }
@@ -338,7 +522,7 @@ export function parseProfilesBackup(text: string): Profile[] {
   if (!Array.isArray(list)) throw new Error('Formato de respaldo inválido');
   const valid = list
     .filter((x) => x && typeof x.name === 'string' && x.name.trim())
-    .map((x) => ensureProfile(x));
+    .map((x) => migrateProfile(x));
   if (!valid.length) throw new Error('El archivo no contiene perfiles');
   return valid;
 }

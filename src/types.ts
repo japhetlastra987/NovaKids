@@ -85,6 +85,35 @@ export interface SavedIdea {
   dataUrl?: string;
 }
 
+export interface ZdpSkillRecord {
+  skillKey: string;
+  label: string;
+  area: GalaxyType;
+  mastery: number; // 0..100
+  attempts: number;
+  successes: number;
+  consecutiveMisses: number;
+  recoveredCount: number; // times succeeded AFTER making a mistake
+  lastPracticedAt: string; // YYYY-MM-DD
+  nextReviewAt: string; // YYYY-MM-DD (spaced repetition)
+  reviewStage: number; // 0..4 (1d, 2d, 4d, 7d, 14d)
+  lastScaffoldLayer: 0 | 1 | 2 | 3;
+}
+
+export interface SessionTelemetryEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  skillKey: string;
+  label: string;
+  area: GalaxyType;
+  durationSec: number;
+  misses: number;
+  recovered: boolean;
+  maxScaffoldLayer: 0 | 1 | 2 | 3;
+  usedVoiceDilemma: boolean;
+  emotion?: EmotionKey;
+}
+
 export type AppScreen =
   | 'profiles'
   | 'hub'
@@ -200,7 +229,15 @@ export interface Profile {
   lastActivityDate?: string;
   discoveryNodes?: DiscoveryNode[];
   savedIdeas?: SavedIdea[];
+  // Neuro-pedagogical Living Learner Profile fields
+  schemaVersion?: number;
+  gritScore?: number; // Flowers earned by reflecting & retrying after error
+  curiosityCount?: number; // Leaves earned via Wonder triggers, exploration & ideas
+  zdpMap?: Record<string, ZdpSkillRecord>; // Zone of Proximal Development & spaced repetition
+  sessionTelemetry?: SessionTelemetryEntry[]; // Session-level telemetry for Parent Bridge
 }
+
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface ParentSettings {
   dailyLimitMinutes: number; // 0 = sin límite
