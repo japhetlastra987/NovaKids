@@ -1,0 +1,642 @@
+export type GalaxyType = 'math' | 'reading' | 'time' | 'moral';
+export type MissionMode = 'planet' | 'sun' | 'comet';
+export type GameType = 'dash' | 'tetris' | 'mem' | 'race';
+export type AppScreen =
+  | 'profiles'
+  | 'hub'
+  | 'galaxy'
+  | 'constellations'
+  | 'hangar'
+  | 'badges'
+  | 'parents'
+  | 'mission'
+  | 'result'
+  | 'arcade';
+
+export type AvatarShape =
+  | 'astro'
+  | 'robot'
+  | 'cat'
+  | 'fox'
+  | 'cube'
+  | 'dino'
+  | 'knight'
+  | 'ninja'
+  | 'wizard';
+
+export type AvatarPet =
+  | 'none'
+  | 'starling'
+  | 'drone'
+  | 'comet'
+  | 'bot'
+  | 'dragon'
+  | 'starbaby';
+
+export type AvatarTrail = 'none' | 'cyan' | 'gold' | 'emerald' | 'rainbow';
+
+export interface AvatarConfig {
+  shape: AvatarShape;
+  color: string;
+  visor: 'happy' | 'cool' | 'cyber' | 'starry';
+  acc: 'none' | 'antenna' | 'crown' | 'wings' | 'halo';
+  pet: AvatarPet;
+  trail?: AvatarTrail;
+}
+
+export interface ShipConfig {
+  hullColor: string;
+  engineLevel: 1 | 2 | 3;
+  wingStyle: 'classic' | 'delta' | 'solar';
+}
+
+export interface SkillProgress {
+  level: number;
+  mastery: number; // 0..100 overall accuracy
+  correct: number;
+  attempts: number;
+  streak: number;
+  tutorCount: number;
+}
+
+export interface HistoryEntry {
+  date: string; // YYYY-MM-DD
+  area: GalaxyType;
+  level: number;
+  planetId?: string;
+  correct: boolean;
+  seconds: number;
+  neededTutor?: boolean;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  stars: number;
+  streak: number;
+  bestStreak: number;
+  goldenRuns: number;
+  rescuesCompleted: number;
+  missionsCompleted: number;
+  avatar: AvatarConfig;
+  ship: ShipConfig;
+  unlockedShapes: string[];
+  unlockedAcc: string[];
+  unlockedPets: string[];
+  unlockedTrails: string[];
+  unlockedWings: string[];
+  unlockedEngines: number[];
+  unlockedBadges: string[];
+  masteredTopics: Record<GalaxyType, number[]>;
+  topicMastery: Record<GalaxyType, number>;
+  planetProgress: Record<string, number>; // 0..100 per planetId / sunId
+  skills: Record<GalaxyType, SkillProgress>;
+  readHistory: number[];
+  moralHistory: number[];
+  daily: {
+    date: string;
+    streak: number;
+    usageSeconds: number;
+  };
+  skillHistory: HistoryEntry[];
+}
+
+export interface ParentSettings {
+  dailyLimitMinutes: number; // 0 = sin límite
+  voiceEnabled: boolean;
+  voiceName: string;
+  voiceRate: number; // 0.75..1.25
+  sfxEnabled: boolean;
+}
+
+export interface CatalogItem<T = string> {
+  id: T;
+  label: string;
+  cost: number;
+  desc?: string;
+}
+
+export interface BadgeDef {
+  id: string;
+  title: string;
+  desc: string;
+  category: 'racha' | 'maestria' | 'heroismo';
+  icon: 'flame' | 'star' | 'trophy' | 'shield' | 'rocket' | 'book' | 'heart' | 'zap';
+  color: string;
+  check: (p: Profile) => boolean;
+}
+
+export interface SpaceRank {
+  title: string;
+  minStars: number;
+  nextStars: number | null;
+  color: string;
+}
+
+export type MoonGameKind =
+  | 'groups'
+  | 'division'
+  | 'fractions'
+  | 'subtract'
+  | 'word-tiles'
+  | 'match-pairs'
+  | 'tense';
+
+export interface PlanetDef {
+  id: string;
+  galaxy: GalaxyType;
+  level: number;
+  name: string;
+  shortName: string;
+  subtitle: string;
+  color: string;
+  moonName: string;
+  moonKind: MoonGameKind;
+  isSun?: boolean;
+  isComet?: boolean;
+}
+
+export const GALAXY_META: Record<
+  GalaxyType,
+  {
+    id: GalaxyType;
+    title: string;
+    shortTitle: string;
+    subtitle: string;
+    planetName: string;
+    image: string;
+    accent: string;
+    maxLevel: number;
+    stepLabels: string[];
+    sunId: string;
+    sunName: string;
+    cometId: string;
+    cometName: string;
+  }
+> = {
+  math: {
+    id: 'math',
+    title: 'Galaxia Numérica',
+    shortTitle: 'Matemáticas',
+    subtitle: 'Sumas, restas, grupos, reparto justo y fracciones',
+    planetName: 'Sistema Prisma',
+    image: '/src/assets/images/galaxy_math_planet_1798563380345.jpg',
+    accent: '#22d3ee',
+    maxLevel: 5,
+    stepLabels: [
+      'Planeta Uno-Dos (Conteo y Sumas)',
+      'Planeta Quita-Pon (Restas)',
+      'Planeta Gemelos (Multiplicación)',
+      'Planeta Reparto Justo (División)',
+      'Planeta Rebanadas (Fracciones)',
+    ],
+    sunId: 'math_sun',
+    sunName: 'Sol Numérico',
+    cometId: 'math_comet',
+    cometName: 'Modo Cometa',
+  },
+  reading: {
+    id: 'reading',
+    title: 'Galaxia de las Letras y la Voz',
+    shortTitle: 'Lectoescritura',
+    subtitle: 'Letras faltantes, sílabas, teatro con voz y cuentos',
+    planetName: 'Sistema Eco',
+    image: '/src/assets/images/galaxy_voice_planet_1798563378830.jpg',
+    accent: '#34d399',
+    maxLevel: 4,
+    stepLabels: [
+      'Planeta Rompecabezas (Letras y Sílabas)',
+      'Planeta Conecta-Ideas (Oración y Dibujo)',
+      'Planeta Teatro Cósmico (Voz y Emoción)',
+      'Planeta Cuentos Estelares (Lectura y V/F)',
+    ],
+    sunId: 'read_sun',
+    sunName: 'Sol de la Voz',
+    cometId: 'read_comet',
+    cometName: 'Cometa de Palabras',
+  },
+  time: {
+    id: 'time',
+    title: 'Galaxia del Tiempo',
+    shortTitle: 'Gramática',
+    subtitle: 'Pasado, presente, futuro y orden de historias',
+    planetName: 'Sistema Cronos',
+    image: '/src/assets/images/galaxy_voice_planet_1798563378830.jpg',
+    accent: '#a78bfa',
+    maxLevel: 4,
+    stepLabels: [
+      'Planeta Ayer (Pasado)',
+      'Planeta Hoy (Presente)',
+      'Planeta Mañana (Futuro)',
+      'Planeta Cronología (Ordenar Historias)',
+    ],
+    sunId: 'time_sun',
+    sunName: 'Sol del Tiempo',
+    cometId: 'time_comet',
+    cometName: 'Cometa Cronos',
+  },
+  moral: {
+    id: 'moral',
+    title: 'Galaxia del Corazón',
+    shortTitle: 'Valores',
+    subtitle: 'Honestidad, empatía, responsabilidad y cooperación',
+    planetName: 'Faro Aurora',
+    image: '/src/assets/images/galaxy_moral_planet_1798563380442.jpg',
+    accent: '#facc15',
+    maxLevel: 4,
+    stepLabels: [
+      'Planeta Espejo (Honestidad)',
+      'Planeta Abrazo (Empatía)',
+      'Planeta Escudo (Responsabilidad)',
+      'Planeta Equipo (Cooperación)',
+    ],
+    sunId: 'moral_sun',
+    sunName: 'Sol del Corazón',
+    cometId: 'moral_comet',
+    cometName: 'Cometa Héroe',
+  },
+};
+
+export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
+  math: [
+    {
+      id: 'math_add',
+      galaxy: 'math',
+      level: 1,
+      name: 'Planeta Uno-Dos',
+      shortName: 'Uno-Dos',
+      subtitle: 'Conteo visual y sumas',
+      color: '#22d3ee',
+      moonName: 'Luna del Ábaco',
+      moonKind: 'groups',
+    },
+    {
+      id: 'math_sub',
+      galaxy: 'math',
+      level: 2,
+      name: 'Planeta Quita-Pon',
+      shortName: 'Quita-Pon',
+      subtitle: 'Restas visuales y cálculo',
+      color: '#38bdf8',
+      moonName: 'Luna de Estrellas',
+      moonKind: 'subtract',
+    },
+    {
+      id: 'math_mul',
+      galaxy: 'math',
+      level: 3,
+      name: 'Planeta Gemelos',
+      shortName: 'Gemelos',
+      subtitle: 'Multiplicación por grupos',
+      color: '#818cf8',
+      moonName: 'Luna de Cápsulas',
+      moonKind: 'groups',
+    },
+    {
+      id: 'math_div',
+      galaxy: 'math',
+      level: 4,
+      name: 'Planeta Reparto Justo',
+      shortName: 'Reparto',
+      subtitle: 'División en partes iguales',
+      color: '#34d399',
+      moonName: 'Luna de Cristales',
+      moonKind: 'division',
+    },
+    {
+      id: 'math_frac',
+      galaxy: 'math',
+      level: 5,
+      name: 'Planeta Rebanadas',
+      shortName: 'Rebanadas',
+      subtitle: 'Fracciones visuales y sumas',
+      color: '#facc15',
+      moonName: 'Luna de Energía',
+      moonKind: 'fractions',
+    },
+  ],
+  reading: [
+    {
+      id: 'read_puzzle',
+      galaxy: 'reading',
+      level: 1,
+      name: 'Planeta Rompecabezas',
+      shortName: 'Rompecabezas',
+      subtitle: 'Letras faltantes, sílaba inicial y voz',
+      color: '#34d399',
+      moonName: 'Luna de Fichas',
+      moonKind: 'word-tiles',
+    },
+    {
+      id: 'read_connect',
+      galaxy: 'reading',
+      level: 2,
+      name: 'Planeta Conecta-Ideas',
+      shortName: 'Conecta',
+      subtitle: 'Oraciones cortas e ilustraciones',
+      color: '#2dd4bf',
+      moonName: 'Luna de Parejas',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'read_theater',
+      galaxy: 'reading',
+      level: 3,
+      name: 'Planeta Teatro Cósmico',
+      shortName: 'Teatro',
+      subtitle: 'Lectura dramática con emoción y voz',
+      color: '#fb923c',
+      moonName: 'Luna del Eco',
+      moonKind: 'word-tiles',
+    },
+    {
+      id: 'read_stories',
+      galaxy: 'reading',
+      level: 4,
+      name: 'Planeta Cuentos Estelares',
+      shortName: 'Cuentos',
+      subtitle: 'Lectura corta, V/F y comprensión',
+      color: '#f472b6',
+      moonName: 'Luna de Ideas',
+      moonKind: 'match-pairs',
+    },
+  ],
+  time: [
+    {
+      id: 'time_past',
+      galaxy: 'time',
+      level: 1,
+      name: 'Planeta Ayer',
+      shortName: 'Ayer',
+      subtitle: 'Acciones en pasado',
+      color: '#a78bfa',
+      moonName: 'Luna de Recuerdos',
+      moonKind: 'tense',
+    },
+    {
+      id: 'time_present',
+      galaxy: 'time',
+      level: 2,
+      name: 'Planeta Hoy',
+      shortName: 'Hoy',
+      subtitle: 'Acciones en presente',
+      color: '#38bdf8',
+      moonName: 'Luna del Ahora',
+      moonKind: 'tense',
+    },
+    {
+      id: 'time_future',
+      galaxy: 'time',
+      level: 3,
+      name: 'Planeta Mañana',
+      shortName: 'Mañana',
+      subtitle: 'Acciones en futuro',
+      color: '#facc15',
+      moonName: 'Luna del Porvenir',
+      moonKind: 'tense',
+    },
+    {
+      id: 'time_order',
+      galaxy: 'time',
+      level: 4,
+      name: 'Planeta Cronología',
+      shortName: 'Cronología',
+      subtitle: 'Ordenar pasos de una historia',
+      color: '#f472b6',
+      moonName: 'Luna del Reloj',
+      moonKind: 'match-pairs',
+    },
+  ],
+  moral: [
+    {
+      id: 'moral_mirror',
+      galaxy: 'moral',
+      level: 1,
+      name: 'Planeta Espejo',
+      shortName: 'Espejo',
+      subtitle: 'Honestidad y confianza',
+      color: '#facc15',
+      moonName: 'Luna de la Verdad',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'moral_hug',
+      galaxy: 'moral',
+      level: 2,
+      name: 'Planeta Abrazo',
+      shortName: 'Abrazo',
+      subtitle: 'Empatía y amabilidad',
+      color: '#fb7185',
+      moonName: 'Luna de la Calma',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'moral_shield',
+      galaxy: 'moral',
+      level: 3,
+      name: 'Planeta Escudo',
+      shortName: 'Escudo',
+      subtitle: 'Responsabilidad diaria',
+      color: '#34d399',
+      moonName: 'Luna del Cuidado',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'moral_team',
+      galaxy: 'moral',
+      level: 4,
+      name: 'Planeta Equipo',
+      shortName: 'Equipo',
+      subtitle: 'Cooperación y liderazgo justo',
+      color: '#38bdf8',
+      moonName: 'Luna Unida',
+      moonKind: 'match-pairs',
+    },
+  ],
+};
+
+export const GALAXY_ORDER: GalaxyType[] = ['math', 'reading', 'time', 'moral'];
+
+export function getPlanetById(planetId: string): PlanetDef | undefined {
+  for (const g of GALAXY_ORDER) {
+    const found = PLANET_CATALOG[g].find((p) => p.id === planetId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export const AVATAR_CATALOG = {
+  shapes: [
+    { id: 'astro', label: 'Astronauta', cost: 0, desc: 'Clásico explorador' },
+    { id: 'cat', label: 'Gato Cósmico', cost: 0, desc: 'Ágil y curioso' },
+    { id: 'robot', label: 'Robot', cost: 0, desc: 'Amigo mecánico' },
+    { id: 'fox', label: 'Zorro Solar', cost: 0, desc: 'Veloz estelar' },
+    { id: 'cube', label: 'Cubo Neón', cost: 0, desc: 'Energía pura' },
+    { id: 'dino', label: 'Dino-Astronauta', cost: 28, desc: 'Skin especial' },
+    { id: 'knight', label: 'Caballero Estelar', cost: 34, desc: 'Skin especial' },
+    { id: 'ninja', label: 'Ciber-Ninja', cost: 38, desc: 'Skin especial' },
+    { id: 'wizard', label: 'Mago Galáctico', cost: 45, desc: 'Skin legendaria' },
+  ] as CatalogItem<AvatarConfig['shape']>[],
+  colors: [
+    { id: '#22d3ee', label: 'Cian', cost: 0 },
+    { id: '#34d399', label: 'Esmeralda', cost: 0 },
+    { id: '#a78bfa', label: 'Violeta', cost: 0 },
+    { id: '#facc15', label: 'Dorado', cost: 0 },
+    { id: '#fb7185', label: 'Coral', cost: 0 },
+    { id: '#38bdf8', label: 'Cielo', cost: 0 },
+  ] as CatalogItem<string>[],
+  visors: [
+    { id: 'happy', label: 'Feliz', cost: 0 },
+    { id: 'cool', label: 'Gafas', cost: 0 },
+    { id: 'cyber', label: 'Láser', cost: 0 },
+    { id: 'starry', label: 'Estrellas', cost: 0 },
+  ] as CatalogItem<AvatarConfig['visor']>[],
+  accs: [
+    { id: 'none', label: 'Ninguno', cost: 0 },
+    { id: 'antenna', label: 'Antena', cost: 10 },
+    { id: 'crown', label: 'Corona', cost: 25 },
+    { id: 'wings', label: 'Alas', cost: 40 },
+    { id: 'halo', label: 'Aro Solar', cost: 55 },
+  ] as CatalogItem<AvatarConfig['acc']>[],
+  pets: [
+    { id: 'none', label: 'Ninguna', cost: 0 },
+    { id: 'starling', label: 'Estrellita', cost: 0 },
+    { id: 'starbaby', label: 'Estrella Bebé', cost: 14 },
+    { id: 'drone', label: 'Mini Dron', cost: 22 },
+    { id: 'dragon', label: 'Mini-Dragón', cost: 32 },
+    { id: 'comet', label: 'Cometa', cost: 35 },
+    { id: 'bot', label: 'Robotito', cost: 48 },
+  ] as CatalogItem<AvatarConfig['pet']>[],
+  trails: [
+    { id: 'none', label: 'Sin estela', cost: 0 },
+    { id: 'cyan', label: 'Luz Cian', cost: 10 },
+    { id: 'emerald', label: 'Brillo Menta', cost: 15 },
+    { id: 'gold', label: 'Polvo Dorado', cost: 22 },
+    { id: 'rainbow', label: 'Arcoíris', cost: 35 },
+  ] as CatalogItem<AvatarTrail>[],
+};
+
+export const SHIP_CATALOG = {
+  hullColors: [
+    { id: '#22d3ee', label: 'Cian', cost: 0 },
+    { id: '#34d399', label: 'Menta', cost: 0 },
+    { id: '#facc15', label: 'Oro', cost: 0 },
+    { id: '#fb7185', label: 'Coral', cost: 0 },
+    { id: '#a78bfa', label: 'Nebula', cost: 0 },
+  ] as CatalogItem<string>[],
+  wings: [
+    { id: 'classic', label: 'Clásicas', cost: 0, desc: 'Equilibrio suave' },
+    { id: 'delta', label: 'Delta Turbo', cost: 18, desc: 'Corte aerodinámico' },
+    { id: 'solar', label: 'Velas Solares', cost: 36, desc: 'Energía estelar' },
+  ] as CatalogItem<ShipConfig['wingStyle']>[],
+  engines: [
+    { id: 1, label: 'Motor Ión', cost: 0, desc: 'Llama azul estable' },
+    { id: 2, label: 'Motor Plasma', cost: 20, desc: 'Doble propulsor' },
+    { id: 3, label: 'Motor Nova', cost: 42, desc: 'Triple impulso dorado' },
+  ] as CatalogItem<ShipConfig['engineLevel']>[],
+};
+
+export const RANKS: SpaceRank[] = [
+  { title: 'Cadete', minStars: 0, nextStars: 25, color: '#94a3b8' },
+  { title: 'Piloto', minStars: 25, nextStars: 70, color: '#22d3ee' },
+  { title: 'Explorador', minStars: 70, nextStars: 140, color: '#34d399' },
+  { title: 'Comandante', minStars: 140, nextStars: null, color: '#facc15' },
+];
+
+export const BADGE_DEFS: BadgeDef[] = [
+  {
+    id: 'streak_3',
+    title: 'Chispa Constante',
+    desc: 'Racha de 3 días seguidos',
+    category: 'racha',
+    icon: 'flame',
+    color: '#fb923c',
+    check: (p) => Math.max(p.bestStreak || 0, p.daily.streak || 0) >= 3,
+  },
+  {
+    id: 'streak_7',
+    title: 'Órbita Semanal',
+    desc: 'Racha de 7 días seguidos',
+    category: 'racha',
+    icon: 'flame',
+    color: '#facc15',
+    check: (p) => Math.max(p.bestStreak || 0, p.daily.streak || 0) >= 7,
+  },
+  {
+    id: 'streak_15',
+    title: 'Cometa Imparable',
+    desc: 'Racha de 15 días seguidos',
+    category: 'racha',
+    icon: 'star',
+    color: '#f43f5e',
+    check: (p) => Math.max(p.bestStreak || 0, p.daily.streak || 0) >= 15,
+  },
+  {
+    id: 'math_3',
+    title: 'Constructor de Grupos',
+    desc: 'Domina 3 planetas en Numérica',
+    category: 'maestria',
+    icon: 'rocket',
+    color: '#22d3ee',
+    check: (p) =>
+      p.skills.math.level >= 3 ||
+      PLANET_CATALOG.math.filter((pl) => (p.planetProgress[pl.id] || 0) >= 100).length >= 3,
+  },
+  {
+    id: 'math_6',
+    title: 'Maestro del Sol Numérico',
+    desc: 'Domina todos los planetas de Numérica',
+    category: 'maestria',
+    icon: 'trophy',
+    color: '#38bdf8',
+    check: (p) =>
+      PLANET_CATALOG.math.every((pl) => (p.planetProgress[pl.id] || 0) >= 100) ||
+      (p.planetProgress.math_sun || 0) >= 100,
+  },
+  {
+    id: 'read_3',
+    title: 'Voz de las Estrellas',
+    desc: 'Avanza 3 pasos en Letras y Voz',
+    category: 'maestria',
+    icon: 'book',
+    color: '#34d399',
+    check: (p) => p.skills.reading.level >= 3,
+  },
+  {
+    id: 'time_1',
+    title: 'Viajero de Cronos',
+    desc: 'Domina un planeta del Tiempo',
+    category: 'maestria',
+    icon: 'star',
+    color: '#a78bfa',
+    check: (p) =>
+      PLANET_CATALOG.time.some((pl) => (p.planetProgress[pl.id] || 0) >= 100),
+  },
+  {
+    id: 'moral_2',
+    title: 'Corazón de Héroe',
+    desc: 'Completa 4 decisiones en Valores',
+    category: 'maestria',
+    icon: 'heart',
+    color: '#facc15',
+    check: (p) => p.skills.moral.correct >= 4,
+  },
+  {
+    id: 'golden_1',
+    title: 'Racha Dorada',
+    desc: 'Activa el Modo Racha Dorada',
+    category: 'heroismo',
+    icon: 'zap',
+    color: '#fde047',
+    check: (p) => (p.goldenRuns || 0) >= 1,
+  },
+  {
+    id: 'rescue_1',
+    title: 'Rescate del Capitán',
+    desc: 'Salva una misión de reparación',
+    category: 'heroismo',
+    icon: 'shield',
+    color: '#a78bfa',
+    check: (p) => (p.rescuesCompleted || 0) >= 1,
+  },
+];

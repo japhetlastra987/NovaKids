@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al Espacio: Aprende y Juega</title>
+<style>
+  :root {
+    --bg: #070b19;
+    --panel: #111833;
+    --card: #1a254c;
+    --blue: #00f3ff;
+    --purple: #b537f2;
+    --green: #00ff88;
+    --yellow: #ffd000;
+    --red: #ff3366;
+    --text: #f0f4ff;
+    --muted: #9aa8d1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at top, #131d42 0%, var(--bg) 75%); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  #starfield { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .wrap { width: 100%; max-width: 900px; padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .box { background: rgba(17, 24, 51, 0.95); border: 2px solid rgba(0, 243, 255, 0.35); border-radius: 22px; padding: 24px; box-shadow: 0 12px 35px rgba(0,0,0,0.6); }
+  h1, h2, h3 { text-align: center; margin-bottom: 10px; }
+  h1 { color: var(--blue); font-size: 2rem; text-shadow: 0 0 15px rgba(0,243,255,0.4); }
+  .sub { text-align: center; color: var(--muted); margin-bottom: 20px; }
+  .btn { background: #1d2b5e; color: #fff; border: 2px solid var(--blue); border-radius: 14px; padding: 12px 20px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:hover:not(:disabled) { background: var(--blue); color: #050a18; transform: translateY(-2px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-green { border-color: var(--green); }
+  .btn-green:hover:not(:disabled) { background: var(--green); color: #050a18; }
+  .btn-purple { border-color: var(--purple); }
+  .btn-purple:hover:not(:disabled) { background: var(--purple); color: #fff; }
+  .btn-yellow { border-color: var(--yellow); }
+  .btn-yellow:hover:not(:disabled) { background: var(--yellow); color: #050a18; }
+  .btn-red { border-color: var(--red); }
+  .btn-red:hover:not(:disabled) { background: var(--red); color: #fff; }
+  .btn-sm { padding: 7px 12px; font-size: 0.88rem; border-radius: 10px; }
+  input[type="text"] { background: var(--bg); border: 2px solid var(--blue); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 1.15rem; text-align: center; width: 100%; max-width: 320px; outline: none; }
+  .age-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 18px; }
+  .age-btn { width: 48px; height: 48px; border-radius: 12px; background: var(--card); border: 2px solid rgba(255,255,255,0.2); color: #fff; font-weight: bold; cursor: pointer; }
+  .age-btn.selected { border-color: var(--green); background: rgba(0,255,136,0.25); }
+  .profiles-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .profile-card { background: var(--card); border: 2px solid rgba(0,243,255,0.3); border-radius: 16px; padding: 14px; text-align: center; cursor: pointer; }
+  .profile-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+  .hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: rgba(11,16,36,0.95); border: 2px solid rgba(0,243,255,0.3); border-radius: 16px; padding: 10px 16px; margin-bottom: 16px; gap: 10px; }
+  .badge { background: var(--card); padding: 6px 12px; border-radius: 10px; font-weight: bold; font-size: 0.95rem; }
+  .hub-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; align-items: center; }
+  @media (max-width: 700px) { .hub-grid { grid-template-columns: 1fr; } }
+  .avatar-box { background: rgba(0,243,255,0.07); border: 2px dashed rgba(0,243,255,0.35); border-radius: 18px; padding: 18px; text-align: center; }
+  .mission-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 16px 20px; margin-bottom: 12px; border-radius: 16px; background: var(--card); border: 2px solid rgba(255,255,255,0.15); color: #fff; cursor: pointer; text-align: left; }
+  .mission-btn:hover { border-color: var(--blue); background: #223063; transform: translateX(4px); }
+  .battery-wrap { flex: 1; min-width: 170px; max-width: 320px; background: #060914; border: 2px solid var(--green); border-radius: 12px; height: 26px; overflow: hidden; position: relative; }
+  .battery-fill { height: 100%; background: linear-gradient(90deg, var(--yellow), var(--green)); width: 100%; transition: width 0.25s linear; }
+  .battery-txt { position: absolute; inset: 0; text-align: center; line-height: 22px; font-weight: bold; font-size: 0.88rem; text-shadow: 1px 1px 2px #000; }
+  .dialogue { background: rgba(0,243,255,0.08); border-left: 4px solid var(--blue); padding: 14px; border-radius: 12px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; }
+  .captain { background: rgba(255,208,0,0.15); border: 2px solid var(--yellow); padding: 16px; border-radius: 14px; margin-bottom: 18px; display: flex; align-items: center; gap: 14px; }
+  .cells-bar { display: flex; gap: 6px; background: #080d21; padding: 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2); }
+  .cell-unit { width: 34px; height: 48px; border-radius: 6px; background: #1c264b; cursor: pointer; }
+  .cell-unit.filled { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .karaoke { background: #080d21; border: 2px solid var(--purple); border-radius: 16px; padding: 20px; font-size: 1.35rem; line-height: 1.7; text-align: center; margin-bottom: 16px; }
+  .w-span { display: inline-block; padding: 2px 5px; border-radius: 6px; color: var(--muted); }
+  .w-span.active { background: var(--yellow); color: #050a18; font-weight: bold; }
+  .w-span.read { color: #fff; }
+  .opts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+  .opt-card { background: var(--card); border: 2px solid rgba(0,243,255,0.35); border-radius: 14px; padding: 14px; font-size: 1.1rem; font-weight: 600; color: #fff; cursor: pointer; text-align: center; }
+  .opt-card:hover { border-color: var(--blue); background: #253670; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .swatch { padding: 8px 12px; border-radius: 10px; background: var(--card); border: 2px solid rgba(255,255,255,0.2); color: #fff; cursor: pointer; font-size: 0.9rem; }
+  .swatch.active { border-color: var(--green); background: rgba(0,255,136,0.2); }
+  #gameCanvas { background: #050814; border: 3px solid var(--blue); border-radius: 14px; display: block; margin: 0 auto; max-width: 100%; }
+  .mem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 420px; margin: 0 auto; }
+  .mem-card { aspect-ratio: 1; background: #1e2d63; border: 2px solid var(--purple); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; }
+  .mem-card.flipped, .mem-card.matched { background: #0b132b; border-color: var(--green); }
+  .hidden { display: none !important; }
+
+  .skill-summary{display:grid;gap:6px;text-align:left;font-size:.85rem;color:var(--muted);margin:10px 0}
+  .skill-line{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.05);padding:7px 10px;border-radius:10px}
+  .brain-meter{height:12px;border-radius:20px;background:#080d21;overflow:hidden;margin:10px 0;border:1px solid #53618f}
+  .brain-meter>span{display:block;height:100%;background:linear-gradient(90deg,#00f3ff,#00ff88,#ffd000);transition:width .35s}
+  .tutor-card{background:linear-gradient(145deg,#222e63,#172044);border:2px solid var(--yellow);border-radius:18px;padding:18px;margin:14px 0;text-align:left}
+  .tutor-card ol{padding-left:22px;line-height:1.7;margin:10px 0}
+  .bonus-pill{display:inline-block;background:linear-gradient(90deg,#7c2dff,#ec4899);padding:7px 12px;border-radius:99px;font-weight:800;margin:6px 0}
+  .cell-unit{min-width:28px;min-height:44px;touch-action:manipulation}
+  .btn,.opt-card,.mission-btn,.swatch{touch-action:manipulation}
+  @keyframes floatStar{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(12deg)}}
+  h1:after{content:' ✦';display:inline-block;color:var(--yellow);animation:floatStar 2.2s ease-in-out infinite}
+  @media(max-width:560px){.wrap{padding:10px}.box{padding:16px}.hud{padding:9px}.btn{min-height:42px}.karaoke{font-size:1.15rem}}
+</style>
+</head>
+
+
+<body>
+<canvas id="starfield"></canvas>
+<div class="wrap">
+  <div id="hud" class="hud hidden">
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <span id="hudName" class="badge">🚀 Explorador</span>
+      <span id="hudStars" class="badge" style="color:var(--yellow);">⭐ 0</span>
+      <span id="hudStreak" class="badge" style="color:var(--green);">🔥 0</span>
+      <span id="hudLevel" class="badge">🧠 Nivel 1</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <select id="voiceSelect" class="btn btn-sm" aria-label="Elegir voz" style="max-width:155px;padding:7px 8px;" onchange="chooseVoice(this.value)"><option value="">Voz automática</option></select>
+      <button id="btnVoice" class="btn btn-sm" onclick="toggleVoice()">🔊 Voz: SÍ</button>
+      <button class="btn btn-sm btn-purple" onclick="goHub()">🏠 Base</button>
+      <button class="btn btn-sm" onclick="showProfiles()">👥 Perfil</button>
+    </div>
+  </div>
+
+  <div id="scrProfiles" class="box">
+    <h1>🌟 Al Espacio 🌟</h1>
+    <p class="sub">Aprende matemáticas, lectura fluida y valores para ganar tiempo de juego</p>
+    <div id="savedBox" class="hidden">
+      <h3 style="color:var(--blue);">¿Quién va a explorar hoy?</h3>
+      <div id="profilesList" class="profiles-list"></div>
+      <hr style="border-color:rgba(255,255,255,0.1); margin:16px 0;">
+    </div>
+    <h3 style="color:var(--green);">Nuevo Explorador</h3>
+    <div style="text-align:center; margin-bottom:14px;">
+      <input type="text" id="inpName" placeholder="Escribe tu nombre (ej. Omar)" maxlength="16">
+    </div>
+    <div style="text-align:center;">
+      <button class="btn btn-green" onclick="createProfile()">🚀 ¡Crear Pase Espacial!</button>
+    </div>
+    <div style="text-align:center; margin-top:20px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1);">
+      <button class="btn btn-sm" onclick="exportBackup()">💾 Guardar Respaldo</button>
+      <label class="btn btn-sm btn-purple" style="cursor:pointer;">📂 Cargar Respaldo <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)"></label>
+    </div>
+  </div>
+
+  <div id="scrHub" class="box hidden">
+    <h2 id="welcomeTitle">¡Bienvenido a bordo!</h2>
+    <p class="sub">Completa una misión rápido para conservar batería y jugar con tu avatar</p>
+    <div class="hub-grid">
+      <div class="avatar-box">
+        <div id="hubAvatar" style="width:140px; height:140px; margin:0 auto 10px;"></div>
+        <h3 id="hubAvName" style="color:var(--blue);">Explorador</h3>
+        <p id="hubAgeTxt" style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">Nivel de habilidad</p>
+        <div id="skillSummary" class="skill-summary"></div>
+        <button class="btn btn-purple btn-sm" onclick="openEditor()">🎨 Editar Avatar</button>
+      </div>
+      <div>
+        <button class="mission-btn" onclick="startMission('math')">
+          <div><h3 style="text-align:left; color:var(--blue);">🍕 Matemáticas y Fracciones</h3><p style="color:var(--muted); font-size:0.9rem;">Fracciones visuales y operaciones rápidas</p></div>
+          <span style="font-size:1.5rem;">➔</span>
+        </button>
+        <button class="mission-btn" onclick="startMission('reading')">
+          <div><h3 style="text-align:left; color:var(--green);">📖 Lectura Fluida Karaoke</h3><p style="color:var(--muted); font-size:0.9rem;">Sigue la luz amarilla y comprende la historia</p></div>
+          <span style="font-size:1.5rem;">➔</span>
+        </button>
+        <button class="mission-btn" onclick="startMission('moral')">
+          <div><h3 style="text-align:left; color:var(--yellow);">🌟 Decisiones y Valores</h3><p style="color:var(--muted); font-size:0.9rem;">Resuelve situaciones reales como un héroe</p></div>
+          <span style="font-size:1.5rem;">➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scrAvatar" class="box hidden">
+    <h2>🎨 Taller de Avatar</h2>
+    <p class="sub">Tu avatar aparecerá dentro de los minijuegos</p>
+    <div class="hub-grid">
+      <div class="avatar-box">
+        <div id="edAvatar" style="width:165px; height:165px; margin:0 auto 14px;"></div>
+        <button class="btn btn-green" onclick="saveAvatar()">✔ Guardar Avatar</button>
+      </div>
+      <div>
+        <p style="color:var(--blue); font-weight:bold; margin-bottom:6px;">1. Forma del Explorador</p>
+        <div id="optShape" class="swatches"></div>
+        <p style="color:var(--blue); font-weight:bold; margin-bottom:6px;">2. Color Neón</p>
+        <div id="optColor" class="swatches"></div>
+        <p style="color:var(--blue); font-weight:bold; margin-bottom:6px;">3. Visor</p>
+        <div id="optVisor" class="swatches"></div>
+        <p style="color:var(--blue); font-weight:bold; margin-bottom:6px;">4. Accesorios (Canjea con ⭐)</p>
+        <div id="optAcc" class="swatches"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scrMission" class="box hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+      <div id="shieldsTxt" style="font-size:1.35rem; letter-spacing:3px;">🛡️🛡️🛡️</div>
+      <div class="battery-wrap"><div id="batFill" class="battery-fill"></div><div id="batTxt" class="battery-txt">⚡ 80s</div></div>
+      <div id="stepTxt" class="badge">Reto 1 / 4</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;color:var(--muted);font-size:.85rem;"><b>🧠 Termómetro cerebral</b><span id="brainTxt">Dominio 0%</span></div>
+    <div class="brain-meter"><span id="brainFill" style="width:0%"></span></div>
+    <div id="capAlert" class="captain hidden">
+      <div style="font-size:2.5rem;">👨‍✈️</div>
+      <div><h3 style="text-align:left; color:var(--yellow);">¡Misión Especial del Capitán!</h3><p id="capMsg" style="font-size:0.95rem;"></p></div>
+    </div>
+    <div class="dialogue">
+      <div style="font-size:2rem;">🌟</div>
+      <div id="estrellitaTxt" style="font-size:1.05rem;">¡Tú puedes lograrlo!</div>
+    </div>
+    <div id="missionBody"></div>
+  </div>
+
+  <div id="scrResult" class="box hidden" style="text-align:center;">
+    <h2 id="resTitle">¡Misión Completada!</h2>
+    <p id="resDesc" class="sub"></p>
+    <div id="rouletteBox" class="hidden" style="background:var(--card); border:2px solid var(--purple); border-radius:18px; padding:20px; max-width:420px; margin:0 auto;">
+      <p style="color:var(--blue); font-weight:bold; margin-bottom:8px;">🎰 RULETA DE MINIJUEGOS</p>
+      <div id="rouletteTxt" style="font-size:1.7rem; font-weight:bold; padding:14px; background:var(--bg); border-radius:12px; margin-bottom:14px;">🚀 Geometry Dash</div>
+      <button id="btnPlay" class="btn btn-green" onclick="launchGame()">🎮 ¡Jugar Ahora!</button>
+    </div>
+    <div id="failBox" class="hidden" style="margin-top:16px;">
+      <button class="btn btn-yellow" onclick="startMission(mState.type)">🔄 Reintentar</button>
+      <button class="btn" onclick="goHub()">🏠 Volver a Base</button>
+    </div>
+  </div>
+
+  <div id="scrGame" class="box hidden" style="text-align:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+      <span id="gTitle" class="badge" style="color:var(--blue);">🎮 Juego</span>
+      <span id="gTimer" class="badge" style="color:var(--green); font-size:1.15rem;">⏱ 30s</span>
+      <span id="gScore" class="badge" style="color:var(--yellow);">Puntos: 0</span>
+    </div>
+    <p id="gCtrl" class="sub" style="margin-bottom:10px;"></p>
+    <canvas id="gameCanvas" width="740" height="320" class="hidden"></canvas>
+    <div id="memBox" class="mem-grid hidden"></div>
+    <div style="margin-top:14px;"><button class="btn btn-sm btn-red" onclick="endGame()">⏹ Terminar</button></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'al_espacio_v2';
+let profiles = [];
+try { profiles = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { profiles = []; }
+let curProf = null, selAge = 8, voiceOn = true, audioCtx = null;
+
+function tone(f, t='sine', d=0.14, v=0.1) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+    g.gain.setValueAtTime(v, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+  } catch(e) {}
+}
+const sfxOk = () => { tone(523,'triangle',0.12); setTimeout(()=>tone(659,'triangle',0.12),90); setTimeout(()=>tone(784,'triangle',0.2),180); };
+const sfxBad = () => { tone(210,'sawtooth',0.18); setTimeout(()=>tone(160,'sawtooth',0.22),130); };
+const sfxJump = () => { tone(400,'square',0.08,0.06); setTimeout(()=>tone(600,'square',0.09,0.06),50); };
+
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  document.getElementById('btnVoice').textContent = voiceOn ? '🔊 Voz: SÍ' : '🔇 Voz: NO';
+  if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function speak(txt) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt.replace(/<[^>]*>/g,'').replace(/[🌟🚀🍕📖🔥🛡️⚡⭐🎮👨‍✈️]/g,''));
+    u.lang = 'es-MX'; u.rate = 1.05; u.pitch = 1.1;
+    window.speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+/* Estrellas */
+const sc = document.getElementById('starfield'), sctx = sc.getContext('2d');
+let stars = [];
+function initStars() {
+  sc.width = window.innerWidth; sc.height = window.innerHeight;
+  stars = Array.from({length:75}, () => ({x:Math.random()*sc.width, y:Math.random()*sc.height, r:Math.random()*1.8+0.5, s:Math.random()*0.4+0.1}));
+}
+function loopStars() {
+  sctx.clearRect(0,0,sc.width,sc.height); sctx.fillStyle = '#fff';
+  stars.forEach(st => { st.y += st.s; if(st.y > sc.height) st.y = 0; sctx.beginPath(); sctx.arc(st.x,st.y,st.r,0,Math.PI*2); sctx.fill(); });
+  requestAnimationFrame(loopStars);
+}
+window.addEventListener('resize', initStars); initStars(); loopStars();
+
+/* Avatar SVG */
+const AV_CFG = {
+  shapes: [{id:'astro',l:'👨‍🚀 Astronauta'},{id:'robot',l:'🤖 Robot'},{id:'cat',l:'🐱 Gato'},{id:'cube',l:'🟦 Cubo'}],
+  colors: [{id:'#00f3ff',l:'Azul'},{id:'#00ff88',l:'Verde'},{id:'#b537f2',l:'Morado'},{id:'#ffd000',l:'Dorado'},{id:'#ff3366',l:'Rojo'}],
+  visors: [{id:'happy',l:'😊 Feliz'},{id:'cool',l:'😎 Gafas'},{id:'cyber',l:'🤖 Láser'}],
+  accs: [{id:'none',l:'Ninguno',c:0},{id:'antenna',l:'📡 Antena (10⭐)',c:10},{id:'crown',l:'👑 Corona (25⭐)',c:25},{id:'wings',l:'🪽 Alas (40⭐)',c:40}]
+};
+function svgAvatar(av, sz=110) {
+  const c = av.color || '#00f3ff';
+  let b = `<circle cx="50" cy="52" r="30" fill="#18224a" stroke="${c}" stroke-width="5"/><rect x="30" y="78" width="40" height="14" rx="7" fill="${c}"/>`;
+  if (av.shape==='robot') b = `<rect x="25" y="28" width="50" height="50" rx="10" fill="#18224a" stroke="${c}" stroke-width="5"/><rect x="35" y="78" width="30" height="14" rx="5" fill="${c}"/>`;
+  if (av.shape==='cat') b = `<polygon points="26,38 34,14 48,30" fill="${c}"/><polygon points="74,38 66,14 52,30" fill="${c}"/><circle cx="50" cy="54" r="28" fill="#18224a" stroke="${c}" stroke-width="5"/>`;
+  if (av.shape==='cube') b = `<rect x="22" y="24" width="56" height="56" rx="8" fill="#18224a" stroke="${c}" stroke-width="6"/>`;
+  let v = `<circle cx="40" cy="48" r="4.5" fill="#fff"/><circle cx="60" cy="48" r="4.5" fill="#fff"/><path d="M39 60 Q50 71 61 60" stroke="#00ff88" stroke-width="3.5" fill="none"/>`;
+  if (av.visor==='cool') v = `<rect x="30" y="42" width="18" height="11" rx="3" fill="#00f3ff"/><rect x="52" y="42" width="18" height="11" rx="3" fill="#00f3ff"/><path d="M40 62 Q50 70 60 62" stroke="#fff" stroke-width="3" fill="none"/>`;
+  if (av.visor==='cyber') v = `<rect x="28" y="42" width="44" height="12" rx="6" fill="#ff3366"/><line x1="42" y1="64" x2="58" y2="64" stroke="${c}" stroke-width="3"/>`;
+  let a = '';
+  if (av.acc==='antenna') a = `<line x1="50" y1="22" x2="50" y2="8" stroke="${c}" stroke-width="4"/><circle cx="50" cy="7" r="5" fill="#ffd000"/>`;
+  if (av.acc==='crown') a = `<polygon points="34,24 38,10 50,18 62,10 66,24" fill="#ffd000"/>`;
+  if (av.acc==='wings') a = `<path d="M20,52 Q4,35 12,68 Q20,62 22,58" fill="#00f3ff"/><path d="M80,52 Q96,35 88,68 Q80,62 78,58" fill="#00f3ff"/>`;
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${a}${b}${v}</svg>`;
+}
+
+/* Perfiles */
+function saveProfs() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch(e) {} }
+function hideAll() { ['scrProfiles','scrHub','scrAvatar','scrMission','scrResult','scrGame'].forEach(id=>document.getElementById(id).classList.add('hidden')); }
+function updHud() {
+  if (!curProf) return;
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('hudName').textContent = `🚀 ${curProf.name} (${curProf.age}a)`;
+  document.getElementById('hudStars').textContent = `⭐ ${curProf.stars}`;
+  document.getElementById('hudStreak').textContent = `🔥 ${curProf.streak}`;
+}
+function initAges() {
+  const g = document.getElementById('ageGrid'); g.innerHTML = '';
+  for (let a=6; a<=12; a++) {
+    const b = document.createElement('button'); b.className = 'age-btn' + (a===selAge?' selected':''); b.textContent = a;
+    b.onclick = () => { selAge = a; initAges(); }; g.appendChild(b);
+  }
+}
+function showProfiles() {
+  stopTimers(); hideAll(); document.getElementById('hud').classList.add('hidden');
+  document.getElementById('scrProfiles').classList.remove('hidden');
+  const sb = document.getElementById('savedBox'), list = document.getElementById('profilesList');
+  if (profiles.length) {
+    sb.classList.remove('hidden'); list.innerHTML = '';
+    profiles.forEach(p => {
+      const d = document.createElement('div'); d.className = 'profile-card';
+      d.innerHTML = `${svgAvatar(p.avatar,75)}<h3 style="margin-top:6px;">${p.name}</h3><p style="color:var(--muted);font-size:0.85rem;">${p.age} años • ⭐ ${p.stars}</p>`;
+      d.onclick = () => { curProf = p; updHud(); goHub(); speak(`¡Hola ${p.name}! Qué alegría verte.`); };
+      list.appendChild(d);
+    });
+  } else sb.classList.add('hidden');
+}
+function createProfile() {
+  const n = document.getElementById('inpName').value.trim();
+  if (!n) return alert('Escribe el nombre del niño.');
+  const p = { id: 'p'+Date.now(), name: n, age: selAge, stars: 5, streak: 0, avatar: {shape:'astro',color:'#00f3ff',visor:'happy',acc:'none'}, unlocked: ['none'] };
+  profiles.push(p); saveProfs(); document.getElementById('inpName').value = '';
+  curProf = p; updHud(); goHub(); speak(`¡Bienvenido a bordo, ${p.name}!`);
+}
+function goHub() {
+  stopTimers(); hideAll(); updHud(); document.getElementById('scrHub').classList.remove('hidden');
+  document.getElementById('welcomeTitle').textContent = `¡Listo para despegar, ${curProf.name}!`;
+  document.getElementById('hubAvatar').innerHTML = svgAvatar(curProf.avatar, 135);
+  document.getElementById('hubAvName').textContent = `Cadete ${curProf.name}`;
+  document.getElementById('hubAgeTxt').textContent = `Nivel para ${curProf.age} años`;
+}
+function exportBackup() {
+  const a = document.createElement('a');
+  a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(profiles));
+  a.download = "respaldo_al_espacio.json"; a.click();
+}
+function importBackup(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { try { const d = JSON.parse(e.target.result); if (Array.isArray(d)) { profiles = d; saveProfs(); showProfiles(); alert('¡Progreso cargado!'); } } catch(err) { alert('Archivo inválido'); } };
+  r.readAsText(f);
+}
+
+/* Editor Avatar */
+let tmpAv = null;
+function openEditor() { hideAll(); document.getElementById('scrAvatar').classList.remove('hidden'); tmpAv = {...curProf.avatar}; renderEd(); }
+function renderEd() {
+  document.getElementById('edAvatar').innerHTML = svgAvatar(tmpAv, 160);
+  const fill = (elId, arr, key) => {
+    const el = document.getElementById(elId); el.innerHTML = '';
+    arr.forEach(it => {
+      const b = document.createElement('button'); b.className = 'swatch' + (tmpAv[key]===it.id?' active':'');
+      b.textContent = it.l;
+      b.onclick = () => {
+        if (key==='acc' && !curProf.unlocked.includes(it.id)) {
+          if (curProf.stars >= it.c) { curProf.stars -= it.c; curProf.unlocked.push(it.id); tmpAv.acc = it.id; sfxOk(); updHud(); saveProfs(); }
+          else { sfxBad(); return alert(`Necesitas ${it.c} estrellas, ${curProf.name}.`); }
+        } else tmpAv[key] = it.id;
+        renderEd();
+      };
+      el.appendChild(b);
+    });
+  };
+  fill('optShape', AV_CFG.shapes, 'shape');
+  fill('optColor', AV_CFG.colors, 'color');
+  fill('optVisor', AV_CFG.visors, 'visor');
+  fill('optAcc', AV_CFG.accs, 'acc');
+}
+function saveAvatar() { curProf.avatar = {...tmpAv}; saveProfs(); sfxOk(); goHub(); }
+
+/* Misiones */
+let mState = { type:'math', step:1, total:4, shields:3, maxBat:80, bat:80, tId:null, rescue:false, rescueUsed:false, cells:0 };
+function stopTimers() { if(mState.tId) clearInterval(mState.tId); if(gTId) clearInterval(gTId); if(gAnim) cancelAnimationFrame(gAnim); window.onkeydown = null; }
+function tier() { return curProf.age <= 7 ? 'easy' : curProf.age <= 9 ? 'med' : 'hard'; }
+
+function startMission(type) {
+  hideAll(); document.getElementById('scrMission').classList.remove('hidden');
+  const maxB = tier()==='easy' ? 95 : tier()==='med' ? 80 : 65;
+  mState = { type, step:1, total:4, shields:3, maxBat:maxB, bat:maxB, tId:null, rescue:false, rescueUsed:false, cells:0 };
+  document.getElementById('capAlert').classList.add('hidden');
+  updMHud();
+  startBatTimer();
+  nextChallenge();
+}
+
+function startBatTimer() {
+  if (mState.tId) clearInterval(mState.tId);
+  mState.tId = setInterval(() => {
+    mState.bat -= 0.25;
+    if (mState.bat <= 0) {
+      mState.bat = 0;
+      updMHud();
+      clearInterval(mState.tId);
+      loseMission('¡Se agotó la batería!');
+    } else {
+      updMHud();
+    }
+  }, 250);
+}
+
+function updMHud() {
+  document.getElementById('shieldsTxt').textContent = '🛡️'.repeat(mState.shields) + '💔'.repeat(3 - mState.shields);
+  const p = Math.max(0, (mState.bat / mState.maxBat) * 100);
+  document.getElementById('batFill').style.width = p + '%';
+  document.getElementById('batTxt').textContent = `⚡ ${Math.ceil(mState.bat)}s`;
+  document.getElementById('stepTxt').textContent = mState.rescue ? '🚨 Rescate' : `Reto ${mState.step} / ${mState.total}`;
+}
+
+function sayEst(msg, sp = true) {
+  document.getElementById('estrellitaTxt').innerHTML = msg;
+  if (sp) speak(msg);
+}
+
+function nextChallenge() {
+  const body = document.getElementById('missionBody');
+  body.innerHTML = '';
+  if (mState.type === 'math') buildMath(body);
+  else if (mState.type === 'reading') buildReading(body);
+  else buildMoral(body);
+}
+
+function buildMath(body) {
+  const t = tier();
+  if (mState.step % 2 === 1) {
+    const den = t === 'easy' ? 4 : t === 'med' ? 6 : 8;
+    const num = Math.floor(Math.random() * (den - 1)) + 1;
+    mState.cells = 0;
+    sayEst(`¡${curProf.name}, carga <b>${num}/${den}</b> del tanque tocando las celdas!`);
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex; justify-content:center; align-items:center; gap:20px; margin:16px 0;';
+    wrap.innerHTML = `<div style="font-size:1.8rem; font-weight:bold; color:var(--blue); text-align:center;">${num}<hr style="border-color:#fff;margin:3px 0;">${den}</div><div class="cells-bar" id="cBar"></div>`;
+    body.appendChild(wrap);
+    const bar = wrap.querySelector('#cBar');
+    for (let i = 0; i < den; i++) {
+      const c = document.createElement('div');
+      c.className = 'cell-unit';
+      c.onclick = () => {
+        c.classList.toggle('filled');
+        mState.cells = bar.querySelectorAll('.filled').length;
+      };
+      bar.appendChild(c);
+    }
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-green';
+    btn.style.cssText = 'display:block; margin:16px auto 0;';
+    btn.textContent = '✔ Confirmar Carga';
+    btn.onclick = () => mState.cells === num ? okAns(`¡Exacto, ${curProf.name}!`) : badAns(`Seleccionaste ${mState.cells}/${den}, era ${num}/${den}.`);
+    body.appendChild(btn);
+  } else {
+    const qs = t === 'easy'
+      ? [{ q: '1/4 + 2/4', a: '3/4', o: ['3/4', '3/8', '1/4'] }, { q: '2/4 + 2/4', a: '4/4', o: ['4/4', '4/8', '2/4'] }]
+      : t === 'med'
+      ? [{ q: '2/6 + 3/6', a: '5/6', o: ['5/6', '5/12', '1/6'] }, { q: '5/6 - 2/6', a: '3/6', o: ['3/6', '7/6', '3/12'] }]
+      : [{ q: '1/2 + 1/4', a: '3/4', o: ['3/4', '2/6', '2/4'] }, { q: '3/4 - 1/2', a: '1/4', o: ['1/4', '2/2', '2/4'] }];
+    const pk = qs[Math.floor(Math.random() * qs.length)];
+    sayEst(`¡Vamos ${curProf.name}! Resuelve: <b>${pk.q}</b>`);
+    const g = document.createElement('div');
+    g.className = 'opts-grid';
+    [...pk.o].sort(() => Math.random() - 0.5).forEach(op => {
+      const b = document.createElement('button');
+      b.className = 'opt-card';
+      b.textContent = op;
+      b.onclick = () => op === pk.a ? okAns(`¡Brillante, ${curProf.name}!`) : badAns(`La respuesta correcta era ${pk.a}.`);
+      g.appendChild(b);
+    });
+    body.appendChild(g);
+  }
+}
+
+const READS = [
+  { t: "El robot Tito encontró una estrella brillante detrás de la luna azul.", q: "¿Dónde encontró Tito la estrella?", o: ["Detrás de la luna azul", "Debajo de un árbol", "En un cohete"], a: "Detrás de la luna azul" },
+  { t: "La perrita Luna saltó tres cráteres gigantes para llevar un mensaje al capitán.", q: "¿Qué hizo la perrita Luna?", o: ["Saltó tres cráteres gigantes", "Se quedó dormida", "Comió galletas"], a: "Saltó tres cráteres gigantes" },
+  { t: "Las plantas dentro de la nave producen oxígeno y ayudan a mantener el aire limpio.", q: "¿Qué producen las plantas en la nave?", o: ["Oxígeno y aire limpio", "Electricidad solar", "Agua congelada"], a: "Oxígeno y aire limpio" }
+];
+
+function buildReading(body) {
+  const it = READS[Math.floor(Math.random() * READS.length)];
+  const words = it.t.split(' ');
+  sayEst(`¡Lee siguiendo la luz amarilla, ${curProf.name}!`, false);
+  const kb = document.createElement('div');
+  kb.className = 'karaoke';
+  words.forEach((w, i) => {
+    const s = document.createElement('span');
+    s.className = 'w-span';
+    s.id = 'kw' + i;
+    s.textContent = w + ' ';
+    kb.appendChild(s);
+  });
+  body.appendChild(kb);
+  const qa = document.createElement('div');
+  qa.className = 'hidden';
+  qa.innerHTML = `<h3 style="color:var(--blue);">${it.q}</h3>`;
+  const g = document.createElement('div');
+  g.className = 'opts-grid';
+  [...it.o].sort(() => Math.random() - 0.5).forEach(op => {
+    const b = document.createElement('button');
+    b.className = 'opt-card';
+    b.textContent = op;
+    b.onclick = () => op === it.a ? okAns(`¡Excelente lectura, ${curProf.name}!`) : badAns(`La respuesta correcta era: ${it.a}`);
+    g.appendChild(b);
+  });
+  qa.appendChild(g);
+  body.appendChild(qa);
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i > 0) {
+      const p = document.getElementById('kw' + (i - 1));
+      if (p) { p.classList.remove('active'); p.classList.add('read'); }
+    }
+    if (i < words.length) {
+      const c = document.getElementById('kw' + i);
+      if (c) c.classList.add('active');
+      i++;
+    } else {
+      clearInterval(iv);
+      qa.classList.remove('hidden');
+    }
+  }, 340);
+}
+
+const MORALS = [
+  { s: n => `${n} encuentra un reloj tirado en el patio y nadie está mirando.`, o: [{ t: "Entregarlo al maestro para buscar a su dueño", g: true, f: "¡Excelente honestidad!" }, { t: "Guardarlo en la mochila para quedárselo", g: false, f: "Quedarse con algo ajeno lastima al dueño." }] },
+  { s: n => `Un compañero nuevo se equivoca en un juego y algunos se ríen. ¿Qué hace ${n}?`, o: [{ t: "Animarlo y decirle: 'Inténtalo otra vez, tú puedes'", g: true, f: "¡Gran empatía y compañerismo!" }, { t: "Reírse también para caer bien", g: false, f: "Un héroe apoya a los demás, nunca se burla." }] },
+  { s: n => `${n} rompe sin querer una taza favorita jugando dentro de casa.`, o: [{ t: "Decir la verdad, pedir disculpas y ayudar a limpiar", g: true, f: "¡Muy bien! Asumir nuestros actos es de valientes." }, { t: "Esconder los pedazos debajo del sillón", g: false, f: "Ocultar un accidente rompe la confianza." }] }
+];
+
+function buildMoral(body) {
+  const it = MORALS[Math.floor(Math.random() * MORALS.length)];
+  const st = it.s(curProf.name);
+  sayEst(`<b>Valores:</b> ${st}`);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex; align-items:center; justify-content:center; gap:14px; margin:14px 0; flex-wrap:wrap;';
+  row.innerHTML = `${svgAvatar(curProf.avatar, 85)}<div style="background:var(--card); padding:14px; border-radius:14px; border:1px solid var(--yellow); max-width:480px;">${st}</div>`;
+  body.appendChild(row);
+  const g = document.createElement('div');
+  g.className = 'opts-grid';
+  [...it.o].sort(() => Math.random() - 0.5).forEach(op => {
+    const b = document.createElement('button');
+    b.className = 'opt-card';
+    b.textContent = op.t;
+    b.onclick = () => op.g ? okAns(op.f) : badAns(op.f);
+    g.appendChild(b);
+  });
+  body.appendChild(g);
+}
+
+function okAns(msg) {
+  sfxOk();
+  curProf.stars += 2;
+  updHud();
+  saveProfs();
+  if (mState.rescue) {
+    clearInterval(mState.tId);
+    sayEst(`¡Rescate exitoso, ${curProf.name}!`);
+    setTimeout(() => winMission(true), 1000);
+    return;
+  }
+  if (mState.step >= mState.total) {
+    clearInterval(mState.tId);
+    sayEst(msg);
+    setTimeout(() => winMission(false), 1000);
+  } else {
+    mState.step++;
+    updMHud();
+    sayEst(msg);
+    setTimeout(nextChallenge, 1000);
+  }
+}
+
+function badAns(msg) {
+  sfxBad();
+  mState.shields--;
+  updMHud();
+  sayEst(msg);
+  if (mState.shields <= 0) {
+    clearInterval(mState.tId);
+    setTimeout(() => loseMission('¡Te quedaste sin escudos!'), 1200);
+  } else {
+    setTimeout(nextChallenge, 1400);
+  }
+}
+
+function loseMission(reason) {
+  if (!mState.rescueUsed && !mState.rescue) {
+    mState.rescueUsed = true;
+    mState.rescue = true;
+    mState.shields = 1;
+    mState.bat = 35;
+    document.getElementById('capAlert').classList.remove('hidden');
+    const cm = `¡Atención Cadete ${curProf.name}! ${reason} Pero todo buen explorador merece corregir su error. ¡Supera este reto de reparación!`;
+    document.getElementById('capMsg').textContent = cm;
+    speak(cm);
+    updMHud();
+    startBatTimer();
+    nextChallenge();
+  } else {
+    curProf.streak = 0;
+    saveProfs();
+    updHud();
+    hideAll();
+    document.getElementById('scrResult').classList.remove('hidden');
+    document.getElementById('rouletteBox').classList.add('hidden');
+    document.getElementById('failBox').classList.remove('hidden');
+    document.getElementById('resTitle').textContent = '💥 Misión Fallida';
+    document.getElementById('resDesc').textContent = `No te rindas, ${curProf.name}. ¡Recarga tus escudos e inténtalo de nuevo!`;
+  }
+}
+
+/* Ruleta y Minijuegos */
+let playSec = 25, selGame = 'dash', gTId = null, gAnim = null, gScore = 0;
+
+function winMission(fromRescue) {
+  const bonus = fromRescue ? 3 : 6;
+  curProf.stars += bonus;
+  curProf.streak++;
+  saveProfs();
+  updHud();
+  playSec = fromRescue ? 20 : Math.max(20, Math.round(mState.bat));
+  hideAll();
+  document.getElementById('scrResult').classList.remove('hidden');
+  document.getElementById('failBox').classList.add('hidden');
+  document.getElementById('rouletteBox').classList.remove('hidden');
+  document.getElementById('resTitle').textContent = fromRescue ? '🛠️ ¡Misión Salvada!' : '🏆 ¡Misión Completada!';
+  document.getElementById('resDesc').textContent = '¡Genial, ' + curProf.name + '! Ganaste +' + bonus + '⭐ y ' + playSec + ' segundos de juego.';
+  var games = [
+    { id: 'dash', l: '🚀 Geometry Dash' },
+    { id: 'tetris', l: '🧱 Tetris Galáctico' },
+    { id: 'mem', l: '🃏 Memorama' }
+  ];
+  var bp = document.getElementById('btnPlay');
+  bp.disabled = true;
+  var k = 0;
+  var sp = setInterval(function() {
+    document.getElementById('rouletteTxt').textContent = games[k % 3].l;
+    tone(320 + k * 20, 'sine', 0.05, 0.04);
+    k++;
+    if (k > 12) {
+      clearInterval(sp);
+      var pk = games[Math.floor(Math.random() * 3)];
+      selGame = pk.id;
+      document.getElementById('rouletteTxt').textContent = pk.l;
+      bp.disabled = false;
+      sfxOk();
+    }
+  }, 85);
+}
+
+function launchGame() {
+  hideAll();
+  document.getElementById('scrGame').classList.remove('hidden');
+  var t = playSec;
+  gScore = 0;
+  document.getElementById('gTimer').textContent = '⏱ ' + t + 's';
+  document.getElementById('gScore').textContent = 'Puntos: 0';
+  var cv = document.getElementById('gameCanvas'), mb = document.getElementById('memBox');
+  cv.classList.add('hidden');
+  mb.classList.add('hidden');
+  gTId = setInterval(function() {
+    t--;
+    document.getElementById('gTimer').textContent = '⏱ ' + t + 's';
+    if (t <= 0) endGame();
+  }, 1000);
+  if (selGame === 'dash') runDash(cv);
+  else if (selGame === 'tetris') runTetris(cv);
+  else runMem(mb);
+}
+
+function endGame() {
+  stopTimers();
+  var ex = Math.floor(gScore / 50);
+  if (ex > 0) {
+    curProf.stars += ex;
+    saveProfs();
+  }
+  var extraMsg = ex > 0 ? '\n¡Ganaste +' + ex + '⭐ extra!' : '';
+  alert('⏱ ¡Tiempo terminado, ' + curProf.name + '!\nPuntos: ' + gScore + extraMsg);
+  goHub();
+}
+
+function drawAvCanvas(ctx, x, y, sz) {
+  var av = curProf.avatar, c = av.color || '#00f3ff';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#18224a';
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 3;
+  if (av.shape === 'cube') {
+    ctx.fillRect(0, 0, sz, sz);
+    ctx.strokeRect(0, 0, sz, sz);
+  } else {
+    ctx.beginPath();
+    ctx.arc(sz / 2, sz / 2, sz / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = av.visor === 'cyber' ? '#ff3366' : '#fff';
+  ctx.fillRect(sz * 0.25, sz * 0.32, sz * 0.2, sz * 0.16);
+  ctx.fillRect(sz * 0.58, sz * 0.32, sz * 0.2, sz * 0.16);
+  if (av.acc === 'crown') {
+    ctx.fillStyle = '#ffd000';
+    ctx.fillRect(sz * 0.25, -8, sz * 0.5, 8);
+  }
+  ctx.restore();
+}
+
+function runDash(cv) {
+  cv.classList.remove('hidden');
+  document.getElementById('gTitle').textContent = '🚀 Geometry Dash';
+  document.getElementById('gCtrl').textContent = 'Presiona ESPACIO o TOCA la pantalla para saltar';
+  var ctx = cv.getContext('2d'), gy = 270;
+  var pl = { x: 80, y: gy - 38, s: 38, vy: 0, g: true };
+  var obs = new Array();
+  var fr = 0;
+  var jump = function() {
+    if (pl.g) {
+      pl.vy = -13;
+      pl.g = false;
+      sfxJump();
+    }
+  };
+  window.onkeydown = function(e) {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      jump();
+    }
+  };
+  cv.onclick = jump;
+
+  function loop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(cv.width, gy);
+    ctx.stroke();
+
+    pl.y += pl.vy;
+    if (pl.y + pl.s < gy) pl.vy += 0.72;
+    else { pl.y = gy - pl.s; pl.vy = 0; pl.g = true; }
+    drawAvCanvas(ctx, pl.x, pl.y, pl.s);
+
+    if (fr % 75 === 0) obs.push({ x: cv.width + 20, w: 28, h: 34 });
+    for (var i = obs.length - 1; i >= 0; i--) {
+      var o = obs[i];
+      o.x -= 6.5;
+      ctx.fillStyle = '#ff3366';
+      ctx.beginPath();
+      ctx.moveTo(o.x, gy);
+      ctx.lineTo(o.x + o.w / 2, gy - o.h);
+      ctx.lineTo(o.x + o.w, gy);
+      ctx.fill();
+
+      if (pl.x + 6 < o.x + o.w - 6 && pl.x + pl.s - 6 > o.x + 6 && pl.y + pl.s > gy - o.h + 6) {
+        sfxBad();
+        obs.splice(i, 1);
+        gScore = Math.max(0, gScore - 10);
+      } else if (o.x + o.w < 0) {
+        obs.splice(i, 1);
+        gScore += 15;
+      }
+    }
+    document.getElementById('gScore').textContent = 'Puntos: ' + gScore;
+    fr++;
+    gAnim = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function runTetris(cv) {
+  cv.classList.remove('hidden');
+  document.getElementById('gTitle').textContent = '🧱 Tetris Galáctico';
+  document.getElementById('gCtrl').textContent = 'Flechas ⬅ ➡ mover, ⬆ rotar, ⬇ bajar';
+  var ctx = cv.getContext('2d'), C = 10, R = 15, B = 20, ox = 270, oy = 10;
+  var bd = new Array();
+  for (var r = 0; r < R; r++) {
+    bd.push(new Array(C).fill(0));
+  }
+  var SH = new Array(
+    new Array(new Array(1, 1, 1, 1)),
+    new Array(new Array(1, 1), new Array(1, 1)),
+    new Array(new Array(0, 1, 0), new Array(1, 1, 1)),
+    new Array(new Array(1, 0, 0), new Array(1, 1, 1))
+  );
+  var CL = new Array('#00f3ff', '#ffd000', '#b537f2', '#00ff88');
+  var spw = function() {
+    var i = Math.floor(Math.random() * SH.length);
+    return { m: SH[i], c: CL[i], x: 3, y: 0 };
+  };
+  var pc = spw(), dc = 0, lt = 0;
+  var col = function(b, p) {
+    for (var y = 0; y < p.m.length; y++) {
+      for (var x = 0; x < p.m[y].length; x++) {
+        if (p.m[y][x]) {
+          var ny = y + p.y, nx = x + p.x;
+          if (ny >= R || nx < 0 || nx >= C || (ny >= 0 && b[ny][nx])) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  window.onkeydown = function(e) {
+    if (e.code === 'ArrowLeft') { pc.x--; if (col(bd, pc)) pc.x++; }
+    if (e.code === 'ArrowRight') { pc.x++; if (col(bd, pc)) pc.x--; }
+    if (e.code === 'ArrowDown') { pc.y++; if (col(bd, pc)) pc.y--; }
+    if (e.code === 'ArrowUp') {
+      var o = pc.m;
+      var rot = new Array();
+      for (var i = 0; i < pc.m[0].length; i++) {
+        var row = new Array();
+        for (var j = pc.m.length - 1; j >= 0; j--) {
+          row.push(pc.m[j][i]);
+        }
+        rot.push(row);
+      }
+      pc.m = rot;
+      if (col(bd, pc)) pc.m = o;
+    }
+  };
+
+  function upd(t) {
+    if (!t) t = 0;
+    dc += t - lt;
+    lt = t;
+    if (dc > 480) {
+      pc.y++;
+      if (col(bd, pc)) {
+        pc.y--;
+        for (var y = 0; y < pc.m.length; y++) {
+          for (var x = 0; x < pc.m[y].length; x++) {
+            if (pc.m[y][x] && y + pc.y >= 0) bd[y + pc.y][x + pc.x] = pc.c;
+          }
+        }
+        for (var rowIdx = R - 1; rowIdx >= 0; rowIdx--) {
+          if (bd[rowIdx].every(function(v) { return v !== 0; })) {
+            bd.splice(rowIdx, 1);
+            bd.unshift(new Array(C).fill(0));
+            gScore += 50;
+            sfxOk();
+            rowIdx++;
+          }
+        }
+        pc = spw();
+        if (col(bd, pc)) {
+          bd = new Array();
+          for (var nr = 0; nr < R; nr++) bd.push(new Array(C).fill(0));
+        }
+      }
+      dc = 0;
+    }
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    drawAvCanvas(ctx, 120, 110, 70);
+    ctx.strokeStyle = '#b537f2';
+    ctx.strokeRect(ox - 2, oy - 2, C * B + 4, R * B + 4);
+    for (var by = 0; by < R; by++) {
+      for (var bx = 0; bx < C; bx++) {
+        if (bd[by][bx]) {
+          ctx.fillStyle = bd[by][bx];
+          ctx.fillRect(ox + bx * B, oy + by * B, B - 1, B - 1);
+        }
+      }
+    }
+    for (var py = 0; py < pc.m.length; py++) {
+      for (var px = 0; px < pc.m[py].length; px++) {
+        if (pc.m[py][px]) {
+          ctx.fillStyle = pc.c;
+          ctx.fillRect(ox + (px + pc.x) * B, oy + (py + pc.y) * B, B - 1, B - 1);
+        }
+      }
+    }
+    document.getElementById('gScore').textContent = 'Puntos: ' + gScore;
+    gAnim = requestAnimationFrame(upd);
+  }
+  upd();
+}
+
+function runMem(mb) {
+  mb.classList.remove('hidden');
+  document.getElementById('gTitle').textContent = '🃏 Memorama';
+  document.getElementById('gCtrl').textContent = 'Encuentra todas las parejas';
+  var ic = new Array('🚀', '🪐', '👽', '🛸', '🌟', '☄️');
+  var cards = ic.concat(ic).sort(function() { return Math.random() - 0.5; });
+  var fl = new Array();
+  var lk = false;
+  mb.innerHTML = '';
+  cards.forEach(function(sym) {
+    var c = document.createElement('div');
+    c.className = 'mem-card';
+    c.textContent = '❓';
+    c.onclick = function() {
+      if (lk || c.classList.contains('flipped') || c.classList.contains('matched')) return;
+      c.classList.add('flipped');
+      c.textContent = sym;
+      fl.push(c);
+      if (fl.length === 2) {
+        lk = true;
+        if (fl.item(0).textContent === fl.item(1).textContent) {
+          fl.forEach(function(x) { x.classList.add('matched'); });
+          sfxOk();
+          gScore += 30;
+          document.getElementById('gScore').textContent = 'Puntos: ' + gScore;
+          fl = new Array();
+          lk = false;
+          if (mb.querySelectorAll('.matched').length === cards.length) {
+            setTimeout(function() { runMem(mb); }, 600);
+          }
+        } else {
+          setTimeout(function() {
+            fl.forEach(function(x) { x.classList.remove('flipped'); x.textContent = '❓'; });
+            fl = new Array();
+            lk = false;
+          }, 600);
+        }
+      }
+    };
+    mb.appendChild(c);
+  });
+}
+
+
+/* ==========================================================
+   MOTOR ADAPTATIVO INFINITO · versión sin edad
+   ========================================================== */
+const DAY_KEY = () => new Date().toLocaleDateString('en-CA');
+const READS_EXT = [
+ {t:'Mila observó que la Luna cambia de forma durante el mes. Cada noche dibujó lo que veía y comparó sus dibujos.',q:'¿Qué hizo Mila cada noche?',o:['Dibujó lo que veía','Apagó las estrellas','Construyó un barco'],a:'Dibujó lo que veía'},
+ {t:'En el planeta Verde, los habitantes separan papel, plástico y vidrio. Así pueden reutilizar materiales y cuidar su hogar.',q:'¿Para qué separan los materiales?',o:['Para cuidar su hogar','Para esconderlos','Para ensuciar el río'],a:'Para cuidar su hogar'},
+ {t:'Tomás encontró una semilla junto al camino. La puso en tierra, la regó y esperó con paciencia hasta ver una pequeña planta.',q:'¿Qué necesitó la semilla para crecer?',o:['Tierra y agua','Pintura y arena','Juguetes y música'],a:'Tierra y agua'},
+ {t:'La nave de Sara perdió comunicación. Su equipo escuchó con atención, revisó los cables y encontró una conexión suelta.',q:'¿Cómo resolvió el equipo el problema?',o:['Escuchando y revisando los cables','Gritando al espacio','Abandonando la nave'],a:'Escuchando y revisando los cables'},
+ {t:'Cada sábado, Leo visita la biblioteca. Elige un cuento, busca un lugar tranquilo y lee una parte nueva antes de regresar a casa.',q:'¿A dónde va Leo los sábados?',o:['A la biblioteca','Al mercado','A la estación espacial'],a:'A la biblioteca'},
+ {t:'Una tortuga avanzaba despacio hacia el lago. Aunque otros animales llegaron primero, ella continuó sin rendirse y alcanzó el agua.',q:'¿Qué enseñanza muestra la tortuga?',o:['La constancia ayuda a lograr metas','Hay que rendirse pronto','Siempre debemos correr'],a:'La constancia ayuda a lograr metas'},
+ {t:'En el huerto escolar, cada equipo cuidó una planta. Unos quitaron hierbas, otros llevaron agua y todos compartieron la cosecha.',q:'¿Cómo trabajaron los estudiantes?',o:['En equipo','Cada uno escondió su planta','Sin ayudarse'],a:'En equipo'},
+ {t:'Nora vio una nube oscura y recordó llevar su impermeable. Poco después comenzó a llover y pudo volver a casa seca.',q:'¿Por qué Nora llevó impermeable?',o:['Porque esperaba que lloviera','Porque iba a nadar','Porque hacía mucho calor'],a:'Porque esperaba que lloviera'},
+ {t:'El pequeño robot aprendió una ruta nueva. Primero se equivocó, después observó las señales y finalmente encontró el camino correcto.',q:'¿Qué hizo el robot después de equivocarse?',o:['Observó las señales','Se apagó para siempre','Borró el mapa'],a:'Observó las señales'},
+ {t:'Alicia compartió sus colores con un compañero que había olvidado los suyos. Juntos terminaron un dibujo lleno de planetas.',q:'¿Qué valor mostró Alicia?',o:['Generosidad','Envidia','Impaciencia'],a:'Generosidad'}
+];
+const READS_ALL = READS.concat(READS_EXT);
+let selectedVoice = null, voiceList = [], answerStartedAt = 0, karaokeTimer = null;
+function ensureProfile(p){
+ p.age=undefined; p.stars=Number.isFinite(p.stars)?p.stars:0; p.streak=Number.isFinite(p.streak)?p.streak:0;
+ p.avatar=p.avatar||{shape:'astro',color:'#00f3ff',visor:'happy',acc:'none'};p.unlocked=Array.isArray(p.unlocked)?p.unlocked:['none'];
+ p.skills=p.skills||{math:{level:1,mastery:0,correct:0,attempts:0},reading:{level:1,mastery:0,correct:0,attempts:0},moral:{level:1,mastery:0,correct:0,attempts:0}};
+ for(const k of ['math','reading','moral']) p.skills[k]=Object.assign({level:1,mastery:0,correct:0,attempts:0,streak:0},p.skills[k]||{});
+ p.readHistory=Array.isArray(p.readHistory)?p.readHistory:[];p.daily=p.daily||{date:'',streak:0};p.lastPlayDate=p.lastPlayDate||'';p.skillHistory=Array.isArray(p.skillHistory)?p.skillHistory:[];
+ return p;
+}
+profiles=profiles.map(ensureProfile);saveProfs();
+function saveProfs(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(profiles));}catch(e){console.warn('No se pudo guardar el progreso',e)}}
+function refreshVoiceList(){
+ if(!('speechSynthesis'in window))return;
+ voiceList=window.speechSynthesis.getVoices().filter(v=>/^es([-_]|$)/i.test(v.lang));
+ const rank=v=>{const n=(v.name+' '+v.lang).toLowerCase();let x=0;if(/paulina|dalia|sabina/.test(n))x+=100;if(/natural|neural/.test(n))x+=80;if(/google/.test(n))x+=65;if(/microsoft/.test(n))x+=35;if(/es-mx/.test(n))x+=25;if(/es-es/.test(n))x+=10;return x};
+ voiceList.sort((a,b)=>rank(b)-rank(a));
+ const sel=document.getElementById('voiceSelect');if(!sel)return;const keep=selectedVoice?.name||'';sel.innerHTML='<option value="">Voz automática</option>';
+ voiceList.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' · '+v.lang;sel.appendChild(o);});
+ if(keep){const i=voiceList.findIndex(v=>v.name===keep);if(i>=0)sel.value=String(i)}
+ if(!selectedVoice)selectedVoice=voiceList[0]||null;
+}
+function chooseVoice(i){selectedVoice=i===''?(voiceList[0]||null):(voiceList[Number(i)]||null);if(selectedVoice)speak('Hola, soy Estrellita. ¡Vamos a aprender juntos!')}
+if('speechSynthesis'in window){refreshVoiceList();window.speechSynthesis.onvoiceschanged=refreshVoiceList;}
+function speak(txt){if(!voiceOn||!('speechSynthesis'in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(txt).replace(/<[^>]*>/g,'').replace(/[🌟🚀🍕📖🔥🛡️⚡⭐🎮👨‍✈️🪐]/g,''));u.lang='es-MX';u.rate=.92;u.pitch=1.05;if(selectedVoice)u.voice=selectedVoice;window.speechSynthesis.speak(u)}catch(e){}}
+function toggleVoice(){voiceOn=!voiceOn;document.getElementById('btnVoice').textContent=voiceOn?'🔊 Voz: SÍ':'🔇 Voz: NO';if(!voiceOn&&'speechSynthesis'in window)window.speechSynthesis.cancel();}
+function updateDaily(p){const today=DAY_KEY();if(p.daily.date!==today){const y=new Date();y.setDate(y.getDate()-1);const yesterday=y.toLocaleDateString('en-CA');p.daily.streak=p.daily.date===yesterday?p.daily.streak+1:1;p.daily.date=today;}p.streak=p.daily.streak;}
+function updHud(){if(!curProf)return;ensureProfile(curProf);document.getElementById('hud').classList.remove('hidden');document.getElementById('hudName').textContent='🚀 '+curProf.name;document.getElementById('hudStars').textContent='⭐ '+curProf.stars;document.getElementById('hudStreak').textContent='🔥 '+(curProf.daily?.streak||curProf.streak||0);document.getElementById('hudLevel').textContent='🧠 Nivel '+Math.max(...Object.values(curProf.skills).map(x=>x.level));}
+function showProfiles(){stopTimers();hideAll();document.getElementById('hud').classList.add('hidden');document.getElementById('scrProfiles').classList.remove('hidden');const sb=document.getElementById('savedBox'),list=document.getElementById('profilesList');list.innerHTML='';if(profiles.length){sb.classList.remove('hidden');profiles.forEach(p=>{ensureProfile(p);const d=document.createElement('div');d.className='profile-card';d.innerHTML=svgAvatar(p.avatar,75)+'<h3 style="margin-top:6px"></h3><p style="color:var(--muted);font-size:.85rem"></p>';d.querySelector('h3').textContent=p.name;d.querySelector('p').textContent='⭐ '+p.stars+' · Nivel '+Math.max(...Object.values(p.skills).map(x=>x.level));d.onclick=()=>{curProf=p;updateDaily(p);updHud();goHub();speak('¡Hola '+p.name+'! Qué alegría verte.');};list.appendChild(d)});}else sb.classList.add('hidden');}
+function createProfile(){const n=document.getElementById('inpName').value.trim().replace(/\s+/g,' ');if(!n)return alert('Escribe tu nombre para comenzar.');if(n.length>16)return alert('Usa un nombre de hasta 16 caracteres.');let p=profiles.find(x=>x.name.toLocaleLowerCase()===n.toLocaleLowerCase());if(!p){p=ensureProfile({id:'p'+Date.now(),name:n,stars:0,streak:0,avatar:{shape:'astro',color:'#00f3ff',visor:'happy',acc:'none'},unlocked:['none']});profiles.push(p)}curProf=p;updateDaily(p);saveProfs();document.getElementById('inpName').value='';updHud();goHub();speak('¡Bienvenido a bordo, '+p.name+'!');}
+function goHub(){stopTimers();if(!curProf)return showProfiles();ensureProfile(curProf);hideAll();updHud();document.getElementById('scrHub').classList.remove('hidden');document.getElementById('welcomeTitle').textContent='¡Listo para despegar, '+curProf.name+'!';document.getElementById('hubAvatar').innerHTML=svgAvatar(curProf.avatar,135);document.getElementById('hubAvName').textContent='Cadete '+curProf.name;document.getElementById('hubAgeTxt').textContent='Tu aprendizaje crece contigo';const labels={math:'Matemáticas',reading:'Lectura',moral:'Valores'};document.getElementById('skillSummary').innerHTML=Object.entries(curProf.skills).map(([k,v])=>`<div class="skill-line"><span>${labels[k]}</span><b>Nivel ${v.level} · ${v.mastery}%</b></div>`).join('');}
+function tier(){return 'adaptive'}
+function skill(){return curProf.skills[mState.type]}
+function startMission(type){ensureProfile(curProf);hideAll();document.getElementById('scrMission').classList.remove('hidden');const lv=curProf.skills[type].level;const maxB=90+lv*10;mState={type,step:1,total:8,shields:3,maxBat:maxB,bat:maxB,tId:null,rescue:false,rescueUsed:false,cells:0,correctFast:0,bonus:false,paused:false,question:null,wrongCount:0};document.getElementById('capAlert').classList.add('hidden');updMHud();startBatTimer();nextChallenge();}
+function startBatTimer(){if(mState.tId)clearInterval(mState.tId);mState.tId=setInterval(()=>{if(mState.paused)return;if(answerStartedAt&&Date.now()-answerStartedAt>25000&&!mState.doubtHandled){mState.doubtHandled=true;skill().level=Math.max(1,skill().level-1);saveProfs();pauseForTutor('Llevas un ratito pensando. No hay prisa: vamos a mirar una pista y practicar con un reto más sencillo.');return;}mState.bat=Math.max(0,mState.bat-.25);updMHud();if(mState.bat<=0){clearInterval(mState.tId);loseMission('¡La batería llegó a cero!');}},250)}
+function updMHud(){document.getElementById('shieldsTxt').textContent='🛡️'.repeat(mState.shields)+'💔'.repeat(3-mState.shields);document.getElementById('batFill').style.width=Math.max(0,mState.bat/mState.maxBat*100)+'%';document.getElementById('batTxt').textContent='⚡ '+Math.ceil(mState.bat)+'s';document.getElementById('stepTxt').textContent=mState.rescue?'🚨 Rescate':`Reto ${mState.step} · Nivel ${skill().level}`;const mastery=skill().mastery||0;document.getElementById('brainFill').style.width=mastery+'%';document.getElementById('brainTxt').textContent='Dominio '+mastery+'%';}
+function sayEst(msg,sp=true){document.getElementById('estrellitaTxt').textContent=msg.replace(/<[^>]*>/g,'');if(sp)speak(msg)}
+function nextChallenge(){if(karaokeTimer)clearInterval(karaokeTimer);const body=document.getElementById('missionBody');body.innerHTML='';mState.paused=false;mState.doubtHandled=false;answerStartedAt=Date.now();if(mState.type==='math')buildMath(body);else if(mState.type==='reading')buildReading(body);else buildMoral(body);}
+function rand(n){return Math.floor(Math.random()*n)}
+function buildMath(body){const lv=skill().level,kind=lv===1?rand(2):lv===2?rand(3):rand(4);let q,a,explain,visual=false,den,num;
+ if(kind===0){den=[2,3,4,5,6][rand(lv+2)];num=1+rand(den-1);visual=true;q=`Selecciona ${num} de las ${den} partes`;a=num;explain=`Una fracción tiene dos números. El de abajo (${den}) dice en cuántas partes iguales dividimos el entero. El de arriba (${num}) dice cuántas partes elegimos.`;}
+ else if(kind===1){den=lv===1?[2,4,6][rand(3)]:lv===2?[3,4,6,8][rand(4)]:[5,6,8,10,12][rand(5)];const n1=1+rand(den-1),n2=1+rand(den-n1);const op=rand(2)?'+':'−';const valid=op==='+'?n1+n2:n1-n2;if(valid<=0){return buildMath(body)}q=`${n1}/${den} ${op} ${n2}/${den}`;a=valid+'/'+den;explain=op==='+'?`Como los denominadores son iguales, sumamos los números de arriba: ${n1} + ${n2} = ${valid}. El número de abajo sigue siendo ${den}.`:`Como los denominadores son iguales, restamos los números de arriba: ${n1} − ${n2} = ${valid}. El número de abajo sigue siendo ${den}.`;}
+ else if(kind===2){const d=[2,3,4,5,6,8][rand(6)],m=2+rand(3),n=1+rand(d-1);q=`¿Qué fracción equivale a ${n}/${d}?`;a=(n*m)+'/'+(d*m);explain=`Multiplicamos arriba y abajo por el mismo número. ${n} × ${m} = ${n*m} y ${d} × ${m} = ${d*m}. Por eso son equivalentes.`;}
+ else{const x=2+rand(8),y=2+rand(8),op=rand(2)?'+':'−';const v=op==='+'?x+y:x-y;q=`${x} ${op} ${y} = ?`;a=String(v);explain=`Resolvemos paso a paso: ${x} ${op} ${y} = ${v}.`;}
+ mState.question={q,a,explain};sayEst(`${curProf.name}, vamos a pensar juntos. ${q}`);
+ const h=document.createElement('h2');h.textContent=q;body.appendChild(h);
+ if(visual){const bar=document.createElement('div');bar.className='cells-bar';bar.style.justifyContent='center';bar.style.maxWidth='440px';bar.style.margin='18px auto';for(let i=0;i<den;i++){const c=document.createElement('button');c.className='cell-unit';c.setAttribute('aria-label','Parte '+(i+1));c.onclick=()=>{c.classList.toggle('filled');mState.cells=bar.querySelectorAll('.filled').length;};bar.appendChild(c)}const count=document.createElement('p');count.className='sub';count.id='fracCount';count.textContent=`Partes elegidas: 0 de ${den}`;bar.addEventListener('click',()=>count.textContent=`Partes elegidas: ${mState.cells} de ${den}`);body.append(bar,count);}
+ const opts=visual?[String(num),String(Math.max(0,num-1)),String(Math.min(den,num+1))]:makeOptions(a,kind==='1'||kind==='2');renderOptions(body,opts,val=>visual?Number(val)===num:String(val)===String(a));
+}
+function makeOptions(answer,fraction){const set=new Set([String(answer)]);let guard=0;while(set.size<3&&guard++<40){if(fraction){const [n,d]=answer.split('/').map(Number);set.add(rand(2)?`${Math.max(1,n+rand(3)-1)}/${d}`:`${n}/${Math.max(2,d+rand(3)-1)}`)}else set.add(String(Number(answer)+rand(9)-4));}return [...set].sort(()=>Math.random()-.5)}
+function renderOptions(body,opts,check){const g=document.createElement('div');g.className='opts-grid';opts.sort(()=>Math.random()-.5).forEach(v=>{const b=document.createElement('button');b.className='opt-card';b.textContent=v;b.onclick=()=>check(v)?okAns(`¡Muy bien, ${curProf.name}!`):badAns('Vamos a descubrirlo juntos.');g.appendChild(b)});body.appendChild(g)}
+function buildReading(body){const available=READS_ALL.map((x,i)=>({...x,id:i})).filter(x=>!curProf.readHistory.includes(x.id));if(!available.length){curProf.readHistory=[];saveProfs();return buildReading(body)}const it=available[rand(available.length)];mState.readId=it.id;const words=it.t.split(' ');sayEst(`Lee con calma, ${curProf.name}. Escucha y sigue cada palabra.`);const kb=document.createElement('div');kb.className='karaoke';words.forEach((w,i)=>{const span=document.createElement('span');span.className='w-span';span.id='kw'+i;span.textContent=w+' ';kb.appendChild(span)});body.appendChild(kb);const qa=document.createElement('div');qa.className='hidden';const q=document.createElement('h3');q.textContent=it.q;qa.appendChild(q);renderOptions(qa,it.o,val=>val===it.a);body.appendChild(qa);let i=0;const speed=Math.max(390,610-skill().level*45);karaokeTimer=setInterval(()=>{if(i>0){const prev=document.getElementById('kw'+(i-1));if(prev){prev.classList.remove('active');prev.classList.add('read')}}if(i<words.length){const cur=document.getElementById('kw'+i);if(cur)cur.classList.add('active');i++}else{clearInterval(karaokeTimer);qa.classList.remove('hidden');answerStartedAt=Date.now();}},speed);}
+function buildMoral(body){const it=MORALS[rand(MORALS.length)];const st=it.s(curProf.name);sayEst(`Piensa con calma, ${curProf.name}. ¿Qué decisión ayuda a los demás?`);const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0;flex-wrap:wrap';const av=document.createElement('div');av.innerHTML=svgAvatar(curProf.avatar,85);const txt=document.createElement('div');txt.className='tutor-card';txt.textContent=st;row.append(av,txt);body.appendChild(row);const g=document.createElement('div');g.className='opts-grid';it.o.slice().sort(()=>Math.random()-.5).forEach(op=>{const b=document.createElement('button');b.className='opt-card';b.textContent=op.t;b.onclick=()=>op.g?okAns(op.f):badAns(op.f);g.appendChild(b)});body.appendChild(g);mState.question={explain:'Piensa en cómo se sentiría la otra persona. Una buena decisión cuida, dice la verdad y busca reparar el daño.'};}
+function pauseForTutor(message){mState.paused=true;if(karaokeTimer)clearInterval(karaokeTimer);const q=mState.question||{};const body=document.getElementById('missionBody');body.innerHTML=`<div class="tutor-card"><h2 style="color:var(--yellow);text-align:left">🌟 Estrellita te acompaña</h2><p>${message}</p><ol><li>Respira y vuelve a leer el reto sin prisa.</li><li>${q.explain||'Piensa qué decisión sería amable, honesta y segura.'}</li><li>Recuerda: equivocarse es una forma de aprender.</li></ol><p><b>Ahora probaremos uno parecido para practicar.</b></p></div>`;const b=document.createElement('button');b.className='btn btn-green';b.textContent='✨ Ya entendí, quiero practicar';b.onclick=()=>{if(mState.shields<=0){loseMission(mState.rescue?'El reto de rescate necesita otro intento.':'Te quedaste sin escudos.');return;}mState.similar=true;nextChallenge();};body.appendChild(b);sayEst('No pasa nada. Vamos paso a paso.');}
+function updateMastery(correct,elapsed){const sk=skill();sk.attempts++;if(correct){sk.correct++;sk.mastery=Math.min(100,Math.round((sk.correct/sk.attempts)*100));if(elapsed<=8){sk.streak++;mState.correctFast++;}else{sk.streak=0;mState.correctFast=0;}if(mState.correctFast>=3&&!mState.bonus){mState.bonus=true;sk.level=Math.min(3,sk.level+1);mState.bat=Math.min(mState.maxBat+35,mState.bat+15);sayEst('¡Bono de Alto Desafío! Tu mente está lista para un reto mayor.');}else if(sk.correct>=5&&sk.level<3&&sk.correct%5===0)sk.level++;}else{sk.streak=0;mState.correctFast=0;if(sk.level>1)sk.level=Math.max(1,sk.level-1);sk.mastery=Math.max(0,sk.mastery-5);}curProf.skillHistory.push({date:DAY_KEY(),area:mState.type,level:sk.level,correct,seconds:Math.round(elapsed)});saveProfs();updHud();}
+function okAns(msg){if(mState.paused)return;sfxOk();const elapsed=(Date.now()-answerStartedAt)/1000;updateMastery(true,elapsed);if(mState.type==='reading'&&mState.readId!==undefined&&!curProf.readHistory.includes(mState.readId))curProf.readHistory.push(mState.readId);const bonus=mState.bonus?4:2;curProf.stars+=bonus;if(mState.rescue){clearInterval(mState.tId);saveProfs();sayEst(`¡Rescate exitoso, ${curProf.name}!`);setTimeout(()=>winMission(true),750);return;}mState.step++;saveProfs();updHud();if(mState.step>mState.total){clearInterval(mState.tId);sayEst(msg);setTimeout(()=>winMission(false),700);}else{sayEst(msg);updMHud();setTimeout(nextChallenge,650);}}
+function badAns(msg){if(mState.paused)return;sfxBad();const elapsed=(Date.now()-answerStartedAt)/1000;updateMastery(false,elapsed);if(mState.shields>0)mState.shields--;updMHud();pauseForTutor(msg||'Revisemos cómo resolverlo.');}
+function loseMission(reason){if(!mState.rescueUsed&&!mState.rescue){mState.rescueUsed=true;mState.rescue=true;mState.shields=1;mState.bat=35;mState.paused=false;document.getElementById('capAlert').classList.remove('hidden');const cm=`¡Atención, ${curProf.name}! ${reason} El Capitán te ofrece una misión especial para reparar el error.`;document.getElementById('capMsg').textContent=cm;speak(cm);updMHud();startBatTimer();nextChallenge();}else{curProf.streak=0;curProf.daily.streak=0;saveProfs();updHud();hideAll();document.getElementById('scrResult').classList.remove('hidden');document.getElementById('rouletteBox').classList.add('hidden');document.getElementById('failBox').classList.remove('hidden');document.getElementById('resTitle').textContent='💥 Misión Fallida';document.getElementById('resDesc').textContent=`No te rindas, ${curProf.name}. Practicar también es avanzar.`;}}
+function winMission(fromRescue){const high=mState.bonus&&!fromRescue;const bonus=fromRescue?3:high?12:6;curProf.stars+=bonus;updateDaily(curProf);saveProfs();updHud();playSec=Math.max(15,Math.round(mState.bat)+(high?20:0));hideAll();document.getElementById('scrResult').classList.remove('hidden');document.getElementById('failBox').classList.add('hidden');document.getElementById('rouletteBox').classList.remove('hidden');document.getElementById('resTitle').textContent=fromRescue?'🛠️ ¡Misión Salvada!':'🏆 ¡Misión Completada!';document.getElementById('resDesc').textContent=`¡Genial, ${curProf.name}! Ganaste +${bonus}⭐ y ${playSec} segundos de juego.`+(high?' ¡Bono de Alto Desafío!':'');const games=[{id:'dash',l:'🚀 Geometry Dash'},{id:'tetris',l:'🧱 Tetris Galáctico'},{id:'mem',l:'🃏 Memorama'}];const bp=document.getElementById('btnPlay');bp.disabled=true;let k=0;const sp=setInterval(()=>{document.getElementById('rouletteTxt').textContent=games[k%3].l;tone(320+k*20,'sine',.05,.04);k++;if(k>15){clearInterval(sp);const pk=games[rand(3)];selGame=pk.id;document.getElementById('rouletteTxt').textContent=pk.l;bp.disabled=false;sfxOk();}},85);}
+function exportBackup(){const data={app:'Al Espacio',version:3,exportedAt:new Date().toISOString(),profiles};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='respaldo_al_espacio.json';a.click();URL.revokeObjectURL(url);}
+function importBackup(ev){const f=ev.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{const raw=JSON.parse(e.target.result),data=Array.isArray(raw)?raw:raw.profiles;if(!Array.isArray(data))throw Error('Formato');const incoming=data.filter(x=>x&&typeof x.name==='string').map(ensureProfile);if(!incoming.length)throw Error('Sin perfiles');const map=new Map(profiles.map(p=>[p.name.toLowerCase(),ensureProfile(p)]));incoming.forEach(p=>map.set(p.name.toLowerCase(),p));profiles=[...map.values()];saveProfs();showProfiles();alert('¡Respaldo importado correctamente!');}catch(err){alert('El archivo JSON no es válido o no contiene perfiles.')}ev.target.value='';};r.readAsText(f);}
+// Evita timers de karaoke al cambiar de pantalla.
+function stopTimers(){if(mState.tId)clearInterval(mState.tId);if(gTId)clearInterval(gTId);if(gAnim)cancelAnimationFrame(gAnim);if(karaokeTimer)clearInterval(karaokeTimer);window.onkeydown=null;}
+
+refreshVoiceList();
+showProfiles();
+</script>
+</body>
+</html>

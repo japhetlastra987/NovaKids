@@ -1,0 +1,295 @@
+import { BADGE_DEFS, GalaxyType, ParentSettings, Profile, RANKS, SpaceRank } from '../types';
+
+export const PROFILES_KEY = 'al_espacio_v2';
+export const SETTINGS_KEY = 'al_espacio_settings_v1';
+
+export const DEFAULT_SETTINGS: ParentSettings = {
+  dailyLimitMinutes: 0, // 0 = sin límite
+  voiceEnabled: true,
+  voiceName: '',
+  voiceRate: 0.94,
+  sfxEnabled: true,
+};
+
+export function todayKey(): string {
+  return new Date().toLocaleDateString('en-CA');
+}
+
+export function yesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toLocaleDateString('en-CA');
+}
+
+export function createDefaultProfile(name: string): Profile {
+  const cleanName = name.trim().replace(/\s+/g, ' ').slice(0, 16);
+  const today = todayKey();
+  return {
+    id: `p${Date.now()}${Math.floor(Math.random() * 1000)}`,
+    name: cleanName,
+    stars: 6,
+    streak: 1,
+    bestStreak: 1,
+    goldenRuns: 0,
+    rescuesCompleted: 0,
+    missionsCompleted: 0,
+    avatar: {
+      shape: 'astro',
+      color: '#22d3ee',
+      visor: 'happy',
+      acc: 'none',
+      pet: 'starling',
+      trail: 'cyan',
+    },
+    ship: {
+      hullColor: '#22d3ee',
+      engineLevel: 1,
+      wingStyle: 'classic',
+    },
+    unlockedShapes: ['astro', 'cat', 'robot', 'fox', 'cube'],
+    unlockedAcc: ['none'],
+    unlockedPets: ['none', 'starling'],
+    unlockedTrails: ['none', 'cyan'],
+    unlockedWings: ['classic'],
+    unlockedEngines: [1],
+    unlockedBadges: [],
+    masteredTopics: {
+      math: [],
+      reading: [],
+      time: [],
+      moral: [],
+    },
+    topicMastery: {
+      math: 0,
+      reading: 0,
+      time: 0,
+      moral: 0,
+    },
+    planetProgress: {},
+    skills: {
+      math: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
+      reading: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
+      time: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
+      moral: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
+    },
+    readHistory: [],
+    moralHistory: [],
+    daily: {
+      date: today,
+      streak: 1,
+      usageSeconds: 0,
+    },
+    skillHistory: [],
+  };
+}
+
+export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?: string[] }): Profile {
+  const base = createDefaultProfile(raw.name);
+  const today = todayKey();
+  const prevDaily = raw.daily as Partial<Profile['daily']> | undefined;
+  const isSameDay = prevDaily?.date === today;
+
+  const unlockedAcc = Array.isArray(raw.unlockedAcc)
+    ? raw.unlockedAcc
+    : Array.isArray(raw.unlocked)
+      ? raw.unlocked
+      : ['none'];
+
+  const skills: Profile['skills'] = {
+    math: { ...base.skills.math, ...(raw.skills?.math || {}) },
+    reading: { ...base.skills.reading, ...(raw.skills?.reading || {}) },
+    time: { ...base.skills.time, ...(raw.skills?.time || {}) },
+    moral: { ...base.skills.moral, ...(raw.skills?.moral || {}) },
+  };
+
+  skills.math.level = Math.max(1, Math.min(5, Math.round(skills.math.level || 1)));
+  skills.reading.level = Math.max(1, Math.min(4, Math.round(skills.reading.level || 1)));
+  skills.time.level = Math.max(1, Math.min(4, Math.round(skills.time.level || 1)));
+  skills.moral.level = Math.max(1, Math.min(4, Math.round(skills.moral.level || 1)));
+
+  const planetProgress: Record<string, number> = {
+    ...(raw.planetProgress && typeof raw.planetProgress === 'object' ? raw.planetProgress : {}),
+  };
+
+  // Clamp any existing values cleanly
+  Object.keys(planetProgress).forEach((k) => {
+    const v = Number(planetProgress[k]);
+    planetProgress[k] = Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 0;
+  });
+
+  // Backward-compat migration: seed mastered planet progress from old masteredTopics if empty
+  if (Array.isArray(raw.masteredTopics?.math)) {
+    const map = ['math_add', 'math_sub', 'math_mul', 'math_div', 'math_frac'];
+    raw.masteredTopics.math.forEach((lvl) => {
+      const pid = map[lvl - 1];
+      if (pid && !planetProgress[pid]) planetProgress[pid] = 100;
+    });
+  }
+
+  const profile: Profile = {
+    ...base,
+    ...raw,
+    name: String(raw.name || 'Explorador').trim().slice(0, 16),
+    stars: Number.isFinite(raw.stars) ? Math.max(0, Number(raw.stars)) : base.stars,
+    streak: Number.isFinite(raw.streak) ? Math.max(0, Number(raw.streak)) : 1,
+    bestStreak: Number.isFinite(raw.bestStreak)
+      ? Math.max(raw.bestStreak!, raw.streak || 0)
+      : Math.max(prevDaily?.streak || 0, raw.streak || 1),
+    goldenRuns: Number.isFinite(raw.goldenRuns) ? raw.goldenRuns! : 0,
+    rescuesCompleted: Number.isFinite(raw.rescuesCompleted) ? raw.rescuesCompleted! : 0,
+    missionsCompleted: Number.isFinite(raw.missionsCompleted) ? raw.missionsCompleted! : 0,
+    avatar: {
+      ...base.avatar,
+      ...(raw.avatar || {}),
+      trail: raw.avatar?.trail || base.avatar.trail,
+    },
+    ship: {
+      ...base.ship,
+      ...(raw.ship || {}),
+    },
+    unlockedShapes: Array.from(
+      new Set(['astro', 'cat', 'robot', 'fox', 'cube', ...(raw.unlockedShapes || [])])
+    ),
+    unlockedAcc: Array.from(new Set(['none', ...unlockedAcc])),
+    unlockedPets: Array.from(new Set(['none', 'starling', ...(raw.unlockedPets || [])])),
+    unlockedTrails: Array.from(new Set(['none', 'cyan', ...(raw.unlockedTrails || [])])),
+    unlockedWings: Array.from(new Set(['classic', ...(raw.unlockedWings || [])])),
+    unlockedEngines: Array.from(new Set([1, ...(raw.unlockedEngines || [])])),
+    unlockedBadges: Array.isArray(raw.unlockedBadges) ? raw.unlockedBadges : [],
+    masteredTopics: {
+      math: Array.isArray(raw.masteredTopics?.math) ? raw.masteredTopics.math : [],
+      reading: Array.isArray(raw.masteredTopics?.reading) ? raw.masteredTopics.reading : [],
+      time: Array.isArray(raw.masteredTopics?.time) ? raw.masteredTopics.time : [],
+      moral: Array.isArray(raw.masteredTopics?.moral) ? raw.masteredTopics.moral : [],
+    },
+    topicMastery: {
+      math: Number.isFinite(raw.topicMastery?.math) ? Math.max(0, Math.min(100, raw.topicMastery!.math)) : 0,
+      reading: Number.isFinite(raw.topicMastery?.reading) ? Math.max(0, Math.min(100, raw.topicMastery!.reading)) : 0,
+      time: Number.isFinite(raw.topicMastery?.time) ? Math.max(0, Math.min(100, raw.topicMastery!.time)) : 0,
+      moral: Number.isFinite(raw.topicMastery?.moral) ? Math.max(0, Math.min(100, raw.topicMastery!.moral)) : 0,
+    },
+    planetProgress,
+    skills,
+    readHistory: Array.isArray(raw.readHistory) ? raw.readHistory : [],
+    moralHistory: Array.isArray(raw.moralHistory) ? raw.moralHistory : [],
+    daily: {
+      date: prevDaily?.date || today,
+      streak: Number.isFinite(prevDaily?.streak) ? prevDaily!.streak! : raw.streak || 1,
+      usageSeconds: isSameDay && Number.isFinite(prevDaily?.usageSeconds) ? prevDaily!.usageSeconds! : 0,
+    },
+    skillHistory: Array.isArray(raw.skillHistory) ? raw.skillHistory.slice(-240) : [],
+  };
+
+  return checkAndUnlockBadges(profile).profile;
+}
+
+export function touchDailyStreak(p: Profile): Profile {
+  const today = todayKey();
+  const next = { ...p, daily: { ...p.daily } };
+  if (next.daily.date !== today) {
+    next.daily.streak = next.daily.date === yesterdayKey() ? next.daily.streak + 1 : 1;
+    next.daily.date = today;
+    next.daily.usageSeconds = 0;
+  }
+  next.streak = Math.max(1, next.daily.streak);
+  next.bestStreak = Math.max(next.bestStreak || 0, next.streak);
+  return checkAndUnlockBadges(next).profile;
+}
+
+export function checkAndUnlockBadges(p: Profile): { profile: Profile; newlyUnlocked: string[] } {
+  const current = new Set(p.unlockedBadges);
+  const newlyUnlocked: string[] = [];
+  for (const b of BADGE_DEFS) {
+    if (!current.has(b.id) && b.check(p)) {
+      current.add(b.id);
+      newlyUnlocked.push(b.id);
+    }
+  }
+  if (newlyUnlocked.length === 0) return { profile: p, newlyUnlocked };
+  return {
+    profile: { ...p, unlockedBadges: Array.from(current) },
+    newlyUnlocked,
+  };
+}
+
+export function getRank(stars: number): SpaceRank {
+  let rank = RANKS[0];
+  for (const r of RANKS) {
+    if (stars >= r.minStars) rank = r;
+  }
+  return rank;
+}
+
+export function loadProfiles(): Profile[] {
+  try {
+    const raw = localStorage.getItem(PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed : parsed?.profiles;
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((x) => x && typeof x.name === 'string' && x.name.trim())
+      .map((x) => ensureProfile(x));
+  } catch {
+    return [];
+  }
+}
+
+export function saveProfiles(profiles: Profile[]) {
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  } catch {
+    // storage full fallback
+  }
+}
+
+export function loadSettings(): ParentSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(settings: ParentSettings) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore
+  }
+}
+
+export function exportProfilesBackup(profiles: Profile[]) {
+  const payload = {
+    app: 'Al Espacio: Aprende y Juega',
+    version: 5,
+    exportedAt: new Date().toISOString(),
+    profiles,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `respaldo_al_espacio_${todayKey()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function parseProfilesBackup(text: string): Profile[] {
+  const raw = JSON.parse(text);
+  const list = Array.isArray(raw) ? raw : raw?.profiles;
+  if (!Array.isArray(list)) throw new Error('Formato de respaldo inválido');
+  const valid = list
+    .filter((x) => x && typeof x.name === 'string' && x.name.trim())
+    .map((x) => ensureProfile(x));
+  if (!valid.length) throw new Error('El archivo no contiene perfiles');
+  return valid;
+}
+
+export function getGalaxyMaxLevel(type: GalaxyType): number {
+  return type === 'math' ? 5 : 4;
+}

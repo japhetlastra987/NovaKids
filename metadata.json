@@ -1,0 +1,6 @@
+{
+  "name": "Al Espacio: Aprende y Juega",
+  "description": "App espacial offline para aprender matemáticas, lectura dramática y valores jugando en Android y móvil.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
