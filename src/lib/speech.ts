@@ -170,8 +170,10 @@ function base64ToBlobUrl(b64: string, mime = 'audio/mp3'): string {
 }
 
 /**
- * Optional Neural TTS fetcher (uses VITE_TTS_ENDPOINT proxy if configured,
- * or Google Cloud Neural2 es-MX if VITE_TTS_API_KEY is present in env).
+ * Optional Neural TTS fetcher supporting:
+ * 1) Server-side proxy (VITE_TTS_ENDPOINT) — recommended for production
+ * 2) ElevenLabs multilingual v2 (VITE_ELEVENLABS_API_KEY + optional VITE_ELEVENLABS_VOICE_ID)
+ * 3) Google Cloud Neural2 es-MX (VITE_TTS_API_KEY)
  * Never stores or displays API keys in UI.
  */
 async function tryFetchNeuralAudio(text: string, rate: number): Promise<string | null> {
@@ -180,9 +182,13 @@ async function tryFetchNeuralAudio(text: string, rate: number): Promise<string |
   if (cached) return cached;
 
   const endpoint = (import.meta.env.VITE_TTS_ENDPOINT as string | undefined)?.trim();
+  const elevenKey = (import.meta.env.VITE_ELEVENLABS_API_KEY as string | undefined)?.trim();
+  const elevenVoiceId =
+    (import.meta.env.VITE_ELEVENLABS_VOICE_ID as string | undefined)?.trim() ||
+    'XrExE9yKIg1WjnnlVkGX';
   const apiKey = (import.meta.env.VITE_TTS_API_KEY as string | undefined)?.trim();
 
-  if (!endpoint && !apiKey) return null;
+  if (!endpoint && !elevenKey && !apiKey) return null;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
 
   try {
@@ -198,6 +204,39 @@ async function tryFetchNeuralAudio(text: string, rate: number): Promise<string |
       const url = URL.createObjectURL(blob);
       neuralAudioCache.set(cacheKey, url);
       return url;
+    }
+
+    if (elevenKey) {
+      const res = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(elevenVoiceId)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'xi-api-key': elevenKey,
+            Accept: 'audio/mpeg',
+          },
+          body: JSON.stringify({
+            text,
+            model_id: 'eleven_multilingual_v2',
+            voice_settings: {
+              stability: 0.48,
+              similarity_boost: 0.78,
+              style: 0.35,
+              use_speaker_boost: true,
+              speed: Math.max(0.75, Math.min(1.15, rate)),
+            },
+          }),
+        }
+      );
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.size >= 200) {
+          const url = URL.createObjectURL(blob);
+          neuralAudioCache.set(cacheKey, url);
+          return url;
+        }
+      }
     }
 
     if (apiKey) {
@@ -278,6 +317,7 @@ export function speakText(raw: string, overrideRate?: number) {
 
   const hasNeuralConfig = Boolean(
     (import.meta.env.VITE_TTS_ENDPOINT as string | undefined)?.trim() ||
+      (import.meta.env.VITE_ELEVENLABS_API_KEY as string | undefined)?.trim() ||
       (import.meta.env.VITE_TTS_API_KEY as string | undefined)?.trim()
   );
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Moon, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, Film, Moon, Music, Play, Sparkles } from 'lucide-react';
 import {
   GALAXY_META,
   GalaxyType,
@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { CompanionGuide } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
+import { FreeBellPiano } from '../components/MusicalBells';
 import { CometSVG, MoonOrbSVG, PlanetOrbSVG, SunBossSVG } from '../components/VectorArt';
 import { sfxTap } from '../lib/audio';
 
@@ -18,6 +19,8 @@ interface GalaxyMapScreenProps {
   galaxy: GalaxyType;
   dailyLimitReached: boolean;
   onStartMission: (galaxy: GalaxyType, planetId: string | undefined, mode: MissionMode) => void;
+  onOpenStories?: () => void;
+  onOpenMusicTiles?: () => void;
   onBack: () => void;
 }
 
@@ -26,6 +29,8 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
   galaxy,
   dailyLimitReached,
   onStartMission,
+  onOpenStories,
+  onOpenMusicTiles,
   onBack,
 }) => {
   const meta = GALAXY_META[galaxy];
@@ -123,6 +128,63 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
         size={58}
         compact
       />
+
+      {galaxy === 'reading' && onOpenStories && (
+        <button
+          type="button"
+          onClick={() => {
+            sfxTap();
+            onOpenStories();
+          }}
+          className="w-full min-h-[68px] px-5 rounded-3xl border-2 border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 flex items-center justify-between gap-3 text-left transition active:scale-[0.98]"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-400/25 text-emerald-200 flex items-center justify-center shrink-0">
+              <Film className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="font-display text-base font-bold text-white">
+                Estudio de Cuentos con tu Voz
+              </div>
+              <div className="text-xs text-emerald-100/80">
+                Crea escenarios, graba tu historia y mírala animada
+              </div>
+            </div>
+          </div>
+          <Play className="w-5 h-5 text-emerald-200 fill-current shrink-0" />
+        </button>
+      )}
+
+      {galaxy === 'music' && (
+        <div className="space-y-3">
+          <FreeBellPiano />
+          {onOpenMusicTiles && (
+            <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                onOpenMusicTiles();
+              }}
+              className="w-full min-h-[68px] px-5 rounded-3xl border-2 border-pink-400/50 bg-pink-500/15 hover:bg-pink-500/25 flex items-center justify-between gap-3 text-left transition active:scale-[0.98]"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-pink-400/25 text-pink-200 flex items-center justify-center shrink-0">
+                  <Music className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="font-display text-base font-bold text-white">
+                    Piano Tiles: Campanitas Estelares
+                  </div>
+                  <div className="text-xs text-pink-100/80">
+                    Toca Estrellita, Feliz Cumpleaños e Himno de la Alegría
+                  </div>
+                </div>
+              </div>
+              <Play className="w-5 h-5 text-pink-200 fill-current shrink-0" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Interactive Orbital Solar System Stage */}
       <section className="rounded-3xl border border-slate-800/90 bg-[#0d1735]/90 p-3 sm:p-5 overflow-hidden">

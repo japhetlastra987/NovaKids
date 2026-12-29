@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { GameType, Profile } from '../types';
 import { AvatarSVG, ShipSVG, drawAvatarOnCanvas, drawShipOnCanvas, getTrailColors } from '../components/VectorArt';
+import { PianoTilesGame } from '../components/PianoTilesGame';
 import { sfxBad, sfxGold, sfxJump, sfxLineClear, sfxOk, sfxTap, sfxTick } from '../lib/audio';
 
 interface ArcadeScreenProps {
@@ -28,6 +29,7 @@ const GAMES: Array<{ id: GameType; label: string; short: string; color: string }
   { id: 'dash', label: 'Geometry Dash Neón', short: 'Dash Neón', color: '#22d3ee' },
   { id: 'tetris', label: 'Tetris Galáctico', short: 'Tetris', color: '#a78bfa' },
   { id: 'mem', label: 'Memorama Espacial', short: 'Memorama', color: '#34d399' },
+  { id: 'tiles', label: 'Piano Tiles: Campanitas', short: 'Campanitas', color: '#f472b6' },
 ];
 
 export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
@@ -89,10 +91,10 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
     setSpinning(true);
     setSpunOnce(false);
     sfxTap();
-    const targetIdx = Math.floor(Math.random() * 4);
-    // 8 balanced segments (2x each game)
-    const chosenSeg = targetIdx + (Math.random() > 0.5 ? 4 : 0);
-    const segAngle = 45;
+    const targetIdx = Math.floor(Math.random() * GAMES.length);
+    // 10 balanced segments (2x each game)
+    const chosenSeg = targetIdx + (Math.random() > 0.5 ? GAMES.length : 0);
+    const segAngle = 360 / (GAMES.length * 2);
     const landingCenter = chosenSeg * segAngle + segAngle / 2;
     const finalAngle = wheelAngle + 1440 + (360 - (landingCenter % 360) - (wheelAngle % 360));
     setWheelAngle(finalAngle);
@@ -107,7 +109,7 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
       window.clearInterval(tickId);
       setSpinning(false);
       setSpunOnce(true);
-      setSelectedGame(GAMES[chosenSeg % 4].id);
+      setSelectedGame(GAMES[chosenSeg % GAMES.length].id);
       sfxOk();
     }, 2400);
   };
@@ -207,34 +209,35 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
               }}
               aria-label="Ruleta de juegos"
             >
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-                const game = GAMES[i % 4];
-                const a1 = ((i * 45 - 90) * Math.PI) / 180;
-                const a2 = (((i + 1) * 45 - 90) * Math.PI) / 180;
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
+                const game = GAMES[i % GAMES.length];
+                const segAngle = 360 / (GAMES.length * 2);
+                const a1 = ((i * segAngle - 90) * Math.PI) / 180;
+                const a2 = (((i + 1) * segAngle - 90) * Math.PI) / 180;
                 const x1 = 120 + 108 * Math.cos(a1);
                 const y1 = 120 + 108 * Math.sin(a1);
                 const x2 = 120 + 108 * Math.cos(a2);
                 const y2 = 120 + 108 * Math.sin(a2);
-                const mid = ((i * 45 + 22.5 - 90) * Math.PI) / 180;
-                const tx = 120 + 68 * Math.cos(mid);
-                const ty = 120 + 68 * Math.sin(mid);
+                const mid = ((i * segAngle + segAngle / 2 - 90) * Math.PI) / 180;
+                const tx = 120 + 70 * Math.cos(mid);
+                const ty = 120 + 70 * Math.sin(mid);
                 return (
                   <g key={i}>
                     <path
                       d={`M120,120 L${x1},${y1} A108,108 0 0,1 ${x2},${y2} Z`}
                       fill={game.color}
                       stroke="#081128"
-                      strokeWidth="2.5"
+                      strokeWidth="2.2"
                     />
                     <text
                       x={tx}
                       y={ty}
                       fill="#081128"
-                      fontSize="10"
+                      fontSize="8.5"
                       fontWeight="700"
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      transform={`rotate(${i * 45 + 22.5} ${tx} ${ty})`}
+                      transform={`rotate(${i * segAngle + segAngle / 2} ${tx} ${ty})`}
                     >
                       {game.short}
                     </text>
@@ -305,7 +308,9 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
                   ? 'Toca cualquier parte de la pantalla o ESPACIO para saltar'
                   : selectedGame === 'tetris'
                     ? 'Usa los botones grandes de abajo para mover y rotar'
-                    : 'Encuentra las parejas (¡incluyendo tu avatar y tu nave!)'}
+                    : selectedGame === 'tiles'
+                      ? 'Toca cada campanita de color cuando baje su luz'
+                      : 'Encuentra las parejas (¡incluyendo tu avatar y tu nave!)'}
             </p>
           </div>
 
@@ -335,6 +340,13 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
           {selectedGame === 'mem' && (
             <SpaceMemoryGame
               profile={profile}
+              onScore={(pts) => setScore((s) => s + pts)}
+            />
+          )}
+
+          {selectedGame === 'tiles' && (
+            <PianoTilesGame
+              compact
               onScore={(pts) => setScore((s) => s + pts)}
             />
           )}

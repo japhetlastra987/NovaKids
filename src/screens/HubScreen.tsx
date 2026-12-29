@@ -4,12 +4,15 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Film,
   Gamepad2,
   Heart,
   Lightbulb,
+  Music,
   Palette,
   Sigma,
   Sparkles,
+  Users,
   Wind,
 } from 'lucide-react';
 import {
@@ -24,6 +27,7 @@ import {
   WorldId,
 } from '../types';
 import { AvatarSVG, ShipSVG } from '../components/VectorArt';
+import { CosmicPetSVG, getPetStage } from '../components/CosmicPetWidget';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
 import { getRank, todayKey } from '../lib/storage';
 import { sfxTap } from '../lib/audio';
@@ -56,7 +60,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [burstKey, setBurstKey] = useState(0);
   const [expandedWorld, setExpandedWorld] = useState<WorldId | null>('mind');
   const [bubble, setBubble] = useState(
-    `¡Hola ${profile.name}! Qué alegría verte hoy. ¿Qué mundo quieres explorar?`
+    `¡Hola ${profile.name}! ¿A qué mundo vamos hoy?`
   );
 
   const rank = getRank(profile.stars);
@@ -89,7 +93,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       return Math.round((a + b) / 2);
     }
     if (wid === 'mind') {
-      const list = [...PLANET_CATALOG.math, ...PLANET_CATALOG.reading, ...PLANET_CATALOG.time];
+      const list = [...PLANET_CATALOG.math, ...PLANET_CATALOG.reading, ...PLANET_CATALOG.time, ...PLANET_CATALOG.music];
       const sum = list.reduce((acc, pl) => acc + (profile.planetProgress[pl.id] || 0), 0);
       return Math.round(sum / Math.max(1, list.length));
     }
@@ -148,6 +152,21 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               <AvatarSVG avatar={profile.avatar} size={142} mood={anim !== 'none' ? 'happy' : 'normal'} />
             </div>
           </button>
+
+          {/* Living Evolving Cosmic Pet badge */}
+          {(() => {
+            const petInfo = getPetStage(profile);
+            return (
+              <button
+                type="button"
+                onClick={onOpenHangar}
+                className="mb-2 inline-flex items-center gap-2 px-3 py-1 rounded-2xl border border-violet-400/35 bg-violet-500/15 hover:bg-violet-500/25 transition"
+              >
+                <CosmicPetSVG stage={petInfo.stage} size={32} />
+                <span className="text-xs font-bold text-violet-200">{petInfo.label}</span>
+              </button>
+            );
+          })()}
 
           <div className="w-full text-left mt-1">
             <CompanionGuide
@@ -223,6 +242,34 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Expressive & Creative Quick Portals */}
+          <div className="w-full mt-3 grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenScreen('drawing')}
+              className="min-h-[58px] px-2 rounded-2xl border border-pink-400/35 bg-pink-500/10 hover:bg-pink-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-pink-200 transition active:scale-95"
+            >
+              <Palette className="w-4 h-4" />
+              Dibujar
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenScreen('stories')}
+              className="min-h-[58px] px-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-emerald-200 transition active:scale-95"
+            >
+              <Film className="w-4 h-4" />
+              Cuentos
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenScreen('duo')}
+              className="min-h-[58px] px-2 rounded-2xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-amber-200 transition active:scale-95"
+            >
+              <Users className="w-4 h-4" />
+              En Equipo
+            </button>
+          </div>
         </section>
 
         {/* Right: 4 Progressive Humanist Galaxies */}
@@ -230,10 +277,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <div className="flex items-end justify-between gap-2 mb-4 px-1">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                4 Galaxias para crecer
+                Elige tu galaxia
               </h1>
               <p className="text-sm text-slate-400 mt-0.5">
-                Avanza a tu propio ritmo: emociones, mente curiosa, ética y trabajo en equipo.
+                Toca un mundo para jugar.
               </p>
             </div>
             <button
@@ -247,7 +294,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
           {dailyLimitReached && (
             <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
-              ¡Gran exploración por hoy, {profile.name}! Se alcanzó el límite diario configurado por tus padres.
+              ¡Buen viaje hoy, {profile.name}! Hora de descansar.
             </div>
           )}
 
@@ -367,6 +414,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                           { id: 'math', icon: Sigma, label: 'Matemáticas', sub: 'Conteo a fracciones' },
                           { id: 'reading', icon: BookOpen, label: 'Letras y Voz', sub: 'Sílabas, cuentos y voz' },
                           { id: 'time', icon: Clock, label: 'Tiempo', sub: 'Ayer, Hoy y Mañana' },
+                          { id: 'music', icon: Music, label: 'Galaxia Sonora', sub: 'Campanitas y música' },
                         ] as const
                       ).map((sub) => {
                         const g = GALAXY_META[sub.id];

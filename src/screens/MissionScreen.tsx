@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Flame,
   Heart,
+  Lightbulb,
   Moon,
   RotateCcw,
   Shield,
@@ -23,7 +24,18 @@ import {
   getPlanetById,
 } from '../types';
 import { Challenge, MoralOption, generatePlanetChallenge } from '../lib/content';
-import { AvatarSVG, SolarPanelFractionSVG } from '../components/VectorArt';
+import { AvatarSVG, EmotionMonsterSVG } from '../components/VectorArt';
+import { VisualDemoCue } from '../components/VisualDemoCue';
+import {
+  AsteroidMagnetAdd,
+  FairShareDivide,
+  LaserMeteorSubtract,
+  LaserPieFraction,
+  ShieldFusionFractions,
+  TwinCapsulesMultiply,
+} from '../components/MontessoriMath';
+import { MiniLessonModal, PronounAvatarSVG } from '../components/MiniLessonModal';
+import { EchoBellsGame, MagicGlueGame, ModeTrainGame, TensionHomeGame } from '../components/MusicChallenges';
 import { NebulaBreath } from '../components/NebulaBreath';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
@@ -159,7 +171,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const activeLevelRef = useRef(initialLevel);
   const [raceBonusReady, setRaceBonusReady] = useState(false);
 
-  const [loopPhase, setLoopPhase] = useState<'checkin' | 'wonder' | 'challenge' | 'social'>('checkin');
+  const [loopPhase, setLoopPhase] = useState<'lesson' | 'checkin' | 'wonder' | 'challenge' | 'social'>('lesson');
+  const [returnToChallengeAfterLesson, setReturnToChallengeAfterLesson] = useState(false);
   const [checkinEmotion, setCheckinEmotion] = useState<EmotionDef | null>(null);
   const [softMode, setSoftMode] = useState(false);
   const [wonderRevealed, setWonderRevealed] = useState(false);
@@ -638,6 +651,27 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     onFinish(pendingOutcome);
   };
 
+  if (loopPhase === 'lesson') {
+    return (
+      <MiniLessonModal
+        galaxy={type}
+        planetId={planetId || challenge.planetId}
+        titleFallback={displayTitle}
+        profileName={profile.name}
+        avatar={profile.avatar}
+        onStart={() => {
+          if (returnToChallengeAfterLesson) {
+            setReturnToChallengeAfterLesson(false);
+            setLoopPhase('challenge');
+            startedAtRef.current = Date.now();
+          } else {
+            setLoopPhase('checkin');
+          }
+        }}
+      />
+    );
+  }
+
   if (loopPhase === 'checkin') {
     return (
       <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
@@ -653,34 +687,33 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <ArrowLeft className="w-4 h-4" />
             Volver
           </button>
-          <span className="text-xs font-semibold text-cyan-300">Momento 1 de 4 · Check-in</span>
+          <span className="text-xs font-semibold text-cyan-300">Paso 1 de 4</span>
         </div>
 
         <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/95 p-5 sm:p-7 space-y-5 anim-pop-in">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              ¿Cómo se siente tu corazón hoy?
+              ¿Cómo te sientes hoy?
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              Antes de empezar <strong className="text-white">{displayTitle}</strong>, elige tu color del día.
+              Elige tu amiguito antes de jugar.
             </p>
           </div>
 
           {!checkinEmotion ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               {EMOTION_DEFS.map((em) => (
                 <button
                   key={em.id}
                   type="button"
                   onClick={() => selectCheckinEmotion(em)}
-                  className="min-h-[78px] rounded-2xl border border-slate-700/80 hover:border-white p-3.5 text-left flex flex-col justify-between transition active:scale-[0.98]"
+                  className="min-h-[132px] rounded-3xl border-2 border-slate-700/80 hover:border-white p-3 flex flex-col items-center justify-center gap-1.5 transition active:scale-[0.96]"
                   style={{ backgroundColor: em.bgTint }}
                 >
-                  <span
-                    className="w-6 h-6 rounded-full border-2 border-white/70"
-                    style={{ backgroundColor: em.color }}
-                  />
-                  <span className="font-display text-sm font-bold text-white mt-2">{em.label}</span>
+                  <EmotionMonsterSVG emotion={em.id} size={74} />
+                  <span className="font-display text-base font-bold text-white text-center leading-tight">
+                    {em.label}
+                  </span>
                 </button>
               ))}
             </div>
@@ -688,7 +721,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <div className="space-y-4">
               <CompanionGuide
                 mood="empathy"
-                message={`Gracias por contarme que sientes ${checkinEmotion.label.toLowerCase()}, ${profile.name}. Respiremos como una nebulosa antes de jugar.`}
+                message={`Respiremos juntos un ratito, ${profile.name}.`}
                 size={54}
                 compact
               />
@@ -713,9 +746,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                   setLoopPhase('wonder');
                   speakText(wonderItem.question);
                 }}
-                className="w-full min-h-[46px] rounded-2xl border border-slate-700 bg-slate-900/80 text-slate-200 font-medium text-sm hover:text-white"
+                className="w-full min-h-[54px] rounded-2xl border border-slate-700 bg-slate-900/80 text-slate-100 font-semibold text-base hover:text-white"
               >
-                Continuar al detonador de asombro
+                ¡Seguir jugando!
               </button>
             </div>
           )}
@@ -731,7 +764,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">{displayTitle}</span>
-          <span className="text-xs font-semibold text-amber-300">Momento 2 de 4 · Asombro</span>
+          <span className="text-xs font-semibold text-amber-300">Paso 2 de 4</span>
         </div>
 
         <section className="rounded-3xl border border-amber-400/35 bg-[#0d1735]/95 p-6 sm:p-8 text-center space-y-5 anim-pop-in">
@@ -744,8 +777,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
           {/* Interactive mini-experiment: tap the 3 glowing curiosity nodes */}
           <div className="space-y-2">
-            <p className="text-xs text-slate-400">
-              Toca las 3 chispas de curiosidad para descubrir la pista:
+            <p className="text-xs text-slate-300">
+              Toca las 3 estrellitas.
             </p>
             <div className="flex items-center justify-center gap-4">
               {miniNodes.map((n) => {
@@ -770,14 +803,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                         return next;
                       });
                     }}
-                    className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center transition active:scale-90 ${
+                    className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center transition active:scale-90 ${
                       lit
                         ? 'border-amber-300 bg-amber-400/25 text-amber-200 scale-105'
                         : 'border-slate-700 bg-[#081128] text-slate-500 hover:border-cyan-400'
                     }`}
                     aria-label={`Chispa de curiosidad ${n + 1}`}
                   >
-                    <Sparkles className="w-6 h-6" />
+                    <Sparkles className="w-7 h-7" />
                   </button>
                 );
               })}
@@ -788,7 +821,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm sm:text-base text-emerald-100 leading-relaxed anim-pop-in">
               {wonderItem.reveal}
               <div className="text-[11px] text-emerald-300 mt-1 font-semibold">
-                +1 hoja de curiosidad en tu Árbol Cósmico
+                +1 hoja en tu Árbol
               </div>
             </div>
           )}
@@ -796,9 +829,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           <button
             type="button"
             onClick={enterChallengeFromWonder}
-            className="w-full min-h-[54px] rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-base transition active:scale-[0.98]"
+            className="w-full min-h-[58px] rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-lg transition active:scale-[0.98]"
           >
-            ¡Explorar el reto ahora!
+            ¡A jugar!
           </button>
         </section>
       </main>
@@ -810,7 +843,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">{displayTitle}</span>
-          <span className="text-xs font-semibold text-rose-300">Momento 4 de 4 · Dilema con Voz</span>
+          <span className="text-xs font-semibold text-rose-300">Paso 4 de 4</span>
         </div>
 
         <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-6 sm:p-7 space-y-5 anim-pop-in">
@@ -820,7 +853,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 ¡Ayuda a {socialScene.character}!
               </h1>
-              <p className="text-xs text-rose-200">Elige una opción o cuenta con tu voz qué harías</p>
+              <p className="text-xs text-rose-200">Elige o cuéntame con tu voz</p>
             </div>
           </div>
 
@@ -1102,6 +1135,21 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               </button>
             )}
             <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                cancelSpeech();
+                setReturnToChallengeAfterLesson(true);
+                setLoopPhase('lesson');
+              }}
+              aria-label="Repasar explicación"
+              title="Repasar explicación"
+              className="min-h-[44px] px-2.5 rounded-xl border border-amber-400/45 bg-amber-400/15 text-amber-200 flex items-center gap-1 text-xs font-semibold"
+            >
+              <Lightbulb className="w-4 h-4" />
+              <span className="hidden sm:inline">Explicación</span>
+            </button>
+            <button
               onClick={() => speakPrompt(challenge)}
               aria-label="Repetir instrucción en voz alta"
               className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-700 bg-slate-900/70 flex items-center justify-center text-cyan-300 hover:bg-slate-800"
@@ -1193,104 +1241,35 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             </div>
           </div>
         ) : (
-          <div className="anim-pop-in">
-            {/* MATH 1: COUNT CRYSTALS */}
+          <div className="anim-pop-in space-y-3">
+            <VisualDemoCue kind={challenge.kind} />
+            {/* MATH 1: IMÁN DE ASTEROIDES Y ESTRELLAS */}
             {challenge.kind === 'math-count-crystals' && (
-              <div className="flex flex-col items-center gap-5">
-                <div className="font-display text-4xl font-bold text-cyan-300 tabular-nums">
-                  {crystalCount} / {challenge.targetCount}
-                </div>
-                <div className="w-full min-h-[96px] rounded-2xl border-2 border-dashed border-cyan-400/50 bg-[#081026] p-4 flex flex-wrap items-center justify-center gap-3">
-                  {crystalCount === 0 ? (
-                    <span className="text-sm text-slate-500">Caja vacía</span>
-                  ) : (
-                    Array.from({ length: crystalCount }).map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          sfxTap();
-                          setCrystalCount((c) => Math.max(0, c - 1));
-                        }}
-                        className="w-12 h-12 rounded-xl bg-cyan-400/20 border border-cyan-300 flex items-center justify-center text-cyan-200 active:scale-90"
-                      >
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                          <polygon points="12,2 20,9 12,22 4,9" />
-                        </svg>
-                      </button>
-                    ))
-                  )}
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfxTap();
-                      setCrystalCount((c) => Math.min(10, c + 1));
-                    }}
-                    className="min-h-[52px] px-6 rounded-2xl bg-cyan-500/20 border border-cyan-400/70 text-cyan-100 font-semibold"
-                  >
-                    + Agregar cristal
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!!feedback}
-                    onClick={() =>
-                      crystalCount === challenge.targetCount
-                        ? handleCorrect(`¡Exacto! Hay ${crystalCount} cristales.`)
-                        : handleWrong(`Pusiste ${crystalCount}, pero necesitábamos ${challenge.targetCount}.`)
-                    }
-                    className="min-h-[52px] px-6 rounded-2xl bg-emerald-400 text-slate-950 font-semibold"
-                  >
-                    Confirmar
-                  </button>
-                </div>
-              </div>
+              <AsteroidMagnetAdd
+                addA={challenge.addA ?? Math.max(1, Math.floor((challenge.targetCount || 4) / 2))}
+                addB={challenge.addB ?? Math.max(1, Math.ceil((challenge.targetCount || 4) / 2))}
+                disabled={!!feedback}
+                demoMode={scaffoldLayer >= 1}
+                onCorrect={handleCorrect}
+                onWrong={handleWrong}
+              />
             )}
 
-            {/* MATH: VISUAL SUBTRACT (Quita-Pon) */}
+            {/* MATH 2: RAYO LÁSER DE METEORITOS */}
             {challenge.kind === 'math-subtract' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap justify-center gap-2 p-4 rounded-2xl bg-[#081026] border border-slate-800">
-                  {Array.from({ length: challenge.subTotal || 0 }).map((_, i) => {
-                    const taken = i >= (challenge.subTotal || 0) - (challenge.subTake || 0);
-                    return (
-                      <div
-                        key={i}
-                        className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${
-                          taken
-                            ? 'border-rose-500/40 bg-rose-500/10 text-rose-400/60 line-through'
-                            : 'border-amber-300/70 bg-amber-400/20 text-amber-300'
-                        }`}
-                      >
-                        ★
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="text-center font-display text-3xl font-bold text-white tabular-nums">
-                  {challenge.subTotal} − {challenge.subTake} = ?
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {challenge.options?.map((op) => (
-                    <button
-                      key={op}
-                      disabled={!!feedback}
-                      onClick={() =>
-                        op === challenge.answer
-                          ? handleCorrect(`¡Correcto! Quedan ${op} estrellas.`)
-                          : handleWrong(`Si quitas ${challenge.subTake} a ${challenge.subTotal}, quedan ${challenge.answer}.`)
-                      }
-                      className="min-h-[58px] rounded-2xl border border-slate-700 bg-slate-900/80 text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-400 active:scale-95 transition"
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <LaserMeteorSubtract
+                subTotal={challenge.subTotal || 6}
+                subTake={challenge.subTake || 2}
+                options={challenge.options || []}
+                answer={challenge.answer || '4'}
+                disabled={!!feedback}
+                demoMode={scaffoldLayer >= 1}
+                onCorrect={handleCorrect}
+                onWrong={handleWrong}
+              />
             )}
 
-            {/* MATH 2: MENTAL MATH */}
+            {/* MATH 2B: MENTAL MATH (fallback) */}
             {challenge.kind === 'math-mental' && (
               <div className="space-y-6">
                 <div className="text-center font-display text-4xl sm:text-5xl font-bold text-white tabular-nums py-4">
@@ -1315,149 +1294,63 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               </div>
             )}
 
-            {/* MATH 3: MULTIPLY IN GROUPS */}
+            {/* MATH 3: CÁPSULAS GEMELAS (MULTIPLICACIÓN) */}
             {challenge.kind === 'math-groups' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap justify-center gap-3 py-2">
-                  {Array.from({ length: challenge.groupsCount || 2 }).map((_, gIdx) => (
-                    <div
-                      key={gIdx}
-                      className="rounded-2xl border border-cyan-400/40 bg-[#081026] p-3 flex flex-wrap gap-1.5 max-w-[120px] justify-center"
-                    >
-                      {Array.from({ length: challenge.perGroup || 2 }).map((__, sIdx) => (
-                        <Star key={sIdx} className="w-5 h-5 text-amber-300 fill-amber-300" />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-center text-sm text-slate-300 tabular-nums">
-                  {challenge.groupsCount} × {challenge.perGroup} = ¿cuántas estrellas en total?
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  {challenge.options?.map((op) => (
-                    <button
-                      key={op}
-                      disabled={!!feedback}
-                      onClick={() =>
-                        op === challenge.answer
-                          ? handleCorrect(`¡Genial! Son ${op} estrellas.`)
-                          : handleWrong(`${challenge.groupsCount} grupos de ${challenge.perGroup} suman ${challenge.answer}.`)
-                      }
-                      className="min-h-[58px] rounded-2xl border border-slate-700 bg-slate-900/80 text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-400 active:scale-95 transition"
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <TwinCapsulesMultiply
+                groupsCount={challenge.groupsCount || 2}
+                perGroup={challenge.perGroup || 3}
+                options={challenge.options || []}
+                answer={challenge.answer || '6'}
+                disabled={!!feedback}
+                demoMode={scaffoldLayer >= 1}
+                onCorrect={handleCorrect}
+                onWrong={handleWrong}
+              />
             )}
 
-            {/* MATH 4: FAIR SHARE DIVISION */}
+            {/* MATH 4: REPARTO JUSTO (DIVISIÓN) */}
             {challenge.kind === 'math-divide' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap justify-center gap-2 max-w-md mx-auto py-1">
-                  {Array.from({ length: challenge.totalItems || 6 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="w-7 h-7 rounded-lg bg-cyan-400/20 border border-cyan-300/70 flex items-center justify-center text-cyan-200"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                        <polygon points="12,2 20,9 12,22 4,9" />
-                      </svg>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex justify-center gap-3">
-                  {Array.from({ length: challenge.bucketsCount || 2 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 max-w-[100px] h-14 rounded-xl border border-dashed border-emerald-400/60 bg-emerald-500/5 flex items-center justify-center text-xs text-emerald-200 font-medium"
-                    >
-                      Cofre {i + 1}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-center text-sm text-slate-300 tabular-nums">
-                  {challenge.totalItems} ÷ {challenge.bucketsCount} = ¿cuántos tocan a cada cofre?
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  {challenge.options?.map((op) => (
-                    <button
-                      key={op}
-                      disabled={!!feedback}
-                      onClick={() =>
-                        op === challenge.answer
-                          ? handleCorrect(`¡Reparto justo! ${op} en cada cofre.`)
-                          : handleWrong(`Si repartes ${challenge.totalItems} entre ${challenge.bucketsCount}, tocan ${challenge.answer}.`)
-                      }
-                      className="min-h-[58px] rounded-2xl border border-slate-700 bg-slate-900/80 text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-400 active:scale-95 transition"
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <FairShareDivide
+                totalItems={challenge.totalItems || 6}
+                bucketsCount={challenge.bucketsCount || 2}
+                disabled={!!feedback}
+                demoMode={scaffoldLayer >= 1}
+                onCorrect={handleCorrect}
+                onWrong={handleWrong}
+              />
             )}
 
-            {/* MATH 5: VISUAL FRACTION CELLS */}
+            {/* MATH 5: CORTADOR LÁSER DE FRACCIONES */}
             {challenge.kind === 'math-fraction-cells' && (
-              <div className="flex flex-col items-center gap-6 py-2">
-                <div className="flex items-center gap-6">
-                  <div className="text-center font-display text-4xl font-bold text-cyan-300 leading-tight tabular-nums">
-                    <div>{challenge.numerator}</div>
-                    <div className="h-0.5 w-10 bg-white my-1 mx-auto" />
-                    <div>{challenge.denominator}</div>
-                  </div>
-                  <div className="flex-1 min-w-[220px] max-w-[380px]">
-                    <SolarPanelFractionSVG
-                      denominator={challenge.denominator || 4}
-                      filledCells={filledCells}
-                      onToggleCell={toggleCell}
-                    />
-                  </div>
-                </div>
-                <p className="text-sm text-slate-300 tabular-nums">
-                  Celdas encendidas: {filledCells.length} de {challenge.denominator}
-                </p>
-                <button
-                  disabled={!!feedback}
-                  onClick={() =>
-                    filledCells.length === challenge.numerator
-                      ? handleCorrect(`¡Carga exacta de ${challenge.numerator}/${challenge.denominator}!`)
-                      : handleWrong(
-                          `Encendiste ${filledCells.length}/${challenge.denominator}, necesitabas ${challenge.numerator}/${challenge.denominator}.`
-                        )
-                  }
-                  className="min-h-[52px] px-8 rounded-2xl bg-emerald-400 text-slate-950 font-semibold"
-                >
-                  Confirmar carga
-                </button>
-              </div>
+              <LaserPieFraction
+                numerator={challenge.numerator || 1}
+                denominator={challenge.denominator || 4}
+                filledSlices={filledCells}
+                onToggleSlice={toggleCell}
+                disabled={!!feedback}
+                onConfirm={() =>
+                  filledCells.length === challenge.numerator
+                    ? handleCorrect(`¡Corte exacto de ${challenge.numerator}/${challenge.denominator}!`)
+                    : handleWrong(
+                        `Encendiste ${filledCells.length}/${challenge.denominator}, necesitabas ${challenge.numerator}/${challenge.denominator}.`
+                      )
+                }
+              />
             )}
 
-            {/* MATH 6: FRACTION OPERATIONS */}
+            {/* MATH 6: FUSIÓN DE ESCUDOS (FRACCIONES OPERATIVAS) */}
             {challenge.kind === 'math-fraction-ops' && (
-              <div className="space-y-6">
-                <div className="text-center font-display text-4xl sm:text-5xl font-bold text-white tabular-nums py-4">
-                  {challenge.prompt}
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {challenge.options?.map((op) => (
-                    <button
-                      key={op}
-                      disabled={!!feedback}
-                      onClick={() =>
-                        op === challenge.answer
-                          ? handleCorrect(`¡Brillante! Es ${op}.`)
-                          : handleWrong(`La respuesta correcta es ${challenge.answer}.`)
-                      }
-                      className="min-h-[60px] rounded-2xl border border-slate-700 bg-slate-900/80 text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-400 active:scale-95 transition"
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ShieldFusionFractions
+                n1={challenge.fracN1 ?? 1}
+                n2={challenge.fracN2 ?? 1}
+                denominator={challenge.denominator || 4}
+                isAdd={challenge.fracIsAdd ?? true}
+                options={challenge.options || []}
+                answer={challenge.answer || '2/4'}
+                disabled={!!feedback}
+                onCorrect={handleCorrect}
+                onWrong={handleWrong}
+              />
             )}
 
             {/* LITERACY 1A: MISSING LETTERS (e.g. a_a_a -> araña) + MIC */}
@@ -1770,30 +1663,54 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               </div>
             )}
 
-            {/* TIME MACHINE (Ayer / Hoy / Mañana) */}
+            {/* TIME MACHINE: PRONOUN + TENSE VERB CONJUGATION */}
             {challenge.kind === 'voice-tense' && (
-              <div className="space-y-6 text-center py-2">
-                <div className="rounded-2xl border border-violet-400/35 bg-[#081026] px-5 py-7">
-                  <p className="font-display text-2xl sm:text-3xl font-semibold text-white leading-snug">
-                    {challenge.prompt}
-                  </p>
+              <div className="space-y-5 text-center py-2">
+                <div className="rounded-3xl border-2 border-violet-400/40 bg-[#081026] px-5 py-6 space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-xs font-extrabold text-violet-200 uppercase tracking-wide">
+                    {challenge.tenseWord === 'Ayer'
+                      ? 'Ayer · Pasado'
+                      : challenge.tenseWord === 'Hoy'
+                      ? 'Hoy · Presente'
+                      : 'Mañana · Futuro'}
+                  </div>
+
+                  <div className="flex items-center justify-center gap-4">
+                    <div className="flex flex-col items-center gap-1">
+                      <PronounAvatarSVG
+                        pronoun={challenge.pronounKey || 'yo'}
+                        avatar={profile.avatar}
+                        size={74}
+                      />
+                      <span className="font-display text-sm font-extrabold text-cyan-300">
+                        {challenge.pronounLabel || 'Yo'}
+                      </span>
+                    </div>
+                    <div className="text-left">
+                      <div className="text-xs text-slate-400">Verbo: <strong className="text-amber-300">{challenge.verbBase}</strong></div>
+                      <p className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
+                        {challenge.pronounLabel || 'Yo'} <span className="text-amber-300">___</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  {(['Ayer', 'Hoy', 'Mañana'] as const).map((opt) => (
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(challenge.options || []).map((opt) => (
                     <button
                       key={opt}
                       disabled={!!feedback}
-                      onClick={() =>
-                        opt === challenge.answer
-                          ? handleCorrect(`¡Exacto! "${opt}" encaja perfecto.`)
-                          : handleWrong(challenge.tutorHint)
-                      }
-                      className="min-h-[68px] rounded-2xl border border-slate-700 bg-slate-900/80 flex flex-col items-center justify-center gap-0.5 hover:border-violet-400 active:scale-95 transition"
+                      onClick={() => {
+                        speakText(`${challenge.pronounLabel || ''} ${opt}`, 0.92);
+                        if (opt === challenge.answer) {
+                          handleCorrect(`¡Perfecto! ${challenge.pronounLabel} ${opt}.`);
+                        } else {
+                          handleWrong(challenge.tutorHint);
+                        }
+                      }}
+                      className="min-h-[64px] rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-violet-400 flex items-center justify-center font-display text-xl font-extrabold text-white active:scale-95 transition"
                     >
-                      <span className="font-display text-lg font-semibold text-white">{opt}</span>
-                      <span className="text-[11px] text-slate-400">
-                        {opt === 'Ayer' ? 'Pasado' : opt === 'Hoy' ? 'Presente' : 'Futuro'}
-                      </span>
+                      {opt}
                     </button>
                   ))}
                 </div>
@@ -1930,6 +1847,40 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                   </div>
                 )}
               </div>
+            )}
+
+            {/* GALAXIA SONORA: 4 MUSICAL PLANET GAMES */}
+            {challenge.kind === 'music-echo' && challenge.bellSeq && (
+              <EchoBellsGame
+                sequence={challenge.bellSeq}
+                onSuccess={() => handleCorrect(`¡Gran oído musical, ${profile.name}!`)}
+                onMistake={(tip) => handleWrong(tip)}
+              />
+            )}
+
+            {challenge.kind === 'music-glue' && challenge.glueChord && (
+              <MagicGlueGame
+                targetChord={challenge.glueChord}
+                chordLabel={challenge.glueLabel || 'Acorde mágico'}
+                onSuccess={() => handleCorrect(`¡Uniste el acorde ${challenge.glueChord?.join(' + ')}!`)}
+                onMistake={(tip) => handleWrong(tip)}
+              />
+            )}
+
+            {challenge.kind === 'music-tension' && challenge.tensionNote && (
+              <TensionHomeGame
+                tensionNote={challenge.tensionNote}
+                onSuccess={() => handleCorrect('¡Qué paz volver a Casa en DO!')}
+                onMistake={(tip) => handleWrong(tip)}
+              />
+            )}
+
+            {challenge.kind === 'music-modes' && challenge.modeTarget && (
+              <ModeTrainGame
+                targetMode={challenge.modeTarget}
+                onSuccess={() => handleCorrect('¡Descubriste el sabor musical exacto!')}
+                onMistake={(tip) => handleWrong(tip)}
+              />
             )}
           </div>
         )}

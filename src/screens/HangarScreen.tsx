@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Lock, Rocket, Star, User } from 'lucide-react';
 import { AVATAR_CATALOG, AvatarConfig, Profile, SHIP_CATALOG, ShipConfig } from '../types';
 import { AvatarSVG, ShipSVG, getTrailColors } from '../components/VectorArt';
+import { CosmicPetCareCard } from '../components/CosmicPetWidget';
 import { sfxBad, sfxOk, sfxTap } from '../lib/audio';
 
 interface HangarScreenProps {
@@ -142,6 +143,9 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
               ? 'Tus skins y estelas aparecen en Carreras Lunares, Geometry Dash, Tetris y Memorama.'
               : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
           </p>
+          <div className="w-full mt-5 text-left">
+            <CosmicPetCareCard profile={profile} onUpdateProfile={onUpdateProfile} />
+          </div>
         </section>
 
         {/* Customization Controls */}

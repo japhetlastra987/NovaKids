@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { AppScreen, GALAXY_META, GalaxyType, MissionMode, ParentSettings, Profile } from './types';
 import {
   checkAndUnlockBadges,
@@ -33,6 +34,10 @@ import { CalmLabScreen } from './screens/CalmLabScreen';
 import { IdeaCanvasScreen } from './screens/IdeaCanvasScreen';
 import { EthicsStoryScreen } from './screens/EthicsStoryScreen';
 import { SocialSimScreen } from './screens/SocialSimScreen';
+import { DrawingDiaryScreen } from './screens/DrawingDiaryScreen';
+import { StoryStudioScreen } from './screens/StoryStudioScreen';
+import { DuoTeamScreen } from './screens/DuoTeamScreen';
+import { PianoTilesGame } from './components/PianoTilesGame';
 import { appendDiscovery } from './lib/storage';
 
 export default function App() {
@@ -258,7 +263,11 @@ export default function App() {
       screen === 'calm' ||
       screen === 'ideacanvas' ||
       screen === 'ethics' ||
-      screen === 'social');
+      screen === 'social' ||
+      screen === 'drawing' ||
+      screen === 'stories' ||
+      screen === 'duo' ||
+      screen === 'music_tiles');
 
   return (
     <div className="relative min-h-dvh text-slate-100">
@@ -338,14 +347,59 @@ export default function App() {
           onUpdateProfile={updateActiveProfile}
           onBack={() => setScreen('hub')}
         />
+      ) : screen === 'drawing' ? (
+        <DrawingDiaryScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'stories' ? (
+        <StoryStudioScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'duo' ? (
+        <DuoTeamScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
       ) : screen === 'galaxy' ? (
         <GalaxyMapScreen
           profile={activeProfile}
           galaxy={missionType}
           dailyLimitReached={dailyLimitReached}
           onStartMission={(g, pId, mode) => handleStartMission(g, pId, mode)}
+          onOpenStories={() => setScreen('stories')}
+          onOpenMusicTiles={() => setScreen('music_tiles')}
           onBack={() => setScreen('hub')}
         />
+      ) : screen === 'music_tiles' ? (
+        <main className="relative z-10 mx-auto max-w-2xl px-4 pt-4 pb-24 space-y-4">
+          <button
+            type="button"
+            onClick={() => {
+              cancelSpeech();
+              setMissionType('music');
+              setScreen('galaxy');
+            }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver a Galaxia Sonora
+          </button>
+          <PianoTilesGame
+            onScore={(_pts, starsEarned) => {
+              updateActiveProfile((p) => ({
+                ...p,
+                stars: p.stars + starsEarned,
+                discoveryNodes: appendDiscovery(p, 'Tocó Piano Tiles: Campanitas Estelares', 'discovery'),
+              }));
+              notify(`¡Ganaste +${starsEarned} estrellas musicales!`, 'ok');
+            }}
+          />
+        </main>
       ) : screen === 'constellations' ? (
         <ConstellationsScreen
           profile={activeProfile}
@@ -423,7 +477,11 @@ export default function App() {
             screen === 'calm' ||
             screen === 'ideacanvas' ||
             screen === 'ethics' ||
-            screen === 'social'
+            screen === 'social' ||
+            screen === 'drawing' ||
+            screen === 'stories' ||
+            screen === 'duo' ||
+            screen === 'music_tiles'
               ? 'hub'
               : screen
           }

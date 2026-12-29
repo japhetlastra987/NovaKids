@@ -1,5 +1,6 @@
 import { GalaxyType, MissionMode, PLANET_CATALOG } from '../types';
 import { IllustrationKey } from '../components/WordIllustration';
+import { BellNoteId, MusicalModeKey } from './audio';
 
 export type ChallengeKind =
   | 'math-count-crystals' // Uno-Dos: conteo y sumas
@@ -19,7 +20,11 @@ export type ChallengeKind =
   | 'voice-dubbing' // Doblaje
   | 'voice-tense' // Galaxia del Tiempo: Ayer / Hoy / Mañana
   | 'time-sequence' // Cronología: ordenar 3 pasos
-  | 'moral-comic'; // Galaxia del Corazón: dilemas por valor
+  | 'moral-comic' // Galaxia del Corazón: dilemas por valor
+  | 'music-echo' // Eco de Campanitas: oído musical
+  | 'music-glue' // El Glue Mágico: acordes
+  | 'music-tension' // Tensión y Casa: Sol/Si -> Do
+  | 'music-modes'; // El Tren de los Sabores: modos musicales
 
 export interface MoralOption {
   text: string;
@@ -46,6 +51,8 @@ export interface Challenge {
   tutorSteps: string[];
   // Math visual fields
   targetCount?: number;
+  addA?: number;
+  addB?: number;
   subTotal?: number;
   subTake?: number;
   groupsCount?: number;
@@ -54,6 +61,9 @@ export interface Challenge {
   bucketsCount?: number;
   numerator?: number;
   denominator?: number;
+  fracN1?: number;
+  fracN2?: number;
+  fracIsAdd?: boolean;
   // Shared options
   options?: string[];
   answer?: string;
@@ -75,6 +85,9 @@ export interface Challenge {
   question?: string;
   statementTF?: string;
   tenseWord?: 'Ayer' | 'Hoy' | 'Mañana';
+  pronounKey?: 'yo' | 'tu' | 'el' | 'nosotros';
+  pronounLabel?: string;
+  verbBase?: string;
   sequenceSteps?: string[]; // Correct order [first, second, third]
   sequenceShuffled?: string[];
   // Moral fields
@@ -82,6 +95,12 @@ export interface Challenge {
   moralValue?: string;
   moralScene?: string;
   moralOptions?: MoralOption[];
+  // Galaxia Sonora (Music) fields
+  bellSeq?: BellNoteId[];
+  glueChord?: BellNoteId[];
+  glueLabel?: string;
+  tensionNote?: 'SOL' | 'SI';
+  modeTarget?: MusicalModeKey;
 }
 
 function pick<T>(arr: T[]): T {
@@ -529,85 +548,61 @@ export function generatePlanetChallenge(
 
   const id = `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-  /* ---------- GALAXIA NUMÉRICA ---------- */
+  /* ---------- GALAXIA NUMÉRICA (MONTESSORI TÁCTIL) ---------- */
   if (area === 'math') {
     if (effectivePlanetId === 'math_add') {
-      if (Math.random() > 0.45) {
-        const target = randInt(2, 9);
-        return {
-          id, area, level: 1, planetId: effectivePlanetId,
-          kind: 'math-count-crystals',
-          prompt: `Carga exactamente ${target} cristales en la caja`,
-          targetCount: target,
-          answer: String(target),
-          tutorHint: `Cada cristal que tocas suma 1. Cuenta en voz alta hasta ${target}.`,
-          tutorSteps: [
-            'Toca un cristal brillante para guardarlo en la caja.',
-            `Sigue contando: 1, 2, 3... hasta llegar a ${target}.`,
-            'Si pones uno de más, tócalo en la caja para sacarlo.',
-          ],
-        };
-      }
-      const a = randInt(4, 18);
-      const b = randInt(2, 12);
+      const a = randInt(1, 5);
+      const b = randInt(1, 5);
       const ans = a + b;
       return {
         id, area, level: 1, planetId: effectivePlanetId,
-        kind: 'math-mental',
-        prompt: `${a} + ${b} = ?`,
-        options: makeNumericOptions(ans, 5),
+        kind: 'math-count-crystals',
+        prompt: `Junta ${a} asteroides + ${b} estrellas en el reactor`,
+        addA: a,
+        addB: b,
+        targetCount: ans,
         answer: String(ans),
-        tutorHint: `Empieza en ${a} y cuenta ${b} hacia adelante.`,
-        tutorSteps: [`Guarda ${a} en tu mente.`, `Avanza ${b} pasitos hacia arriba.`, `Llegarás exactamente a ${ans}.`],
+        tutorHint: `Toca cada asteroide y cada estrella para llevarlos al reactor. Suma en voz alta.`,
+        tutorSteps: [
+          `Primero toca los ${a} asteroides.`,
+          `Luego toca las ${b} estrellas.`,
+          `En total hay ${ans} en el reactor.`,
+        ],
       };
     }
 
     if (effectivePlanetId === 'math_sub') {
-      if (Math.random() > 0.4) {
-        const total = randInt(6, 12);
-        const take = randInt(2, Math.min(5, total - 1));
-        const ans = total - take;
-        return {
-          id, area, level: 2, planetId: effectivePlanetId,
-          kind: 'math-subtract',
-          prompt: `Si tienes ${total} estrellas y quitas ${take}, ¿cuántas quedan?`,
-          subTotal: total,
-          subTake: take,
-          options: makeNumericOptions(ans, 4),
-          answer: String(ans),
-          tutorHint: `Cuenta las estrellas que siguen encendidas después de quitar ${take}.`,
-          tutorSteps: [`Había ${total} estrellas.`, `Se apagaron ${take}.`, `Cuenta las que quedan: son ${ans}.`],
-        };
-      }
-      const a = randInt(16, 40);
-      const b = randInt(4, 14);
-      const ans = a - b;
+      const total = randInt(5, 10);
+      const take = randInt(1, Math.min(5, total - 1));
+      const ans = total - take;
       return {
         id, area, level: 2, planetId: effectivePlanetId,
-        kind: 'math-mental',
-        prompt: `${a} − ${b} = ?`,
-        options: makeNumericOptions(ans, 5),
+        kind: 'math-subtract',
+        prompt: `Destruye ${take} meteoritos con tu láser`,
+        subTotal: total,
+        subTake: take,
+        options: makeNumericOptions(ans, 4),
         answer: String(ans),
-        tutorHint: `Empieza en ${a} y retrocede ${b}.`,
-        tutorSteps: [`Empieza en ${a}.`, `Quita ${b} poco a poco.`, `El resultado es ${ans}.`],
+        tutorHint: `Cuenta los meteoritos que quedaron enteros después de lanzar tu láser.`,
+        tutorSteps: [`Había ${total} meteoritos.`, `Destruiste ${take}.`, `Quedan ${ans} enteros.`],
       };
     }
 
     if (effectivePlanetId === 'math_mul') {
-      const g = randInt(2, 5);
-      const per = randInt(2, 5);
+      const g = randInt(2, 4);
+      const per = randInt(2, 4);
       const ans = g * per;
       return {
         id, area, level: 3, planetId: effectivePlanetId,
         kind: 'math-groups',
-        prompt: `${g} grupos con ${per} estrellas cada uno`,
+        prompt: `Llena ${g} cápsulas con ${per} cristales cada una`,
         groupsCount: g, perGroup: per,
         options: makeNumericOptions(ans, 5),
         answer: String(ans),
         tutorHint: `Multiplicar es sumar grupos iguales: ${g} veces ${per} = ${ans}.`,
         tutorSteps: [
-          `Observa que hay ${g} cápsulas iguales.`,
-          `Cuenta cuántas estrellas hay en cada una (${per}).`,
+          `Toca cada una de las ${g} cápsulas.`,
+          `Cada una guarda ${per} cristales.`,
           `Suma de ${per} en ${per}: ${Array.from({ length: g }, (_, i) => (i + 1) * per).join(', ')}.`,
         ],
       };
@@ -620,29 +615,30 @@ export function generatePlanetChallenge(
       return {
         id, area, level: 4, planetId: effectivePlanetId,
         kind: 'math-divide',
-        prompt: `Reparte ${total} cristales por igual en ${buckets} cofres`,
+        prompt: `Reparte ${total} baterías iguales entre ${buckets} amigos`,
         totalItems: total, bucketsCount: buckets,
         answer: String(each),
         options: makeNumericOptions(each, 3),
-        tutorHint: `Dividir es repartir igual: ${total} ÷ ${buckets} = ${each}.`,
-        tutorSteps: ['Imagina dar 1 cristal a cada cofre por turno.', `Repite hasta usar los ${total}.`, `A cada cofre le tocan ${each}.`],
+        tutorHint: `Dale una batería a cada amigo por turno hasta vaciar el montón.`,
+        tutorSteps: ['Toca al Amigo 1, luego al 2...', `Sigue hasta usar las ${total}.`, `A cada uno le tocan ${each}.`],
       };
     }
 
-    // math_frac
-    if (Math.random() > 0.42) {
+    if (effectivePlanetId === 'math_frac') {
       const den = pick([3, 4, 5, 6, 8]);
       const num = randInt(1, den - 1);
       return {
         id, area, level: 5, planetId: effectivePlanetId,
         kind: 'math-fraction-cells',
-        prompt: `Llena ${num}/${den} de la barra de energía`,
+        prompt: `Enciende ${num}/${den} del cristal espacial`,
         numerator: num, denominator: den,
         answer: String(num),
-        tutorHint: `Abajo (${den}) es el total de celdas. Arriba (${num}) cuántas se encienden.`,
-        tutorSteps: [`La barra tiene ${den} partes iguales.`, `Toca exactamente ${num} celdas.`, 'Luego pulsa "Confirmar carga".'],
+        tutorHint: `Abajo (${den}) son todas las rebanadas. Arriba (${num}) cuántas iluminas.`,
+        tutorSteps: [`Hay ${den} rebanadas iguales.`, `Toca exactamente ${num} rebanadas.`, 'Luego pulsa "Confirmar corte".'],
       };
     }
+
+    // Escalón 6: math_frac_ops (Fusión de Escudos)
     const den = pick([4, 6, 8]);
     const isAdd = Math.random() > 0.35;
     let n1 = randInt(1, den - 2);
@@ -650,13 +646,14 @@ export function generatePlanetChallenge(
     if (!isAdd && n1 <= n2) { n1 = den - 1; n2 = 1; }
     const resNum = isAdd ? n1 + n2 : n1 - n2;
     return {
-      id, area, level: 5, planetId: effectivePlanetId,
+      id, area, level: 6, planetId: effectivePlanetId,
       kind: 'math-fraction-ops',
-      prompt: `${n1}/${den} ${isAdd ? '+' : '−'} ${n2}/${den} = ?`,
+      prompt: `Fusiona el escudo: ${n1}/${den} ${isAdd ? '+' : '−'} ${n2}/${den}`,
       numerator: resNum, denominator: den,
+      fracN1: n1, fracN2: n2, fracIsAdd: isAdd,
       answer: `${resNum}/${den}`,
       options: makeFractionOptions(resNum, den),
-      tutorHint: `Como abajo ambos dicen ${den}, solo ${isAdd ? 'sumamos' : 'restamos'} los números de arriba.`,
+      tutorHint: `Toca el escudo para ver la fusión: abajo se queda ${den}.`,
       tutorSteps: [`El denominador es igual: ${den}.`, isAdd ? `${n1} + ${n2} = ${resNum}` : `${n1} − ${n2} = ${resNum}`, `La respuesta es ${resNum}/${den}.`],
     };
   }
@@ -775,7 +772,7 @@ export function generatePlanetChallenge(
     };
   }
 
-  /* ---------- GALAXIA DEL TIEMPO ---------- */
+  /* ---------- GALAXIA DEL TIEMPO (CON PRONOMBRES) ---------- */
   if (area === 'time') {
     if (effectivePlanetId === 'time_order') {
       const story = pick(SEQUENCE_STORIES);
@@ -793,28 +790,192 @@ export function generatePlanetChallenge(
         ],
       };
     }
-    // Filter tense items gently favoring current planet (while always offering all 3 choices!)
-    const desired =
+
+    const CONJ_BANK: Array<{
+      base: string;
+      Ayer: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
+      Hoy: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
+      Mañana: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
+    }> = [
+      {
+        base: 'estar',
+        Ayer: { yo: 'estuve', tu: 'estuviste', el: 'estuvo', nosotros: 'estuvimos' },
+        Hoy: { yo: 'estoy', tu: 'estás', el: 'está', nosotros: 'estamos' },
+        Mañana: { yo: 'estaré', tu: 'estarás', el: 'estará', nosotros: 'estaremos' },
+      },
+      {
+        base: 'jugar',
+        Ayer: { yo: 'jugué', tu: 'jugaste', el: 'jugó', nosotros: 'jugamos' },
+        Hoy: { yo: 'juego', tu: 'juegas', el: 'juega', nosotros: 'jugamos' },
+        Mañana: { yo: 'jugaré', tu: 'jugarás', el: 'jugará', nosotros: 'jugaremos' },
+      },
+      {
+        base: 'viajar',
+        Ayer: { yo: 'viajé', tu: 'viajaste', el: 'viajó', nosotros: 'viajamos' },
+        Hoy: { yo: 'viajo', tu: 'viajas', el: 'viaja', nosotros: 'viajamos' },
+        Mañana: { yo: 'viajaré', tu: 'viajarás', el: 'viajará', nosotros: 'viajaremos' },
+      },
+      {
+        base: 'cantar',
+        Ayer: { yo: 'canté', tu: 'cantaste', el: 'cantó', nosotros: 'cantamos' },
+        Hoy: { yo: 'canto', tu: 'cantas', el: 'canta', nosotros: 'cantamos' },
+        Mañana: { yo: 'cantaré', tu: 'cantarás', el: 'cantará', nosotros: 'cantaremos' },
+      },
+    ];
+
+    const tenseWord: 'Ayer' | 'Hoy' | 'Mañana' =
       effectivePlanetId === 'time_past'
         ? 'Ayer'
         : effectivePlanetId === 'time_present'
         ? 'Hoy'
         : 'Mañana';
-    const matching = TENSE_ITEMS.filter((t) => t.answer === desired);
-    const it = Math.random() < 0.72 && matching.length ? pick(matching) : pick(TENSE_ITEMS);
-    const levelNum = desired === 'Ayer' ? 1 : desired === 'Hoy' ? 2 : 3;
+    const pronouns: Array<{ key: 'yo' | 'tu' | 'el' | 'nosotros'; label: string }> = [
+      { key: 'yo', label: 'Yo' },
+      { key: 'tu', label: 'Tú' },
+      { key: 'el', label: 'Él / Ella' },
+      { key: 'nosotros', label: 'Nosotros' },
+    ];
+    const pr = pick(pronouns);
+    const vb = pick(CONJ_BANK);
+    const correctForm = vb[tenseWord][pr.key];
+    const wrongForms = shuffle(
+      Array.from(
+        new Set(
+          [
+            vb.Ayer[pr.key],
+            vb.Hoy[pr.key],
+            vb.Mañana[pr.key],
+            vb[tenseWord].yo,
+            vb[tenseWord].tu,
+            vb[tenseWord].el,
+            vb[tenseWord].nosotros,
+          ].filter((f) => f !== correctForm)
+        )
+      )
+    ).slice(0, 2);
+
+    const levelNum = tenseWord === 'Ayer' ? 1 : tenseWord === 'Hoy' ? 2 : 3;
+    const tenseName = tenseWord === 'Ayer' ? 'Pasado' : tenseWord === 'Hoy' ? 'Presente' : 'Futuro';
     return {
       id, area, level: levelNum, planetId: effectivePlanetId,
       kind: 'voice-tense',
-      prompt: it.sentence,
-      tenseWord: it.answer,
-      options: ['Ayer', 'Hoy', 'Mañana'],
-      answer: it.answer,
-      tutorHint: it.explain,
+      prompt: `${tenseWord}, ${pr.label} ___ (${vb.base})`,
+      tenseWord,
+      pronounKey: pr.key,
+      pronounLabel: pr.label,
+      verbBase: vb.base,
+      options: shuffle([correctForm, ...wrongForms]),
+      answer: correctForm,
+      tutorHint: `En ${tenseName} (${tenseWord}), decimos: "${pr.label} ${correctForm}".`,
       tutorSteps: [
-        `Busca la acción: "${it.verb}".`,
-        '¿Ya pasó (Ayer), pasa ahora (Hoy) o pasará después (Mañana)?',
-        it.explain,
+        `Mira el personaje: ${pr.label}.`,
+        `Mira el tiempo: ${tenseWord} (${tenseName}).`,
+        `Se dice: "${pr.label} ${correctForm}".`,
+      ],
+    };
+  }
+
+  /* ---------- GALAXIA SONORA (MÚSICA ILUSTRADA) ---------- */
+  if (area === 'music') {
+    if (effectivePlanetId === 'music_echo') {
+      const patterns: BellNoteId[][] = [
+        ['DO', 'MI', 'SOL'],
+        ['DO', 'RE', 'MI'],
+        ['SOL', 'MI', 'DO'],
+        ['DO', 'FA', 'SOL'],
+        ['MI', 'SOL', 'LA', 'SOL'],
+        ['DO', 'MI', 'RE', 'DO'],
+        ['FA', 'SOL', 'LA'],
+        ['DO', 'SOL', 'MI', 'DO'],
+      ];
+      const seq = pick(patterns);
+      return {
+        id,
+        area: 'music',
+        level: 1,
+        planetId: effectivePlanetId,
+        kind: 'music-echo',
+        prompt: 'Escucha y repite la melodía con las campanitas',
+        bellSeq: seq,
+        answer: seq.join('-'),
+        tutorHint: `Pon mucha atención al color y sonido de cada campanita. Empieza con ${seq[0]}.`,
+        tutorSteps: [
+          'Pulsa "Repetir Eco" para escuchar de nuevo.',
+          `Las notas en orden son: ${seq.join(' → ')}.`,
+          'Toca cada campanita despacito.',
+        ],
+      };
+    }
+
+    if (effectivePlanetId === 'music_glue') {
+      const chords: Array<{ notes: BellNoteId[]; label: string }> = [
+        { notes: ['DO', 'MI', 'SOL'], label: 'Acorde Feliz de DO' },
+        { notes: ['FA', 'LA', 'DO'], label: 'Acorde Dulce de FA' },
+        { notes: ['SOL', 'SI', 'RE'], label: 'Acorde Brillante de SOL' },
+        { notes: ['RE', 'FA', 'LA'], label: 'Acorde Suave de RE' },
+      ];
+      const chosen = pick(chords);
+      return {
+        id,
+        area: 'music',
+        level: 2,
+        planetId: effectivePlanetId,
+        kind: 'music-glue',
+        prompt: `Une las 3 notas amigas con el Glue Mágico`,
+        glueChord: chosen.notes,
+        glueLabel: chosen.label,
+        answer: chosen.notes.join('+'),
+        tutorHint: `Toca ${chosen.notes.join(', ')} para unirlas con líneas de luz.`,
+        tutorSteps: [
+          'Escucha cómo brillan juntas.',
+          `Busca: ${chosen.notes.join(' + ')}.`,
+          'Cuando se unen forman un acorde.',
+        ],
+      };
+    }
+
+    if (effectivePlanetId === 'music_tension') {
+      const tensionNote: 'SOL' | 'SI' = Math.random() > 0.5 ? 'SOL' : 'SI';
+      return {
+        id,
+        area: 'music',
+        level: 3,
+        planetId: effectivePlanetId,
+        kind: 'music-tension',
+        prompt: `${tensionNote} siente emoción... ¡llévala a Casa!`,
+        tensionNote,
+        answer: 'DO',
+        tutorHint: 'La campanita Roja "DO" es nuestra Casa donde la música descansa feliz.',
+        tutorSteps: [
+          `Escucha cómo ${tensionNote} pide regresar.`,
+          'Toca la campanita Roja DO (Casa).',
+          'Siente la calma al resolver.',
+        ],
+      };
+    }
+
+    // music_modes: El Tren de los Sabores
+    const modes: Array<{ key: MusicalModeKey; label: string }> = [
+      { key: 'jonico', label: 'Alegre (Jónico)' },
+      { key: 'lidio', label: 'Mágico (Lidio)' },
+      { key: 'mixolidio', label: 'Épico (Mixolidio)' },
+      { key: 'eolico', label: 'Misterioso (Eólico)' },
+    ];
+    const target = pick(modes);
+    return {
+      id,
+      area: 'music',
+      level: 4,
+      planetId: effectivePlanetId,
+      kind: 'music-modes',
+      prompt: 'Escucha la melodía y elige su vagón de sabor',
+      modeTarget: target.key,
+      answer: target.key,
+      tutorHint: 'Escucha si suena brillante y feliz, soñador, heroico o misterioso.',
+      tutorSteps: [
+        'Toca "Escuchar Melodía Secreta".',
+        'Prueba los vagones para comparar.',
+        `Esta melodía suena ${target.label}.`,
       ],
     };
   }

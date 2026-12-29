@@ -114,3 +114,146 @@ export const sfxSynergy = () => {
   playTone(783.99, 'sine', 0.24, 0.07, 0.16);
 };
 
+// Ascending pentatonic note for tactile asteroid/star magnet summing
+const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+export const sfxNoteAsc = (count: number) => {
+  const freq = PENTATONIC[Math.max(0, Math.min(PENTATONIC.length - 1, count - 1))];
+  playTone(freq, 'triangle', 0.18, 0.09, 0);
+  playTone(freq * 1.5, 'sine', 0.12, 0.035, 0.04);
+};
+
+// Playful laser zap for destroying meteorites in subtraction
+export const sfxLaser = () => {
+  if (!sfxEnabled) return;
+  const ac = getCtx();
+  if (!ac) return;
+  try {
+    const start = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(920, start);
+    osc.frequency.exponentialRampToValueAtTime(160, start + 0.18);
+    gain.gain.setValueAtTime(0.06, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(start);
+    osc.stop(start + 0.21);
+  } catch {
+    // ignore
+  }
+};
+
+export const sfxPop = () => {
+  playTone(540, 'sine', 0.07, 0.06, 0);
+  playTone(760, 'triangle', 0.09, 0.05, 0.04);
+};
+
+/* ==================== GALAXIA SONORA: 7 CAMPANITAS DE COLORES ==================== */
+export type BellNoteId = 'DO' | 'RE' | 'MI' | 'FA' | 'SOL' | 'LA' | 'SI';
+
+export interface BellNoteDef {
+  id: BellNoteId;
+  color: string;
+  lightColor: string;
+  darkColor: string;
+  freq: number;
+  order: number;
+}
+
+export const BELL_NOTES: BellNoteDef[] = [
+  { id: 'DO', color: '#ef4444', lightColor: '#fca5a5', darkColor: '#991b1b', freq: 523.25, order: 0 },
+  { id: 'RE', color: '#fb923c', lightColor: '#fed7aa', darkColor: '#9a3412', freq: 587.33, order: 1 },
+  { id: 'MI', color: '#facc15', lightColor: '#fef08a', darkColor: '#a16207', freq: 659.25, order: 2 },
+  { id: 'FA', color: '#22c55e', lightColor: '#86efac', darkColor: '#166534', freq: 698.46, order: 3 },
+  { id: 'SOL', color: '#38bdf8', lightColor: '#bae6fd', darkColor: '#0369a1', freq: 783.99, order: 4 },
+  { id: 'LA', color: '#3b82f6', lightColor: '#bfdbfe', darkColor: '#1e3a8a', freq: 880.0, order: 5 },
+  { id: 'SI', color: '#a855f7', lightColor: '#e9d5ff', darkColor: '#6b21a8', freq: 987.77, order: 6 },
+];
+
+export function playBellFreq(freq: number, duration = 0.72, delay = 0, volume = 0.14) {
+  if (!sfxEnabled) return;
+  const ac = getCtx();
+  if (!ac) return;
+  try {
+    const start = ac.currentTime + delay;
+
+    // Crystalline bell fundamental (sine + soft triangle attack)
+    const osc1 = ac.createOscillator();
+    const g1 = ac.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, start);
+    g1.gain.setValueAtTime(0.001, start);
+    g1.gain.linearRampToValueAtTime(volume, start + 0.012);
+    g1.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+    osc1.connect(g1);
+    g1.connect(ac.destination);
+    osc1.start(start);
+    osc1.stop(start + duration + 0.02);
+
+    // Metallic bell shimmer overtone (2x octave + subtle 3x chime)
+    const osc2 = ac.createOscillator();
+    const g2 = ac.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, start);
+    g2.gain.setValueAtTime(0.001, start);
+    g2.gain.linearRampToValueAtTime(volume * 0.32, start + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0008, start + duration * 0.48);
+    osc2.connect(g2);
+    g2.connect(ac.destination);
+    osc2.start(start);
+    osc2.stop(start + duration * 0.52);
+
+    const osc3 = ac.createOscillator();
+    const g3 = ac.createGain();
+    osc3.type = 'sine';
+    osc3.frequency.setValueAtTime(freq * 3.01, start);
+    g3.gain.setValueAtTime(volume * 0.14, start);
+    g3.gain.exponentialRampToValueAtTime(0.0006, start + 0.18);
+    osc3.connect(g3);
+    g3.connect(ac.destination);
+    osc3.start(start);
+    osc3.stop(start + 0.2);
+  } catch {
+    // ignore restricted audio contexts
+  }
+}
+
+export function playBellNote(note: BellNoteId, duration = 0.72, delay = 0) {
+  const def = BELL_NOTES.find((b) => b.id === note);
+  if (!def) return;
+  playBellFreq(def.freq, duration, delay);
+}
+
+export function playBellChord(notes: BellNoteId[], staggerSec = 0.04) {
+  notes.forEach((n, idx) => {
+    playBellNote(n, 1.05, idx * staggerSec);
+  });
+}
+
+export type MusicalModeKey = 'jonico' | 'lidio' | 'mixolidio' | 'eolico';
+
+// Semitone offsets above C5 (523.25 Hz) so kids hear the exact same melody change emotional flavor
+const MODE_SCALES: Record<MusicalModeKey, number[]> = {
+  jonico: [0, 2, 4, 5, 7, 9, 11, 12],     // Alegre (Major)
+  lidio: [0, 2, 4, 6, 7, 9, 11, 12],      // Mágico (#4 dreamy)
+  mixolidio: [0, 2, 4, 5, 7, 9, 10, 12],  // Épico (b7 heroic)
+  eolico: [0, 2, 3, 5, 7, 8, 10, 12],     // Misterioso (Minor)
+};
+
+export function playModeMelody(mode: MusicalModeKey, onStep?: (stepIdx: number) => void) {
+  const scale = MODE_SCALES[mode];
+  // Expressive contour showcasing 3rd, 4th, 6th and 7th degree flavor notes
+  const pattern = [0, 2, 3, 4, 5, 6, 4, 7];
+  const baseC = 523.25;
+  pattern.forEach((deg, idx) => {
+    const semi = scale[deg];
+    const freq = baseC * Math.pow(2, semi / 12);
+    playBellFreq(freq, 0.56, idx * 0.28, 0.12);
+    if (onStep) {
+      window.setTimeout(() => onStep(idx), idx * 280);
+    }
+  });
+}
+

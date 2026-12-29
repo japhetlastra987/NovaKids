@@ -1224,3 +1224,5 @@ export const SolarPanelFractionSVG: React.FC<{
   );
 };
 
+export { EmotionMonsterSVG, EmotionIntensityPicker } from './EmotionMonsters';
+export { BellCharacterSVG, FreeBellPiano } from './MusicalBells';

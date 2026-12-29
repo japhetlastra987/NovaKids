@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import { EMOTION_DEFS, EmotionDef, Profile } from '../types';
 import { CompanionGuide } from '../components/CompanionGuide';
-import { AvatarSVG } from '../components/VectorArt';
+import { AvatarSVG, EmotionIntensityPicker, EmotionMonsterSVG } from '../components/VectorArt';
 import { sfxOk, sfxTap } from '../lib/audio';
 import { speakText } from '../lib/speech';
 import { estrellitaEmotionAck } from '../lib/dialogues';
@@ -25,7 +25,7 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
   const [selected, setSelected] = useState<EmotionDef>(
     EMOTION_DEFS.find((e) => e.id === initialId) || EMOTION_DEFS[0]
   );
-  const [intensity, setIntensity] = useState(3); // 1..5 thermometer level
+  const [intensity, setIntensity] = useState(3);
   const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
@@ -57,20 +57,20 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
             sfxTap();
             onBack();
           }}
-          className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+          className="min-h-[48px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Mi Mundo Interior
+          <ArrowLeft className="w-5 h-5" />
+          Volver
         </button>
-        <span className="text-xs font-semibold text-emerald-300">Planeta Emociones</span>
+        <span className="text-xs font-semibold text-emerald-300">Emociones</span>
       </div>
 
       <header>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-          Termómetro de Colores
+          ¿Cómo te sientes hoy?
         </h1>
         <p className="text-sm text-slate-400 mt-0.5">
-          Todas las emociones son mensajeras útiles. ¿De qué color late tu corazón hoy?
+          Toca tu amiguito de emoción.
         </p>
       </header>
 
@@ -79,8 +79,8 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
         message={
           saved
             ? selected.needsCalm
-              ? `Gracias por decírmelo, ${profile.name}. Si quieres, vamos al Planeta Calma a respirar juntos.`
-              : `¡Qué bonito ponerle color a lo que sientes, ${profile.name}! Sumaste +3 estrellas.`
+              ? `Vamos a respirar juntos, ${profile.name}.`
+              : `¡Qué bien contármelo, ${profile.name}! +3 estrellas.`
             : selected.bodyCue
         }
         size={58}
@@ -88,8 +88,8 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
       />
 
       <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-5">
-        {/* Emotion monster color grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {/* Illustrated emotion monster characters */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
           {EMOTION_DEFS.map((em) => {
             const active = selected.id === em.id;
             return (
@@ -102,21 +102,20 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
                   setSaved(false);
                   speakText(`${em.label}. ${em.bodyCue}`);
                 }}
-                className={`min-h-[84px] rounded-2xl border p-3.5 text-left flex flex-col justify-between transition active:scale-[0.98] ${
-                  active ? 'border-white shadow-lg' : 'border-slate-800 hover:border-slate-600'
+                className={`relative min-h-[136px] rounded-3xl border-2 p-3 flex flex-col items-center justify-center gap-1.5 transition active:scale-[0.96] ${
+                  active ? 'border-white shadow-xl scale-[1.02]' : 'border-slate-800 hover:border-slate-600'
                 }`}
                 style={{
-                  backgroundColor: active ? em.bgTint : 'rgba(8, 17, 40, 0.75)',
+                  backgroundColor: active ? em.bgTint : 'rgba(8, 17, 40, 0.82)',
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className="w-7 h-7 rounded-full border-2 border-white/60 inline-block"
-                    style={{ backgroundColor: em.color }}
-                  />
-                  {active && <Check className="w-4 h-4 text-white" />}
-                </div>
-                <span className="font-display text-sm sm:text-base font-bold text-white mt-2">
+                {active && (
+                  <span className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+                    <Check className="w-4 h-4 text-white" />
+                  </span>
+                )}
+                <EmotionMonsterSVG emotion={em.id} size={76} />
+                <span className="font-display text-base font-bold text-white text-center leading-tight">
                   {em.label}
                 </span>
               </button>
@@ -124,48 +123,39 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
           })}
         </div>
 
-        {/* Interactive Thermometer */}
+        {/* Growing glowing heart intensity picker */}
         <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
           <div className="shrink-0">
             <AvatarSVG
               avatar={profile.avatar}
-              size={96}
+              size={92}
               mood={selected.needsCalm ? 'think' : 'happy'}
             />
           </div>
 
-          <div className="flex-1 w-full space-y-3">
+          <div className="flex-1 w-full space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-300 font-medium">
-                ¿Qué tan grande se siente hoy?
+              <span className="text-slate-200 font-semibold">
+                ¿Qué tan grande es?
               </span>
               <span className="font-mono font-bold tabular-nums" style={{ color: selected.color }}>
-                Nivel {intensity} / 5
+                {intensity} / 5
               </span>
             </div>
 
-            <div className="flex gap-2">
-              {[1, 2, 3, 4, 5].map((lv) => (
-                <button
-                  key={lv}
-                  type="button"
-                  onClick={() => {
-                    sfxTap();
-                    setIntensity(lv);
-                    setSaved(false);
-                  }}
-                  aria-label={`Intensidad ${lv} de 5`}
-                  className="flex-1 min-h-[44px] rounded-xl border transition"
-                  style={{
-                    backgroundColor: lv <= intensity ? selected.color : '#0f172a',
-                    borderColor: lv <= intensity ? '#ffffff88' : '#334155',
-                  }}
-                />
-              ))}
-            </div>
+            <EmotionIntensityPicker
+              value={intensity}
+              color={selected.color}
+              onChange={(lv) => {
+                sfxTap();
+                setIntensity(lv);
+                setSaved(false);
+              }}
+            />
+
             <div className="flex justify-between text-[11px] text-slate-400">
-              <span>Un poquito</span>
-              <span>Muy grande</span>
+              <span>Chiquito</span>
+              <span>Gigante</span>
             </div>
           </div>
         </div>
@@ -174,10 +164,10 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="flex-1 min-h-[52px] rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-base inline-flex items-center justify-center gap-2 transition active:scale-[0.98]"
+            className="flex-1 min-h-[58px] rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-lg inline-flex items-center justify-center gap-2 transition active:scale-[0.98]"
           >
             <Sparkles className="w-5 h-5" />
-            {saved ? '¡Emoción guardada!' : 'Guardar mi emoción de hoy'}
+            {saved ? '¡Listo!' : 'Guardar emoción'}
           </button>
 
           {selected.needsCalm && (
@@ -187,9 +177,9 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
                 sfxTap();
                 onGoCalm();
               }}
-              className="min-h-[52px] px-5 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold text-sm transition"
+              className="min-h-[58px] px-6 rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-base transition"
             >
-              Ir a Planeta Calma
+              Respirar en Calma
             </button>
           )}
         </div>

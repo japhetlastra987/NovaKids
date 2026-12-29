@@ -9,7 +9,8 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
-import { GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
+import { EMOTION_DEFS, GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
+import { EmotionMonsterSVG } from '../components/VectorArt';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
@@ -250,6 +251,32 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {profile.savedDrawings && profile.savedDrawings.length > 0 && (
+              <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
+                <div className="text-xs font-semibold text-pink-300">
+                  Galería Espacial · Dibujos para conversar juntos
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {[...profile.savedDrawings].reverse().slice(0, 4).map((art) => {
+                    const em = EMOTION_DEFS.find((e) => e.id === art.mood);
+                    return (
+                      <div key={art.id} className="rounded-xl bg-[#081128] border border-slate-800 p-2 space-y-1.5">
+                        <img
+                          src={art.dataUrl}
+                          alt={art.title}
+                          className="w-full aspect-video object-cover rounded-lg bg-[#070f23]"
+                        />
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-medium text-white truncate">{art.title}</span>
+                          {em && <EmotionMonsterSVG emotion={em.id} size={22} className="shrink-0" />}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

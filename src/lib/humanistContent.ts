@@ -86,6 +86,20 @@ export const WONDER_BY_GALAXY: Record<GalaxyType, WonderPrompt[]> = {
       actionLabel: '¡Descubrir cómo!',
     },
   ],
+  music: [
+    {
+      emoji: '🔔',
+      question: '¿Por qué la campanita DO se siente como llegar a casa después de un viaje?',
+      reveal: 'Porque las notas tienen emociones: SOL y SI nos dan emoción, y DO nos abraza con calma.',
+      actionLabel: '¡Escuchar las notas!',
+    },
+    {
+      emoji: '🎨',
+      question: '¿Sabías que una misma canción puede sentirse feliz, mágica o misteriosa?',
+      reveal: '¡Sí! Si cambias el color de las campanitas (los modos), la música cambia de sabor como un helado.',
+      actionLabel: '¡Probar sabores!',
+    },
+  ],
 };
 
 export const SOCIAL_MICRO_SCENES: Record<GalaxyType, SocialMicroScene[]> = {
@@ -173,6 +187,24 @@ export const SOCIAL_MICRO_SCENES: Record<GalaxyType, SocialMicroScene[]> = {
           text: 'Le digo que lo esconda para que nadie lo note.',
           synergy: false,
           reply: 'Reparar juntos fortalece la confianza mucho más que esconderlo.',
+        },
+      ],
+    },
+  ],
+  music: [
+    {
+      character: 'Campanita DO',
+      situation: 'SOL quiere tocar una canción pero todavía no se anima a encontrar a sus amigas MI y DO.',
+      options: [
+        {
+          text: 'Las juntamos con el Glue Mágico para escuchar cómo brillan juntas.',
+          synergy: true,
+          reply: '¡Qué acorde tan hermoso! Juntas sonamos mucho más fuerte y feliz.',
+        },
+        {
+          text: 'Le digo que toque solita sin escuchar a las demás.',
+          synergy: false,
+          reply: 'En la música y en la vida, unir voces crea armonía.',
         },
       ],
     },

@@ -78,12 +78,14 @@ export function createDefaultProfile(name: string): Profile {
       reading: [],
       time: [],
       moral: [],
+      music: [],
     },
     topicMastery: {
       math: 0,
       reading: 0,
       time: 0,
       moral: 0,
+      music: 0,
     },
     planetProgress: {},
     skills: {
@@ -91,6 +93,7 @@ export function createDefaultProfile(name: string): Profile {
       reading: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
       time: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
       moral: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
+      music: { level: 1, mastery: 0, correct: 0, attempts: 0, streak: 0, tutorCount: 0 },
     },
     readHistory: [],
     moralHistory: [],
@@ -114,6 +117,14 @@ export function createDefaultProfile(name: string): Profile {
     curiosityCount: 0,
     zdpMap: {},
     sessionTelemetry: [],
+    savedDrawings: [],
+    cosmicPet: {
+      name: 'Lumi',
+      xp: 0,
+      happiness: 85,
+      fedCount: 0,
+      lastCaredDate: today,
+    },
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
@@ -135,12 +146,14 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     reading: { ...base.skills.reading, ...(raw.skills?.reading || {}) },
     time: { ...base.skills.time, ...(raw.skills?.time || {}) },
     moral: { ...base.skills.moral, ...(raw.skills?.moral || {}) },
+    music: { ...base.skills.music, ...(raw.skills?.music || {}) },
   };
 
-  skills.math.level = Math.max(1, Math.min(5, Math.round(skills.math.level || 1)));
+  skills.math.level = Math.max(1, Math.min(6, Math.round(skills.math.level || 1)));
   skills.reading.level = Math.max(1, Math.min(4, Math.round(skills.reading.level || 1)));
   skills.time.level = Math.max(1, Math.min(4, Math.round(skills.time.level || 1)));
   skills.moral.level = Math.max(1, Math.min(4, Math.round(skills.moral.level || 1)));
+  skills.music.level = Math.max(1, Math.min(4, Math.round(skills.music.level || 1)));
 
   const planetProgress: Record<string, number> = {
     ...(raw.planetProgress && typeof raw.planetProgress === 'object' ? raw.planetProgress : {}),
@@ -196,12 +209,14 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
       reading: Array.isArray(raw.masteredTopics?.reading) ? raw.masteredTopics.reading : [],
       time: Array.isArray(raw.masteredTopics?.time) ? raw.masteredTopics.time : [],
       moral: Array.isArray(raw.masteredTopics?.moral) ? raw.masteredTopics.moral : [],
+      music: Array.isArray(raw.masteredTopics?.music) ? raw.masteredTopics.music : [],
     },
     topicMastery: {
       math: Number.isFinite(raw.topicMastery?.math) ? Math.max(0, Math.min(100, raw.topicMastery!.math)) : 0,
       reading: Number.isFinite(raw.topicMastery?.reading) ? Math.max(0, Math.min(100, raw.topicMastery!.reading)) : 0,
       time: Number.isFinite(raw.topicMastery?.time) ? Math.max(0, Math.min(100, raw.topicMastery!.time)) : 0,
       moral: Number.isFinite(raw.topicMastery?.moral) ? Math.max(0, Math.min(100, raw.topicMastery!.moral)) : 0,
+      music: Number.isFinite(raw.topicMastery?.music) ? Math.max(0, Math.min(100, raw.topicMastery!.music)) : 0,
     },
     planetProgress,
     skills,
@@ -228,6 +243,18 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     curiosityCount: Number.isFinite(raw.curiosityCount) ? Math.max(0, Number(raw.curiosityCount)) : 0,
     zdpMap: raw.zdpMap && typeof raw.zdpMap === 'object' ? raw.zdpMap : {},
     sessionTelemetry: Array.isArray(raw.sessionTelemetry) ? raw.sessionTelemetry.slice(-80) : [],
+    savedDrawings: Array.isArray(raw.savedDrawings) ? raw.savedDrawings.slice(-8) : [],
+    cosmicPet: raw.cosmicPet
+      ? {
+          name: String(raw.cosmicPet.name || 'Lumi').slice(0, 14),
+          xp: Number.isFinite(raw.cosmicPet.xp) ? Math.max(0, Number(raw.cosmicPet.xp)) : 0,
+          happiness: Number.isFinite(raw.cosmicPet.happiness)
+            ? Math.max(0, Math.min(100, Number(raw.cosmicPet.happiness)))
+            : 85,
+          fedCount: Number.isFinite(raw.cosmicPet.fedCount) ? Math.max(0, Number(raw.cosmicPet.fedCount)) : 0,
+          lastCaredDate: raw.cosmicPet.lastCaredDate || today,
+        }
+      : base.cosmicPet,
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 
@@ -304,7 +331,7 @@ export function migrateProfile(
     });
   };
 
-  (['math', 'reading', 'time', 'moral'] as GalaxyType[]).forEach(seedGalaxy);
+  (['math', 'reading', 'time', 'moral', 'music'] as GalaxyType[]).forEach(seedGalaxy);
 
   return checkAndUnlockBadges({
     ...base,
@@ -528,5 +555,5 @@ export function parseProfilesBackup(text: string): Profile[] {
 }
 
 export function getGalaxyMaxLevel(type: GalaxyType): number {
-  return type === 'math' ? 5 : 4;
+  return type === 'math' ? 6 : 4;
 }

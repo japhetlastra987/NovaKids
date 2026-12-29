@@ -1,6 +1,6 @@
-export type GalaxyType = 'math' | 'reading' | 'time' | 'moral';
+export type GalaxyType = 'math' | 'reading' | 'time' | 'moral' | 'music';
 export type MissionMode = 'planet' | 'sun' | 'comet';
-export type GameType = 'dash' | 'tetris' | 'mem' | 'race';
+export type GameType = 'dash' | 'tetris' | 'mem' | 'race' | 'tiles';
 export type WorldId = 'interior' | 'mind' | 'ethics' | 'world';
 export type EmotionKey = 'alegria' | 'calma' | 'tristeza' | 'enojo' | 'miedo' | 'frustracion';
 
@@ -85,6 +85,22 @@ export interface SavedIdea {
   dataUrl?: string;
 }
 
+export interface DrawingEntry {
+  id: string;
+  date: string;
+  title: string;
+  mood: EmotionKey;
+  dataUrl: string;
+}
+
+export interface CosmicPetState {
+  name: string;
+  xp: number;
+  happiness: number; // 0..100
+  fedCount: number;
+  lastCaredDate: string;
+}
+
 export interface ZdpSkillRecord {
   skillKey: string;
   label: string;
@@ -129,7 +145,11 @@ export type AppScreen =
   | 'calm'
   | 'ideacanvas'
   | 'ethics'
-  | 'social';
+  | 'social'
+  | 'drawing'
+  | 'stories'
+  | 'duo'
+  | 'music_tiles';
 
 export type AvatarShape =
   | 'astro'
@@ -235,6 +255,8 @@ export interface Profile {
   curiosityCount?: number; // Leaves earned via Wonder triggers, exploration & ideas
   zdpMap?: Record<string, ZdpSkillRecord>; // Zone of Proximal Development & spaced repetition
   sessionTelemetry?: SessionTelemetryEntry[]; // Session-level telemetry for Parent Bridge
+  savedDrawings?: DrawingEntry[]; // Galería Espacial from Emotional Drawing Diary
+  cosmicPet?: CosmicPetState; // Evolving Cosmic Pet state
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -320,13 +342,14 @@ export const GALAXY_META: Record<
     planetName: 'Sistema Prisma',
     image: '/src/assets/images/galaxy_math_planet_1798563380345.jpg',
     accent: '#22d3ee',
-    maxLevel: 5,
+    maxLevel: 6,
     stepLabels: [
-      'Planeta Uno-Dos (Conteo y Sumas)',
-      'Planeta Quita-Pon (Restas)',
-      'Planeta Gemelos (Multiplicación)',
+      'Planeta Uno-Dos (Imán de Sumas)',
+      'Planeta Quita-Pon (Láser de Restas)',
+      'Planeta Gemelos (Cápsulas de Multiplicar)',
       'Planeta Reparto Justo (División)',
-      'Planeta Rebanadas (Fracciones)',
+      'Planeta Rebanadas (Cortador de Fracciones)',
+      'Planeta Fusión (Escudos de Fracciones)',
     ],
     sunId: 'math_sun',
     sunName: 'Sol Numérico',
@@ -393,6 +416,26 @@ export const GALAXY_META: Record<
     cometId: 'moral_comet',
     cometName: 'Cometa Héroe',
   },
+  music: {
+    id: 'music',
+    title: 'Galaxia Sonora',
+    shortTitle: 'Música',
+    subtitle: 'Campanitas de colores, acordes mágicos, tensión y sabores musicales',
+    planetName: 'Sistema Sinfónico',
+    image: '/src/assets/images/galaxy_voice_planet_1798563378830.jpg',
+    accent: '#f472b6',
+    maxLevel: 4,
+    stepLabels: [
+      'Planeta Eco de Campanitas (Oído)',
+      'Planeta El Glue Mágico (Acordes)',
+      'Planeta Tensión y Casa (Sol → Do)',
+      'Planeta El Tren de los Sabores (Modos)',
+    ],
+    sunId: 'music_sun',
+    sunName: 'Sol Sinfónico',
+    cometId: 'music_comet',
+    cometName: 'Cometa Melódico',
+  },
 };
 
 export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
@@ -447,9 +490,20 @@ export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
       level: 5,
       name: 'Planeta Rebanadas',
       shortName: 'Rebanadas',
-      subtitle: 'Fracciones visuales y sumas',
+      subtitle: 'Cortador láser de fracciones',
       color: '#facc15',
       moonName: 'Luna de Energía',
+      moonKind: 'fractions',
+    },
+    {
+      id: 'math_frac_ops',
+      galaxy: 'math',
+      level: 6,
+      name: 'Planeta Fusión',
+      shortName: 'Fusión',
+      subtitle: 'Fusión de escudos fraccionarios',
+      color: '#fb7185',
+      moonName: 'Luna del Anillo',
       moonKind: 'fractions',
     },
   ],
@@ -591,9 +645,55 @@ export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
       moonKind: 'match-pairs',
     },
   ],
+  music: [
+    {
+      id: 'music_echo',
+      galaxy: 'music',
+      level: 1,
+      name: 'Planeta Eco de Campanitas',
+      shortName: 'Eco',
+      subtitle: 'Escucha y repite la melodía con las 7 campanitas',
+      color: '#ef4444',
+      moonName: 'Luna del Oído',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'music_glue',
+      galaxy: 'music',
+      level: 2,
+      name: 'Planeta El Glue Mágico',
+      shortName: 'Glue',
+      subtitle: 'Une notas amigas con líneas de luz para crear acordes',
+      color: '#facc15',
+      moonName: 'Luna de Acordes',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'music_tension',
+      galaxy: 'music',
+      level: 3,
+      name: 'Planeta Tensión y Casa',
+      shortName: 'Casa DO',
+      subtitle: 'Siente la emoción de SOL y SI regresando a casa en DO',
+      color: '#38bdf8',
+      moonName: 'Luna del Regreso',
+      moonKind: 'match-pairs',
+    },
+    {
+      id: 'music_modes',
+      galaxy: 'music',
+      level: 4,
+      name: 'Planeta El Tren de los Sabores',
+      shortName: 'Sabores',
+      subtitle: 'Cambia la emoción: Alegre, Mágico, Épico y Misterioso',
+      color: '#a855f7',
+      moonName: 'Luna de Colores',
+      moonKind: 'match-pairs',
+    },
+  ],
 };
 
-export const GALAXY_ORDER: GalaxyType[] = ['math', 'reading', 'time', 'moral'];
+export const GALAXY_ORDER: GalaxyType[] = ['math', 'reading', 'time', 'moral', 'music'];
 
 export function getPlanetById(planetId: string): PlanetDef | undefined {
   for (const g of GALAXY_ORDER) {
@@ -813,6 +913,15 @@ export const BADGE_DEFS: BadgeDef[] = [
     color: '#fb7185',
     check: (p) => (p.synergyPoints || 0) >= 15,
   },
+  {
+    id: 'music_ear',
+    title: 'Oído de Campanitas',
+    desc: 'Domina un planeta en Galaxia Sonora',
+    category: 'maestria',
+    icon: 'star',
+    color: '#f472b6',
+    check: (p) => PLANET_CATALOG.music.some((pl) => (p.planetProgress[pl.id] || 0) >= 100),
+  },
 ];
 
 export interface WorldDef {
@@ -844,10 +953,10 @@ export const WORLD_META: Record<WorldId, WorldDef> = {
     order: 2,
     title: 'Mi Mente Exploradora',
     inspiration: 'Ideas, números y voz',
-    subtitle: 'Matemáticas, lectoescritura con voz, tiempo y Laboratorio de Ideas',
+    subtitle: 'Matemáticas, lectoescritura con voz, tiempo, música y Laboratorio de Ideas',
     accent: '#22d3ee',
     image: '/src/assets/images/galaxy_math_planet_1798563380345.jpg',
-    subLabel: '3 sistemas + lienzo',
+    subLabel: '4 sistemas + lienzo',
   },
   ethics: {
     id: 'ethics',
