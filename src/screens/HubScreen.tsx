@@ -1,9 +1,31 @@
 import React, { useState } from 'react';
-import { ChevronRight, Gamepad2, Palette, Play, Sparkles } from 'lucide-react';
-import { GALAXY_META, GALAXY_ORDER, GalaxyType, PLANET_CATALOG, Profile } from '../types';
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Gamepad2,
+  Heart,
+  Lightbulb,
+  Palette,
+  Sigma,
+  Sparkles,
+  Wind,
+} from 'lucide-react';
+import {
+  AppScreen,
+  EMOTION_DEFS,
+  GALAXY_META,
+  GalaxyType,
+  PLANET_CATALOG,
+  Profile,
+  WORLD_META,
+  WORLD_ORDER,
+  WorldId,
+} from '../types';
 import { AvatarSVG, ShipSVG } from '../components/VectorArt';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
-import { getRank } from '../lib/storage';
+import { getRank, todayKey } from '../lib/storage';
 import { sfxTap } from '../lib/audio';
 import { speakText } from '../lib/speech';
 import { estrellitaAvatarTap } from '../lib/dialogues';
@@ -13,6 +35,7 @@ interface HubScreenProps {
   dailyLimitReached: boolean;
   remainingMinutes: number | null;
   onOpenGalaxy: (type: GalaxyType) => void;
+  onOpenScreen: (screen: AppScreen) => void;
   onOpenHangar: () => void;
   onOpenArcade: () => void;
   onOpenConstellations: () => void;
@@ -23,6 +46,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   dailyLimitReached,
   remainingMinutes,
   onOpenGalaxy,
+  onOpenScreen,
   onOpenHangar,
   onOpenArcade,
   onOpenConstellations,
@@ -30,11 +54,20 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [anim, setAnim] = useState<'none' | 'jump' | 'wave' | 'spin'>('none');
   const [guideMood, setGuideMood] = useState<CompanionMood>('welcome');
   const [burstKey, setBurstKey] = useState(0);
-  const [bubble, setBubble] = useState(`¡Hola ${profile.name}! Qué emoción verte hoy. ¿A qué galaxia volamos?`);
+  const [expandedWorld, setExpandedWorld] = useState<WorldId | null>('mind');
+  const [bubble, setBubble] = useState(
+    `¡Hola ${profile.name}! Qué alegría verte hoy. ¿Qué mundo quieres explorar?`
+  );
+
   const rank = getRank(profile.stars);
   const progressPct = rank.nextStars
     ? Math.min(100, Math.round(((profile.stars - rank.minStars) / (rank.nextStars - rank.minStars)) * 100))
     : 100;
+
+  const todayEmotionDef =
+    profile.dailyEmotion?.date === todayKey()
+      ? EMOTION_DEFS.find((e) => e.id === profile.dailyEmotion?.emotion)
+      : undefined;
 
   const tapAvatar = () => {
     const anims: Array<'jump' | 'wave' | 'spin'> = ['jump', 'wave', 'spin'];
@@ -49,13 +82,45 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     setTimeout(() => setAnim('none'), 650);
   };
 
+  const getWorldProgress = (wid: WorldId): number => {
+    if (wid === 'interior') {
+      const a = profile.planetProgress.int_emotions || 0;
+      const b = profile.planetProgress.int_calm || 0;
+      return Math.round((a + b) / 2);
+    }
+    if (wid === 'mind') {
+      const list = [...PLANET_CATALOG.math, ...PLANET_CATALOG.reading, ...PLANET_CATALOG.time];
+      const sum = list.reduce((acc, pl) => acc + (profile.planetProgress[pl.id] || 0), 0);
+      return Math.round(sum / Math.max(1, list.length));
+    }
+    if (wid === 'ethics') {
+      const ids = ['eth_honesty', 'eth_justice', 'eth_courage'];
+      return Math.round(ids.reduce((acc, id) => acc + (profile.planetProgress[id] || 0), 0) / ids.length);
+    }
+    const ids = ['soc_share', 'soc_listen', 'soc_help', 'soc_repair'];
+    return Math.round(ids.reduce((acc, id) => acc + (profile.planetProgress[id] || 0), 0) / ids.length);
+  };
+
+  const handleWorldClick = (wid: WorldId) => {
+    sfxTap();
+    if (wid === 'ethics') {
+      onOpenScreen('ethics');
+      return;
+    }
+    if (wid === 'world') {
+      onOpenScreen('social');
+      return;
+    }
+    setExpandedWorld((prev) => (prev === wid ? null : wid));
+  };
+
   return (
     <main className="relative z-10 mx-auto max-w-5xl px-4 pt-5 pb-24">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Living Avatar & Ship Station */}
         <section className="lg:col-span-5 rounded-3xl border border-slate-800 bg-[#0d1735]/85 p-5 sm:p-6 flex flex-col items-center text-center">
           <div className="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>Estación central</span>
+            <span>Estación AstroMente</span>
             {remainingMinutes !== null && (
               <span className={remainingMinutes <= 5 ? 'text-amber-300 font-medium tabular-nums' : 'tabular-nums'}>
                 Tiempo hoy: {remainingMinutes} min
@@ -80,7 +145,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       : 'anim-float'
               }
             >
-              <AvatarSVG avatar={profile.avatar} size={146} mood={anim !== 'none' ? 'happy' : 'normal'} />
+              <AvatarSVG avatar={profile.avatar} size={142} mood={anim !== 'none' ? 'happy' : 'normal'} />
             </div>
           </button>
 
@@ -94,9 +159,32 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               onTap={tapAvatar}
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-400">Toca a tu explorador o a Estrellita para saludar</p>
 
-          <div className="w-full mt-5 pt-4 border-t border-slate-800/80">
+          {/* Subtle emotional & synergy summary */}
+          <div className="w-full mt-4 flex items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                onOpenScreen('emotions');
+              }}
+              className="flex-1 min-h-[42px] px-3 rounded-xl border border-slate-700/80 bg-[#081128] flex items-center justify-center gap-2 text-slate-200 hover:border-emerald-400/50 transition"
+            >
+              <span
+                className="w-3 h-3 rounded-full shrink-0"
+                style={{ backgroundColor: todayEmotionDef?.color || '#64748b' }}
+              />
+              <span className="truncate font-medium">
+                {todayEmotionDef ? todayEmotionDef.label : '¿Cómo te sientes?'}
+              </span>
+            </button>
+            <div className="min-h-[42px] px-3 rounded-xl border border-rose-400/30 bg-rose-500/10 flex items-center gap-1.5 text-rose-200 font-semibold tabular-nums shrink-0">
+              <Heart className="w-3.5 h-3.5 fill-rose-300 text-rose-300" />
+              {profile.synergyPoints || 0} Sinergia
+            </div>
+          </div>
+
+          <div className="w-full mt-4 pt-4 border-t border-slate-800/80">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span style={{ color: rank.color }} className="font-semibold">
                 Rango: {rank.title}
@@ -117,7 +205,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
 
           <div className="w-full mt-5 flex items-center justify-between gap-3">
-            <ShipSVG ship={profile.ship} size={96} />
+            <ShipSVG ship={profile.ship} size={92} />
             <div className="flex-1 flex flex-col gap-2">
               <button
                 onClick={onOpenHangar}
@@ -137,15 +225,15 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         </section>
 
-        {/* Right: 4 Interactive Solar System Galaxies */}
+        {/* Right: 4 Progressive Humanist Galaxies */}
         <section className="lg:col-span-7">
           <div className="flex items-end justify-between gap-2 mb-4 px-1">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Mapa de galaxias
+                4 Galaxias para crecer
               </h1>
               <p className="text-sm text-slate-400 mt-0.5">
-                Abre una galaxia para explorar sus planetas, lunas, Sol y Modo Cometa.
+                Avanza a tu propio ritmo: emociones, mente curiosa, ética y trabajo en equipo.
               </p>
             </div>
             <button
@@ -163,70 +251,180 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             </div>
           )}
 
-          <div className="relative space-y-3.5">
-            {GALAXY_ORDER.map((type, idx) => {
-              const g = GALAXY_META[type];
-              const planets = PLANET_CATALOG[type];
-              const masteredCount = planets.filter((p) => (profile.planetProgress[p.id] || 0) >= 100).length;
-              const avgPct = Math.round(
-                planets.reduce((acc, p) => acc + (profile.planetProgress[p.id] || 0), 0) / planets.length
-              );
+          <div className="space-y-3.5">
+            {WORLD_ORDER.map((wid) => {
+              const w = WORLD_META[wid];
+              const pct = getWorldProgress(wid);
+              const isExpandable = wid === 'interior' || wid === 'mind';
+              const isOpen = expandedWorld === wid;
+
               return (
-                <button
-                  key={type}
-                  onClick={() => {
-                    sfxTap();
-                    onOpenGalaxy(type);
-                  }}
-                  className="group relative w-full text-left rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-3.5 sm:p-4 flex items-center gap-4 transition hover:border-cyan-400/55 hover:bg-[#122047] active:scale-[0.99]"
+                <div
+                  key={wid}
+                  className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 overflow-hidden transition hover:border-slate-700"
                 >
-                  <div className="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-[#0b122b] border border-slate-700/60">
-                    <img
-                      src={g.image}
-                      alt={g.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5">
-                      <span>0{idx + 1}. {g.planetName}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums font-medium" style={{ color: g.accent }}>
-                        {masteredCount}/{planets.length} planetas
-                      </span>
+                  <button
+                    type="button"
+                    onClick={() => handleWorldClick(wid)}
+                    className="group w-full text-left p-3.5 sm:p-4 flex items-center gap-4 hover:bg-[#122047]/80 transition active:scale-[0.99]"
+                  >
+                    <div className="relative shrink-0 w-20 h-20 rounded-2xl overflow-hidden bg-[#0b122b] border border-slate-700/60">
+                      <img
+                        src={w.image}
+                        alt={w.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
                     </div>
-                    <h2 className="font-display text-lg sm:text-xl font-semibold text-white mt-0.5 truncate">
-                      {g.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-0.5 line-clamp-1">
-                      {g.subtitle}
-                    </p>
 
-                    <div className="mt-2.5 flex items-center gap-2.5">
-                      <div className="flex-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{
-                            width: `${Math.max(avgPct > 0 ? 6 : 0, avgPct)}%`,
-                            backgroundColor: avgPct >= 100 ? '#facc15' : g.accent,
-                          }}
-                        />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span style={{ color: w.accent }} className="font-semibold">
+                          0{w.order}. {w.inspiration}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{w.subLabel}</span>
                       </div>
-                      <span className="text-[11px] font-medium text-slate-300 tabular-nums">
-                        {avgPct}% sistema
-                      </span>
-                    </div>
-                  </div>
+                      <h2 className="font-display text-lg sm:text-xl font-semibold text-white mt-0.5 truncate">
+                        {w.title}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-300 mt-0.5 line-clamp-1">
+                        {w.subtitle}
+                      </p>
 
-                  <div className="shrink-0 w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-center justify-center text-slate-300 group-hover:bg-cyan-400 group-hover:text-slate-950 group-hover:border-cyan-400 transition">
-                    {idx === 0 ? <Play className="w-4 h-4 fill-current" /> : <ChevronRight className="w-5 h-5" />}
-                  </div>
-                </button>
+                      <div className="mt-2.5 flex items-center gap-2.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`,
+                              backgroundColor: pct >= 100 ? '#facc15' : w.accent,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-300 tabular-nums">
+                          {pct}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-center justify-center text-slate-300 group-hover:bg-cyan-400 group-hover:text-slate-950 group-hover:border-cyan-400 transition">
+                      {isExpandable && isOpen ? (
+                        <ChevronDown className="w-5 h-5" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5" />
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Expanded submenu for Mi Mundo Interior */}
+                  {wid === 'interior' && isOpen && (
+                    <div className="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-slate-800/80 bg-[#081128]/60">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfxTap();
+                          onOpenScreen('emotions');
+                        }}
+                        className="min-h-[60px] p-3.5 rounded-2xl border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/15 text-left flex items-center gap-3 transition"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+                          <Heart className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-bold text-white">Planeta Emociones</div>
+                          <div className="text-[11px] text-slate-300">Termómetro por colores</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfxTap();
+                          onOpenScreen('calm');
+                        }}
+                        className="min-h-[60px] p-3.5 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/15 text-left flex items-center gap-3 transition"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center shrink-0">
+                          <Wind className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-bold text-white">Planeta Calma</div>
+                          <div className="text-[11px] text-slate-300">Estrella y caja de calma</div>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Expanded submenu for Mi Mente Exploradora */}
+                  {wid === 'mind' && isOpen && (
+                    <div className="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-slate-800/80 bg-[#081128]/60">
+                      {(
+                        [
+                          { id: 'math', icon: Sigma, label: 'Matemáticas', sub: 'Conteo a fracciones' },
+                          { id: 'reading', icon: BookOpen, label: 'Letras y Voz', sub: 'Sílabas, cuentos y voz' },
+                          { id: 'time', icon: Clock, label: 'Tiempo', sub: 'Ayer, Hoy y Mañana' },
+                        ] as const
+                      ).map((sub) => {
+                        const g = GALAXY_META[sub.id];
+                        const Icon = sub.icon;
+                        const mastered = PLANET_CATALOG[sub.id].filter(
+                          (pl) => (profile.planetProgress[pl.id] || 0) >= 100
+                        ).length;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => {
+                              sfxTap();
+                              onOpenGalaxy(sub.id);
+                            }}
+                            className="min-h-[60px] p-3 rounded-2xl border border-slate-700/80 bg-[#0d1735] hover:border-cyan-400/50 text-left flex items-center gap-3 transition"
+                          >
+                            <div
+                              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: `${g.accent}22`, color: g.accent }}
+                            >
+                              <Icon className="w-5 h-5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-display text-sm font-bold text-white truncate">
+                                {sub.label}
+                              </div>
+                              <div className="text-[11px] text-slate-400 truncate">
+                                {sub.sub} · {mastered}/{PLANET_CATALOG[sub.id].length}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfxTap();
+                          onOpenScreen('ideacanvas');
+                        }}
+                        className="min-h-[60px] p-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 text-left flex items-center gap-3 transition"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+                          <Lightbulb className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-display text-sm font-bold text-amber-100 truncate">
+                            Laboratorio de Ideas
+                          </div>
+                          <div className="text-[11px] text-amber-200/80 truncate">
+                            Lienzo de creación libre
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>

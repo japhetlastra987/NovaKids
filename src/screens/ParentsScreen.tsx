@@ -2,15 +2,19 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   Clock,
   Download,
+  Heart,
   Lock,
+  MessageCircleHeart,
   Trash2,
   Upload,
   Volume2,
 } from 'lucide-react';
-import { GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
+import { EMOTION_DEFS, GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { formatVoiceLabel, speakText } from '../lib/speech';
-import { sfxBad, sfxOk, sfxTap } from '../lib/audio';
+import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
+import { todayKey } from '../lib/storage';
+import { buildParentBridgeQuestions } from '../lib/humanistContent';
 
 interface ParentsScreenProps {
   profile: Profile;
@@ -55,7 +59,7 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
       setUnlocked(true);
       setGateErr('');
     } else {
-      sfxBad();
+      sfxSoftHint();
       setGateErr('Resultado incorrecto. Inténtalo de nuevo.');
     }
   };
@@ -129,6 +133,90 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
           Bloquear
         </button>
       </header>
+
+      {/* Puente para Padres: Emoción de hoy + 3 preguntas detonadoras */}
+      {(() => {
+        const todayEm =
+          profile.dailyEmotion?.date === todayKey()
+            ? EMOTION_DEFS.find((e) => e.id === profile.dailyEmotion?.emotion)
+            : undefined;
+        const activities = profile.lastActivityDate === todayKey() ? profile.todayActivities || [] : [];
+        const questions = buildParentBridgeQuestions(profile.name, todayEm?.id, activities);
+
+        return (
+          <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <MessageCircleHeart className="w-5 h-5 text-rose-300" />
+              <h2 className="font-display text-lg font-semibold text-white">
+                Puente para Padres
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 space-y-1">
+                <div className="text-xs text-slate-400">Emoción registrada hoy</div>
+                <div className="flex items-center gap-2 font-display text-lg font-bold text-white">
+                  <span
+                    className="w-4 h-4 rounded-full shrink-0"
+                    style={{ backgroundColor: todayEm?.color || '#64748b' }}
+                  />
+                  {todayEm ? todayEm.label : 'Aún sin registrar hoy'}
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {todayEm
+                    ? todayEm.parentTip
+                    : 'Invítale a visitar Planeta Emociones para conversar sobre su día.'}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 grid grid-cols-2 gap-2 text-center">
+                <div>
+                  <div className="font-display text-xl font-bold text-rose-300 tabular-nums">
+                    {profile.synergyPoints || 0}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Sinergia</div>
+                </div>
+                <div>
+                  <div className="font-display text-xl font-bold text-emerald-300 tabular-nums">
+                    {profile.perseveranceCount || 0}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Perseverancia</div>
+                </div>
+                <div>
+                  <div className="font-display text-xl font-bold text-sky-300 tabular-nums">
+                    {profile.calmSessions || 0}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Calma</div>
+                </div>
+                <div>
+                  <div className="font-display text-xl font-bold text-amber-300 tabular-nums">
+                    {profile.ideasCreated || 0}
+                  </div>
+                  <div className="text-[11px] text-slate-400">Ideas</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 fill-amber-300" />
+                3 preguntas para conversar en familia hoy:
+              </div>
+              <ul className="space-y-2">
+                {questions.map((q, idx) => (
+                  <li
+                    key={idx}
+                    className="rounded-2xl bg-slate-950/75 border border-slate-800 px-4 py-3 text-sm text-slate-100 leading-relaxed"
+                  >
+                    <span className="font-mono text-xs text-cyan-300 mr-2">{idx + 1}.</span>
+                    {q}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Real Progress Chart */}
       <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-5">

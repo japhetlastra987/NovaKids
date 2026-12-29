@@ -1,4 +1,4 @@
-import { BADGE_DEFS, GalaxyType, ParentSettings, Profile, RANKS, SpaceRank } from '../types';
+import { BADGE_DEFS, DiscoveryNode, EmotionKey, GalaxyType, ParentSettings, Profile, RANKS, SpaceRank } from '../types';
 
 export const PROFILES_KEY = 'al_espacio_v2';
 export const SETTINGS_KEY = 'al_espacio_settings_v1';
@@ -80,6 +80,16 @@ export function createDefaultProfile(name: string): Profile {
       usageSeconds: 0,
     },
     skillHistory: [],
+    synergyPoints: 0,
+    perseveranceCount: 0,
+    ideasCreated: 0,
+    calmSessions: 0,
+    offlineMissionsDone: 0,
+    todayActivities: [],
+    lastActivityDate: today,
+    emotionLog: [],
+    discoveryNodes: [],
+    savedIdeas: [],
   };
 }
 
@@ -178,9 +188,52 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
       usageSeconds: isSameDay && Number.isFinite(prevDaily?.usageSeconds) ? prevDaily!.usageSeconds! : 0,
     },
     skillHistory: Array.isArray(raw.skillHistory) ? raw.skillHistory.slice(-240) : [],
+    dailyEmotion: raw.dailyEmotion,
+    emotionLog: Array.isArray(raw.emotionLog) ? raw.emotionLog.slice(-60) : [],
+    synergyPoints: Number.isFinite(raw.synergyPoints) ? Math.max(0, Number(raw.synergyPoints)) : 0,
+    perseveranceCount: Number.isFinite(raw.perseveranceCount) ? Math.max(0, Number(raw.perseveranceCount)) : 0,
+    ideasCreated: Number.isFinite(raw.ideasCreated) ? Math.max(0, Number(raw.ideasCreated)) : 0,
+    calmSessions: Number.isFinite(raw.calmSessions) ? Math.max(0, Number(raw.calmSessions)) : 0,
+    offlineMissionsDone: Number.isFinite(raw.offlineMissionsDone) ? Math.max(0, Number(raw.offlineMissionsDone)) : 0,
+    todayActivities: raw.lastActivityDate === today && Array.isArray(raw.todayActivities) ? raw.todayActivities : [],
+    lastActivityDate: raw.lastActivityDate || today,
+    discoveryNodes: Array.isArray(raw.discoveryNodes) ? raw.discoveryNodes.slice(-50) : [],
+    savedIdeas: Array.isArray(raw.savedIdeas) ? raw.savedIdeas.slice(-6) : [],
   };
 
   return checkAndUnlockBadges(profile).profile;
+}
+
+export function appendDiscovery(
+  p: Profile,
+  title: string,
+  kind: DiscoveryNode['kind']
+): DiscoveryNode[] {
+  const node: DiscoveryNode = {
+    id: `d${Date.now()}${Math.floor(Math.random() * 999)}`,
+    date: todayKey(),
+    title,
+    kind,
+  };
+  return [...(p.discoveryNodes || []).slice(-49), node];
+}
+
+export function appendTodayActivity(p: Profile, label: string): { todayActivities: string[]; lastActivityDate: string } {
+  const today = todayKey();
+  const base = p.lastActivityDate === today ? (p.todayActivities || []) : [];
+  const next = base.includes(label) ? base : [...base.slice(-11), label];
+  return { todayActivities: next, lastActivityDate: today };
+}
+
+export function recordEmotion(p: Profile, emotion: EmotionKey, source: 'checkin' | 'planet'): Profile {
+  const today = todayKey();
+  const emotionLog = [...(p.emotionLog || []).slice(-59), { date: today, emotion, source }];
+  return {
+    ...p,
+    dailyEmotion: { date: today, emotion },
+    emotionLog,
+    discoveryNodes: appendDiscovery(p, `Registró emoción: ${emotion}`, 'emotion'),
+  };
 }
 
 export function touchDailyStreak(p: Profile): Profile {

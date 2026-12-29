@@ -13,22 +13,35 @@ import {
   Volume2,
   Zap,
 } from 'lucide-react';
-import { GALAXY_META, GalaxyType, MissionMode, Profile, getPlanetById } from '../types';
+import {
+  EMOTION_DEFS,
+  EmotionDef,
+  GALAXY_META,
+  GalaxyType,
+  MissionMode,
+  Profile,
+  getPlanetById,
+} from '../types';
 import { Challenge, MoralOption, generatePlanetChallenge } from '../lib/content';
 import { AvatarSVG } from '../components/VectorArt';
+import { BreathingStar } from '../components/BreathingStar';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
 import { WordIllustration } from '../components/WordIllustration';
 import { HoldToTalk } from '../components/HoldToTalk';
-import { sfxBad, sfxGold, sfxOk, sfxRescue, sfxTap } from '../lib/audio';
+import { sfxGold, sfxOk, sfxRescue, sfxSoftHint, sfxSynergy, sfxTap } from '../lib/audio';
 import { cancelSpeech, speakText } from '../lib/speech';
 import {
   captainRescueCall,
   estrellitaCorrect,
+  estrellitaEmotionAck,
   estrellitaGolden,
   estrellitaHesitation,
-  estrellitaTutorIntro,
+  estrellitaSocialPraise,
+  estrellitaSocraticHint,
 } from '../lib/dialogues';
+import { SOCIAL_MICRO_SCENES, WONDER_BY_GALAXY } from '../lib/humanistContent';
+import { appendDiscovery, appendTodayActivity, recordEmotion } from '../lib/storage';
 
 export interface MissionOutcome {
   won: boolean;
@@ -140,7 +153,23 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const activeLevelRef = useRef(initialLevel);
   const [raceBonusReady, setRaceBonusReady] = useState(false);
 
-  pausedRef.current = mode === 'tutor' || showMiniGame || !!feedback || !!moralResult;
+  const [loopPhase, setLoopPhase] = useState<'checkin' | 'wonder' | 'challenge' | 'social'>('checkin');
+  const [checkinEmotion, setCheckinEmotion] = useState<EmotionDef | null>(null);
+  const [softMode, setSoftMode] = useState(false);
+  const [wonderRevealed, setWonderRevealed] = useState(false);
+  const [pendingOutcome, setPendingOutcome] = useState<MissionOutcome | null>(null);
+  const [socialReply, setSocialReply] = useState<{ text: string; synergy: boolean } | null>(null);
+  const [wonderItem] = useState(() => {
+    const arr = WONDER_BY_GALAXY[type] || WONDER_BY_GALAXY.math;
+    return arr[Math.floor(Math.random() * arr.length)];
+  });
+  const [socialScene] = useState(() => {
+    const arr = SOCIAL_MICRO_SCENES[type] || SOCIAL_MICRO_SCENES.math;
+    return arr[Math.floor(Math.random() * arr.length)];
+  });
+
+  pausedRef.current =
+    loopPhase !== 'challenge' || mode === 'tutor' || showMiniGame || !!feedback || !!moralResult;
 
   const speakPrompt = useCallback((ch: Challenge) => {
     if (ch.kind === 'voice-karaoke' && ch.readText) {
@@ -186,9 +215,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     speakPrompt(next);
   }, [missionMode, planetId, profile.moralHistory, profile.name, profile.planetProgress, profile.readHistory, speakPrompt, type]);
 
-  // Initial voice prompt
+  // Initial voice greeting for Step 1 (Check-in Emocional)
   useEffect(() => {
-    speakPrompt(challenge);
+    speakText(`Hola ${profile.name}, antes de despegar dime: ¿de qué color se siente tu corazón hoy?`);
     return () => cancelSpeech();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -219,43 +248,21 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const triggerLossOrRescue = useCallback(
     (reason: string) => {
       if (finishedRef.current) return;
-      if (!rescueUsed && !rescue) {
-        setRescueUsed(true);
-        setRescue(true);
-        setShields(1);
-        setBattery(35);
-        setMode('warmup');
-        const msg = captainRescueCall(profile.name, reason);
-        setCaptainMsg(msg);
-        sfxRescue();
-        speakText(msg);
-        spawnChallenge();
-      } else {
-        finishedRef.current = true;
-        const avg = responseTimesRef.current.length
-          ? Math.round(
-              (responseTimesRef.current.reduce((a, b) => a + b, 0) /
-                responseTimesRef.current.length) *
-                10
-            ) / 10
-          : 0;
-        const acc = sessionAttemptsRef.current
-          ? Math.round((sessionCorrectRef.current / sessionAttemptsRef.current) * 100)
-          : 0;
-        onUpdateProfile((p) => ({ ...p, streak: 0 }));
-        onFinish({
-          won: false,
-          fromRescue: false,
-          secondsSaved: 0,
-          starsEarned,
-          goldenAchieved,
-          raceBonus: false,
-          avgSeconds: avg,
-          accuracy: acc,
-        });
-      }
+      // Non-punitive humanist flow: never Game Over! Always gently recharge shields & battery.
+      setRescueUsed(true);
+      setRescue(true);
+      setShields(2);
+      setBattery(Math.max(45, Math.round(maxBat * 0.55)));
+      setMode('tutor');
+      const msg = !rescueUsed
+        ? captainRescueCall(profile.name, reason)
+        : `¡Recargué tus escudos y tu batería, ${profile.name}! Tómate un respiro y sigamos explorando juntos.`;
+      setCaptainMsg(msg);
+      setTutorMessage(msg);
+      sfxRescue();
+      speakText(msg);
     },
-    [goldenAchieved, onFinish, onUpdateProfile, profile.name, rescue, rescueUsed, spawnChallenge, starsEarned]
+    [maxBat, profile.name, rescueUsed]
   );
 
   // Battery timer & hesitation tutor trigger
@@ -289,16 +296,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       }
 
       setBattery((prev) => {
-        const drain = isVoice ? 0.08 : 0.24;
+        const drain = isVoice ? 0.06 : softMode ? 0.14 : 0.22;
         const next = Math.max(0, prev - drain);
         if (next <= 0) {
-          window.setTimeout(() => triggerLossOrRescue('¡Se agotó la batería de la nave!'), 0);
+          window.setTimeout(() => triggerLossOrRescue('¡Necesitamos recargar un poco la batería de la nave!'), 0);
         }
         return next;
       });
     }, 250);
     return () => window.clearInterval(id);
-  }, [challenge.kind, letterWordSolved, onUpdateProfile, profile.name, syllableSolved, triggerLossOrRescue, type]);
+  }, [challenge.kind, letterWordSolved, onUpdateProfile, profile.name, softMode, syllableSolved, triggerLossOrRescue, type]);
 
   const recordAttempt = (correct: boolean, elapsed: number, neededTutor = false) => {
     const prevPct = profile.planetProgress[trackKey] || 0;
@@ -432,9 +439,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         (sessionCorrectRef.current / Math.max(1, sessionAttemptsRef.current)) * 100
       );
 
-      if (rescue) {
+      if (rescue && step >= TOTAL_STEPS) {
         finishedRef.current = true;
-        onFinish({
+        setPendingOutcome({
           won: true,
           fromRescue: true,
           secondsSaved: Math.max(25, Math.round(battery)),
@@ -444,6 +451,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           avgSeconds: avg,
           accuracy: acc,
         });
+        setLoopPhase('social');
+        speakText(`¡Lo lograste! Ahora tenemos una pequeña misión social con ${socialScene.character}.`);
         return;
       }
       if (step >= TOTAL_STEPS) {
@@ -451,7 +460,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         const winBonus = missionMode === 'sun' ? 14 : isGoldenNow ? 12 : 6;
         const baseSecs = Math.max(25, Math.round(battery + batBonus + (isGoldenNow ? 15 : 0)));
         const secondsSaved = missionMode === 'comet' ? Math.min(180, baseSecs * 2) : baseSecs;
-        onFinish({
+        setPendingOutcome({
           won: true,
           fromRescue: false,
           secondsSaved,
@@ -461,6 +470,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           avgSeconds: avg,
           accuracy: acc,
         });
+        setLoopPhase('social');
+        speakText(`¡Gran trabajo! Antes de celebrar, ayudemos a ${socialScene.character}.`);
         return;
       }
       setStep((s) => s + 1);
@@ -473,21 +484,24 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     responseTimesRef.current.push(elapsed);
     sessionAttemptsRef.current += 1;
     topicMissesRef.current += 1;
-    sfxBad();
+    sfxSoftHint();
     setFastStreak(0);
     recordAttempt(false, elapsed, true);
-    const nextShields = Math.max(0, shields - 1);
-    setShields(nextShields);
+    onUpdateProfile((p) => ({
+      ...p,
+      perseveranceCount: (p.perseveranceCount || 0) + 1,
+      discoveryNodes: appendDiscovery(p, `Perseveró en ${displayTitle}`, 'effort'),
+    }));
     const msg = customMsg
-      ? `${estrellitaTutorIntro(profile.name)} ${customMsg}`
-      : estrellitaTutorIntro(profile.name);
+      ? `${estrellitaSocraticHint(profile.name)} ${customMsg}`
+      : estrellitaSocraticHint(profile.name);
     setTutorMessage(msg);
 
-    // Go to planet's didactic Moon on 2nd consecutive error!
+    // Go to planet's didactic Moon on 2nd consecutive gentle miss!
     if (topicMissesRef.current >= 2) {
       topicMissesRef.current = 0;
       setShowMiniGame(true);
-      speakText(`Vamos a la Luna Didáctica sin reloj para reforzarlo jugando juntos, ${profile.name}.`);
+      speakText(`Vamos a la Luna Didáctica sin reloj para descubrirlo jugando juntos, ${profile.name}.`);
     } else {
       setMode('tutor');
       speakText(msg);
@@ -531,6 +545,239 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     : step === 1
     ? 'welcome'
     : 'encourage';
+
+  const selectCheckinEmotion = (em: EmotionDef) => {
+    sfxTap();
+    setCheckinEmotion(em);
+    setSoftMode(em.needsCalm);
+    speakText(estrellitaEmotionAck(profile.name, em.label, em.needsCalm));
+    onUpdateProfile((p) => {
+      const updated = recordEmotion(p, em.id, 'checkin');
+      const act = appendTodayActivity(updated, displayTitle);
+      return { ...updated, ...act };
+    });
+    if (!em.needsCalm) {
+      setLoopPhase('wonder');
+      speakText(`${wonderItem.question}`);
+    }
+  };
+
+  const enterChallengeFromWonder = () => {
+    sfxTap();
+    setLoopPhase('challenge');
+    startedAtRef.current = Date.now();
+    speakPrompt(challenge);
+  };
+
+  const finishSocialStep = () => {
+    if (!pendingOutcome) return;
+    onFinish(pendingOutcome);
+  };
+
+  if (loopPhase === 'checkin') {
+    return (
+      <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => {
+              cancelSpeech();
+              onExit();
+            }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver
+          </button>
+          <span className="text-xs font-semibold text-cyan-300">Paso 1 de 4 · Check-in</span>
+        </div>
+
+        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/95 p-5 sm:p-7 space-y-5 anim-pop-in">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              ¿Cómo se siente tu corazón hoy?
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Antes de empezar <strong className="text-white">{displayTitle}</strong>, elige tu color del día.
+            </p>
+          </div>
+
+          {!checkinEmotion ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {EMOTION_DEFS.map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  onClick={() => selectCheckinEmotion(em)}
+                  className="min-h-[78px] rounded-2xl border border-slate-700/80 hover:border-white p-3.5 text-left flex flex-col justify-between transition active:scale-[0.98]"
+                  style={{ backgroundColor: em.bgTint }}
+                >
+                  <span
+                    className="w-6 h-6 rounded-full border-2 border-white/70"
+                    style={{ backgroundColor: em.color }}
+                  />
+                  <span className="font-display text-sm font-bold text-white mt-2">{em.label}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <CompanionGuide
+                mood="empathy"
+                message={`Gracias por contarme que sientes ${checkinEmotion.label.toLowerCase()}, ${profile.name}. Hagamos una micro-pausa y empezaremos con un ritmo suavecito.`}
+                size={54}
+                compact
+              />
+              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-2">
+                <BreathingStar
+                  cycles={1}
+                  childName={profile.name}
+                  compact
+                  autoStart
+                  onComplete={() => {
+                    window.setTimeout(() => {
+                      setLoopPhase('wonder');
+                      speakText(wonderItem.question);
+                    }, 900);
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  setLoopPhase('wonder');
+                  speakText(wonderItem.question);
+                }}
+                className="w-full min-h-[48px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-sm hover:bg-cyan-300"
+              >
+                Continuar al detonador de asombro
+              </button>
+            </div>
+          )}
+        </section>
+      </main>
+    );
+  }
+
+  if (loopPhase === 'wonder') {
+    return (
+      <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-400">{displayTitle}</span>
+          <span className="text-xs font-semibold text-amber-300">Paso 2 de 4 · Asombro</span>
+        </div>
+
+        <section className="rounded-3xl border border-amber-400/35 bg-[#0d1735]/95 p-6 sm:p-8 text-center space-y-5 anim-pop-in">
+          <div className="text-5xl select-none" aria-hidden="true">
+            {wonderItem.emoji}
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white leading-snug">
+            {wonderItem.question}
+          </h1>
+
+          {wonderRevealed ? (
+            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm sm:text-base text-emerald-100 leading-relaxed anim-pop-in">
+              {wonderItem.reveal}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                sfxOk();
+                setWonderRevealed(true);
+                speakText(wonderItem.reveal);
+              }}
+              className="min-h-[50px] px-6 rounded-2xl border border-amber-300/60 bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 font-semibold text-sm inline-flex items-center gap-2 transition"
+            >
+              <Sparkles className="w-4 h-4" />
+              {wonderItem.actionLabel}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={enterChallengeFromWonder}
+            className="w-full min-h-[54px] rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-base transition active:scale-[0.98]"
+          >
+            ¡Explorar el reto ahora!
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (loopPhase === 'social') {
+    return (
+      <main className="relative z-10 min-h-dvh mx-auto max-w-2xl px-4 py-6 flex flex-col justify-center space-y-5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-400">{displayTitle}</span>
+          <span className="text-xs font-semibold text-rose-300">Paso 4 de 4 · Misión Social</span>
+        </div>
+
+        <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-6 sm:p-7 space-y-5 anim-pop-in">
+          <div className="flex items-center gap-3">
+            <AvatarSVG avatar={profile.avatar} size={64} mood="happy" />
+            <div>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+                ¡Ayuda a {socialScene.character}!
+              </h1>
+              <p className="text-xs text-rose-200">Aplica lo que aprendiste para sumar Sinergia</p>
+            </div>
+          </div>
+
+          <p className="text-base text-slate-200 leading-relaxed">{socialScene.situation}</p>
+
+          <div className="space-y-2.5">
+            {socialScene.options.map((opt) => (
+              <button
+                key={opt.text}
+                type="button"
+                onClick={() => {
+                  setSocialReply({ text: opt.reply, synergy: opt.synergy });
+                  if (opt.synergy) {
+                    sfxSynergy();
+                    speakText(estrellitaSocialPraise(profile.name));
+                    onUpdateProfile((p) => ({
+                      ...p,
+                      synergyPoints: (p.synergyPoints || 0) + 5,
+                      discoveryNodes: appendDiscovery(p, `Ayudó a ${socialScene.character}`, 'synergy'),
+                    }));
+                  } else {
+                    sfxSoftHint();
+                    speakText(opt.reply);
+                  }
+                }}
+                className="w-full min-h-[54px] rounded-2xl border border-slate-700 bg-[#081128] hover:border-rose-300/70 p-4 text-left text-sm sm:text-base font-medium text-white transition"
+              >
+                {opt.text}
+              </button>
+            ))}
+          </div>
+
+          {socialReply && (
+            <div className="space-y-4">
+              <CompanionGuide
+                mood={socialReply.synergy ? 'celebrate' : 'empathy'}
+                message={socialReply.text}
+                size={52}
+                compact
+              />
+              {socialReply.synergy && (
+                <button
+                  type="button"
+                  onClick={finishSocialStep}
+                  className="w-full min-h-[52px] rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-base transition"
+                >
+                  Ver mis estrellas y misión final (+5 Sinergia)
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="relative z-10 min-h-dvh mx-auto max-w-3xl px-4 py-4 pb-10">
@@ -1469,7 +1716,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                         onClick={() => {
                           setMoralResult(opt);
                           if (opt.good) sfxOk();
-                          else sfxBad();
+                          else sfxSoftHint();
                           speakText(`${opt.emotionLabel}. ${opt.consequence}`);
                         }}
                         className="min-h-[84px] p-4 rounded-2xl border border-slate-700 bg-slate-900/85 text-left flex flex-col justify-center gap-1.5 hover:border-amber-300/80 active:scale-[0.99] transition"

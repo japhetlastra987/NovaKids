@@ -1,16 +1,19 @@
-import React, { useEffect } from 'react';
-import { Gamepad2, Home, RotateCcw, ShieldCheck, Star, Trophy, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Gamepad2, Home, RotateCcw, ShieldCheck, Sparkles, Star, Trophy, Zap } from 'lucide-react';
 import { GalaxyType, Profile } from '../types';
 import { MissionOutcome } from './MissionScreen';
 import { AvatarSVG } from '../components/VectorArt';
 import { CompanionGuide } from '../components/CompanionGuide';
 import { speakText } from '../lib/speech';
 import { captainRetry, captainVictory } from '../lib/dialogues';
+import { pickOfflineMission } from '../lib/humanistContent';
+import { sfxOk } from '../lib/audio';
 
 interface ResultScreenProps {
   profile: Profile;
   missionType: GalaxyType;
   outcome: MissionOutcome;
+  onCompleteOfflineMission?: (title: string) => void;
   onGoArcade: (seconds: number, raceBonus: boolean) => void;
   onRetry: () => void;
   onGoHub: () => void;
@@ -19,10 +22,16 @@ interface ResultScreenProps {
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   profile,
   outcome,
+  onCompleteOfflineMission,
   onGoArcade,
   onRetry,
   onGoHub,
 }) => {
+  const usageMin = Math.floor((profile.daily.usageSeconds || 0) / 60);
+  const suggestOffline = outcome.won && (usageMin >= 10 || (profile.missionsCompleted || 0) % 2 === 0);
+  const offlineMission = pickOfflineMission((profile.offlineMissionsDone || 0) + (profile.missionsCompleted || 0));
+  const [offlineDone, setOfflineDone] = useState(false);
+
   useEffect(() => {
     if (outcome.won) {
       speakText(captainVictory(profile.name, outcome.raceBonus));
@@ -33,18 +42,18 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
   return (
     <main className="relative z-10 min-h-dvh flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-3xl border border-slate-700/80 bg-[#0d1735]/95 p-7 text-center anim-pop-in">
-        <div className="flex justify-center mb-3">
+      <div className="w-full max-w-md rounded-3xl border border-slate-700/80 bg-[#0d1735]/95 p-6 sm:p-7 text-center anim-pop-in space-y-4">
+        <div className="flex justify-center">
           <div className="anim-float">
             <AvatarSVG
               avatar={profile.avatar}
-              size={112}
+              size={104}
               mood={outcome.won ? (outcome.goldenAchieved ? 'gold' : 'happy') : 'think'}
             />
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold mb-2">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold">
           {outcome.won ? (
             outcome.fromRescue ? (
               <span className="text-emerald-300 inline-flex items-center gap-1">
@@ -56,31 +65,31 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </span>
             )
           ) : (
-            <span className="text-rose-300">Misión interrumpida</span>
+            <span className="text-cyan-300">Gran esfuerzo de práctica</span>
           )}
         </div>
 
-        <h1 className="font-display text-3xl font-bold text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
           {outcome.won ? `¡Gran trabajo, ${profile.name}!` : '¡Sigue intentándolo!'}
         </h1>
 
-        <div className="mt-4 text-left">
+        <div className="text-left">
           <CompanionGuide
             mood={outcome.won ? 'celebrate' : 'empathy'}
             message={
               outcome.won
                 ? outcome.raceBonus
-                  ? '¡Tu velocidad desbloqueó Turbo Inicial y más poderes en Carreras Lunares!'
-                  : 'Conservaste energía de la nave. Gira la ruleta para elegir tu minijuego.'
-                : 'Cada intento fortalece tu mente espacial. Recarga escudos cuando estés listo.'
+                  ? '¡Tu ritmo desbloqueó Turbo Inicial y más poderes en Carreras Lunares!'
+                  : 'Conservaste energía de la nave. Antes o después del Arcade, tienes un reto en el mundo real.'
+                : 'Cada intento hace florecer tu árbol de descubrimientos.'
             }
-            size={56}
+            size={52}
             compact
           />
         </div>
 
         {outcome.won && (
-          <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
             <div>
               <div className="text-xs text-slate-400">Estrellas</div>
               <div className="mt-0.5 font-display text-2xl font-bold text-amber-300 inline-flex items-center gap-1 tabular-nums">
@@ -93,22 +102,52 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 <Zap className="w-5 h-5" /> {outcome.secondsSaved}s
               </div>
             </div>
-            <div className="col-span-2 pt-3 border-t border-slate-800/80 flex items-center justify-center gap-4 text-xs text-slate-300 tabular-nums">
-              <span>Precisión: <strong className="text-white">{outcome.accuracy}%</strong></span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span>Ritmo: <strong className="text-white">{outcome.avgSeconds}s</strong></span>
-            </div>
           </div>
         )}
 
-        <div className="mt-6 flex flex-col gap-2.5">
+        {/* Misión Fuera de Pantalla */}
+        {suggestOffline && (
+          <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/10 p-4 text-left space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4" />
+                Misión Fuera de Pantalla
+              </span>
+              <span>{offlineMission.duration}</span>
+            </div>
+            <h2 className="font-display text-base font-bold text-white">{offlineMission.title}</h2>
+            <p className="text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
+              {offlineMission.task}
+            </p>
+            <button
+              type="button"
+              disabled={offlineDone}
+              onClick={() => {
+                sfxOk();
+                setOfflineDone(true);
+                speakText(`¡Súper misión en el mundo real, ${profile.name}! Sumaste +3 estrellas.`);
+                onCompleteOfflineMission?.(offlineMission.title);
+              }}
+              className={`w-full min-h-[44px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                offlineDone
+                  ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'
+                  : 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {offlineDone ? '¡Misión real completada!' : '¡Acepto y ya lo hice! (+3 estrellas)'}
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2.5 pt-1">
           {outcome.won ? (
             <button
               onClick={() => onGoArcade(outcome.secondsSaved, outcome.raceBonus)}
               className="w-full min-h-[54px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-base inline-flex items-center justify-center gap-2 hover:bg-cyan-300 active:scale-[0.98] transition"
             >
               <Gamepad2 className="w-5 h-5" />
-              Ir a la ruleta arcade
+              Ir a la Zona Arcade
             </button>
           ) : (
             <button
@@ -124,7 +163,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             className="w-full min-h-[48px] rounded-2xl border border-slate-700 bg-slate-900/75 text-slate-200 font-medium text-sm inline-flex items-center justify-center gap-2 hover:text-white transition"
           >
             <Home className="w-4 h-4" />
-            Volver a la estación
+            Volver al mapa
           </button>
         </div>
       </div>

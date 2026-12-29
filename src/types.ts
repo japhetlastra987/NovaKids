@@ -1,6 +1,90 @@
 export type GalaxyType = 'math' | 'reading' | 'time' | 'moral';
 export type MissionMode = 'planet' | 'sun' | 'comet';
 export type GameType = 'dash' | 'tetris' | 'mem' | 'race';
+export type WorldId = 'interior' | 'mind' | 'ethics' | 'world';
+export type EmotionKey = 'alegria' | 'calma' | 'tristeza' | 'enojo' | 'miedo' | 'frustracion';
+
+export interface EmotionDef {
+  id: EmotionKey;
+  label: string;
+  color: string;
+  bgTint: string;
+  needsCalm: boolean;
+  bodyCue: string;
+  parentTip: string;
+}
+
+export const EMOTION_DEFS: EmotionDef[] = [
+  {
+    id: 'alegria',
+    label: 'Alegría',
+    color: '#facc15',
+    bgTint: 'rgba(250, 204, 21, 0.16)',
+    needsCalm: false,
+    bodyCue: 'Como un sol tibio que da ganas de saltar y compartir.',
+    parentTip: 'Hoy se sintió alegre: celebra qué momento o juego encendió esa sonrisa.',
+  },
+  {
+    id: 'calma',
+    label: 'Calma',
+    color: '#34d399',
+    bgTint: 'rgba(52, 211, 153, 0.16)',
+    needsCalm: false,
+    bodyCue: 'Como un bosque tranquilo donde respiras suave y despacio.',
+    parentTip: 'Hoy estuvo en calma: reconoce lo bien que se siente explorar sin prisa.',
+  },
+  {
+    id: 'tristeza',
+    label: 'Tristeza',
+    color: '#60a5fa',
+    bgTint: 'rgba(96, 165, 250, 0.16)',
+    needsCalm: true,
+    bodyCue: 'Como una nube suave de lluvia que pide un abrazo o compañía.',
+    parentTip: 'Hoy registró tristeza: valida su sentir con un abrazo antes de dar consejos.',
+  },
+  {
+    id: 'enojo',
+    label: 'Enojo',
+    color: '#fb7185',
+    bgTint: 'rgba(251, 113, 133, 0.16)',
+    needsCalm: true,
+    bodyCue: 'Como un fuego caliente que quiere avisarnos que algo no nos gustó.',
+    parentTip: 'Hoy sintió enojo: practiquen juntos respirar como la estrella antes de hablar.',
+  },
+  {
+    id: 'miedo',
+    label: 'Miedo',
+    color: '#a78bfa',
+    bgTint: 'rgba(167, 139, 250, 0.16)',
+    needsCalm: true,
+    bodyCue: 'Como una sombra que nos pide luz, calma y saber que estamos seguros.',
+    parentTip: 'Hoy sintió miedo: pregúntale qué le ayudaría a sentirse seguro y acompañado.',
+  },
+  {
+    id: 'frustracion',
+    label: 'Cansancio / Frustración',
+    color: '#fb923c',
+    bgTint: 'rgba(251, 146, 60, 0.16)',
+    needsCalm: true,
+    bodyCue: 'Cuando la mente pide una pausa corta o intentar un pasito más pequeño.',
+    parentTip: 'Hoy sintió cansancio o frustración: elogia su esfuerzo por seguir intentándolo.',
+  },
+];
+
+export interface DiscoveryNode {
+  id: string;
+  date: string;
+  title: string;
+  kind: 'effort' | 'discovery' | 'emotion' | 'synergy' | 'idea' | 'calm' | 'offline';
+}
+
+export interface SavedIdea {
+  id: string;
+  date: string;
+  title: string;
+  dataUrl?: string;
+}
+
 export type AppScreen =
   | 'profiles'
   | 'hub'
@@ -11,7 +95,12 @@ export type AppScreen =
   | 'parents'
   | 'mission'
   | 'result'
-  | 'arcade';
+  | 'arcade'
+  | 'emotions'
+  | 'calm'
+  | 'ideacanvas'
+  | 'ethics'
+  | 'social';
 
 export type AvatarShape =
   | 'astro'
@@ -99,6 +188,18 @@ export interface Profile {
     usageSeconds: number;
   };
   skillHistory: HistoryEntry[];
+  // Humanist architecture fields (optional for backward compatibility)
+  dailyEmotion?: { date: string; emotion: EmotionKey };
+  emotionLog?: Array<{ date: string; emotion: EmotionKey; source: 'checkin' | 'planet' }>;
+  synergyPoints?: number;
+  perseveranceCount?: number;
+  ideasCreated?: number;
+  calmSessions?: number;
+  offlineMissionsDone?: number;
+  todayActivities?: string[];
+  lastActivityDate?: string;
+  discoveryNodes?: DiscoveryNode[];
+  savedIdeas?: SavedIdea[];
 }
 
 export interface ParentSettings {
@@ -639,4 +740,97 @@ export const BADGE_DEFS: BadgeDef[] = [
     color: '#a78bfa',
     check: (p) => (p.rescuesCompleted || 0) >= 1,
   },
+  {
+    id: 'effort_persev',
+    title: 'Mente que Florece',
+    desc: 'Sigue intentándolo con curiosidad 3 veces',
+    category: 'heroismo',
+    icon: 'heart',
+    color: '#34d399',
+    check: (p) => (p.perseveranceCount || 0) >= 3,
+  },
+  {
+    id: 'calm_star',
+    title: 'Guardián de la Calma',
+    desc: 'Completa una respiración guiada en Planeta Calma',
+    category: 'maestria',
+    icon: 'star',
+    color: '#60a5fa',
+    check: (p) => (p.calmSessions || 0) >= 1,
+  },
+  {
+    id: 'idea_spark',
+    title: '¡Tengo una Idea!',
+    desc: 'Guarda tu primera creación en el Laboratorio',
+    category: 'heroismo',
+    icon: 'zap',
+    color: '#facc15',
+    check: (p) => (p.ideasCreated || 0) >= 1,
+  },
+  {
+    id: 'synergy_team',
+    title: 'Constructor de Sinergia',
+    desc: 'Gana 15 puntos de Sinergia ayudando a otros',
+    category: 'maestria',
+    icon: 'heart',
+    color: '#fb7185',
+    check: (p) => (p.synergyPoints || 0) >= 15,
+  },
 ];
+
+export interface WorldDef {
+  id: WorldId;
+  order: number;
+  title: string;
+  inspiration: string;
+  subtitle: string;
+  accent: string;
+  image: string;
+  subLabel: string;
+}
+
+export const WORLD_ORDER: WorldId[] = ['interior', 'mind', 'ethics', 'world'];
+
+export const WORLD_META: Record<WorldId, WorldDef> = {
+  interior: {
+    id: 'interior',
+    order: 1,
+    title: 'Mi Mundo Interior',
+    inspiration: 'Emociones y calma',
+    subtitle: 'Termómetro por colores, respiración estrella y caja de calma',
+    accent: '#34d399',
+    image: '/src/assets/images/galaxy_moral_planet_1798563380442.jpg',
+    subLabel: '2 planetas',
+  },
+  mind: {
+    id: 'mind',
+    order: 2,
+    title: 'Mi Mente Exploradora',
+    inspiration: 'Ideas, números y voz',
+    subtitle: 'Matemáticas, lectoescritura con voz, tiempo y Laboratorio de Ideas',
+    accent: '#22d3ee',
+    image: '/src/assets/images/galaxy_math_planet_1798563380345.jpg',
+    subLabel: '3 sistemas + lienzo',
+  },
+  ethics: {
+    id: 'ethics',
+    order: 3,
+    title: 'Mi Brújula Ética',
+    inspiration: 'Virtudes y preguntas',
+    subtitle: 'Cuentos ramificados ¿Qué harías tú? y diálogo socrático',
+    accent: '#facc15',
+    image: '/src/assets/images/galaxy_voice_planet_1798563378830.jpg',
+    subLabel: '3 historias',
+  },
+  world: {
+    id: 'world',
+    order: 4,
+    title: 'Nosotros y el Mundo',
+    inspiration: '7 Hábitos y sinergia',
+    subtitle: 'Simuladores de diálogo asertivo: compartir, escuchar y reparar',
+    accent: '#fb7185',
+    image: '/src/assets/images/galaxy_moral_planet_1798563380442.jpg',
+    subLabel: '4 simuladores',
+  },
+};
+

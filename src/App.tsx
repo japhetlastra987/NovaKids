@@ -28,6 +28,12 @@ import { HangarScreen } from './screens/HangarScreen';
 import { BadgesScreen } from './screens/BadgesScreen';
 import { ArcadeScreen } from './screens/ArcadeScreen';
 import { ParentsScreen } from './screens/ParentsScreen';
+import { EmotionLabScreen } from './screens/EmotionLabScreen';
+import { CalmLabScreen } from './screens/CalmLabScreen';
+import { IdeaCanvasScreen } from './screens/IdeaCanvasScreen';
+import { EthicsStoryScreen } from './screens/EthicsStoryScreen';
+import { SocialSimScreen } from './screens/SocialSimScreen';
+import { appendDiscovery } from './lib/storage';
 
 export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => loadProfiles());
@@ -247,7 +253,12 @@ export default function App() {
       screen === 'constellations' ||
       screen === 'hangar' ||
       screen === 'badges' ||
-      screen === 'parents');
+      screen === 'parents' ||
+      screen === 'emotions' ||
+      screen === 'calm' ||
+      screen === 'ideacanvas' ||
+      screen === 'ethics' ||
+      screen === 'social');
 
   return (
     <div className="relative min-h-dvh text-slate-100">
@@ -281,6 +292,10 @@ export default function App() {
           dailyLimitReached={dailyLimitReached}
           remainingMinutes={remainingMinutes}
           onOpenGalaxy={handleOpenGalaxy}
+          onOpenScreen={(next) => {
+            cancelSpeech();
+            setScreen(next);
+          }}
           onOpenHangar={() => setScreen('hangar')}
           onOpenConstellations={() => setScreen('constellations')}
           onOpenArcade={() => {
@@ -291,6 +306,37 @@ export default function App() {
             setArcadeSeconds(40);
             setScreen('arcade');
           }}
+        />
+      ) : screen === 'emotions' ? (
+        <EmotionLabScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onGoCalm={() => setScreen('calm')}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'calm' ? (
+        <CalmLabScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'ideacanvas' ? (
+        <IdeaCanvasScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'ethics' ? (
+        <EthicsStoryScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'social' ? (
+        <SocialSimScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
         />
       ) : screen === 'galaxy' ? (
         <GalaxyMapScreen
@@ -323,6 +369,15 @@ export default function App() {
           profile={activeProfile}
           missionType={missionType}
           outcome={missionOutcome}
+          onCompleteOfflineMission={(title) => {
+            updateActiveProfile((p) => ({
+              ...p,
+              stars: p.stars + 3,
+              offlineMissionsDone: (p.offlineMissionsDone || 0) + 1,
+              perseveranceCount: (p.perseveranceCount || 0) + 1,
+              discoveryNodes: appendDiscovery(p, `Reto real: ${title}`, 'offline'),
+            }));
+          }}
           onGoArcade={(secs, gotRaceBonus) => {
             setArcadeSeconds(secs);
             setRaceBonus(gotRaceBonus);
@@ -362,7 +417,16 @@ export default function App() {
 
       {showChrome && (
         <BottomNav
-          current={screen === 'galaxy' ? 'hub' : screen}
+          current={
+            screen === 'galaxy' ||
+            screen === 'emotions' ||
+            screen === 'calm' ||
+            screen === 'ideacanvas' ||
+            screen === 'ethics' ||
+            screen === 'social'
+              ? 'hub'
+              : screen
+          }
           onNavigate={(next) => {
             cancelSpeech();
             setScreen(next);

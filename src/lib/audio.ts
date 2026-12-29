@@ -92,3 +92,25 @@ export const sfxLineClear = () => {
   playTone(784, 'triangle', 0.09, 0.07, 0.06);
   playTone(1046, 'sine', 0.22, 0.08, 0.12);
 };
+
+export const sfxSoftHint = () => {
+  playTone(392, 'sine', 0.14, 0.045, 0);
+  playTone(440, 'sine', 0.18, 0.04, 0.1);
+};
+
+export const sfxCalmBreath = (inhale: boolean) => {
+  if (inhale) {
+    playTone(261.63, 'sine', 0.9, 0.035, 0);
+    playTone(329.63, 'sine', 0.85, 0.025, 0.15);
+  } else {
+    playTone(329.63, 'sine', 0.85, 0.025, 0);
+    playTone(261.63, 'sine', 1.0, 0.03, 0.2);
+  }
+};
+
+export const sfxSynergy = () => {
+  playTone(493.88, 'sine', 0.12, 0.06, 0);
+  playTone(659.25, 'triangle', 0.14, 0.065, 0.08);
+  playTone(783.99, 'sine', 0.24, 0.07, 0.16);
+};
+

@@ -106,3 +106,28 @@ export function captainRetry(name: string): string {
     `No te desanimes, ${name}. Descansa un segundo, recarga escudos y lo lograremos juntos.`,
   ]);
 }
+
+export function estrellitaSocraticHint(name: string): string {
+  return pickVaried('socratic', [
+    `¡Buen intento, ${name}! ¿Qué pasaría si probamos esta otra pieza juntos?`,
+    `Me gusta que lo intentaras, ${name}. Fíjate en la pista visual, ¿qué descubres?`,
+    `¡Vas por buen camino, ${name}! Tu cerebro crece cada vez que pruebas una idea nueva.`,
+    `Mira con calma, ${name}. ¿Qué cambiaría si observamos primero el dibujo o el número más pequeño?`,
+  ]);
+}
+
+export function estrellitaEmotionAck(name: string, emotionLabel: string, needsCalm: boolean): string {
+  if (needsCalm) {
+    return `Gracias por contarme que sientes ${emotionLabel.toLowerCase()}, ${name}. Todas las emociones son bienvenidas. Respiremos juntos una vez para que tu mente esté tranquila.`;
+  }
+  return `Qué bonito saber que hoy sientes ${emotionLabel.toLowerCase()}, ${name}. ¡Vamos a explorar a tu ritmo!`;
+}
+
+export function estrellitaSocialPraise(name: string): string {
+  return pickVaried('social', [
+    `¡Qué corazón tan grande tienes, ${name}! Usaste lo que aprendiste para ayudar y ganaste puntos de Sinergia.`,
+    `¡Así se trabaja en equipo, ${name}! Cuando ayudamos a otros, toda la galaxia brilla más.`,
+    `¡Bravo, ${name}! Descubriste cómo compartir tu aprendizaje con amabilidad.`,
+  ]);
+}
+
