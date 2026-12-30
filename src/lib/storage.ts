@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: ParentSettings = {
   voiceName: '',
   voiceRate: 0.94,
   sfxEnabled: true,
+  calmMode: false,
 };
 
 export function todayKey(): string {
@@ -125,6 +126,9 @@ export function createDefaultProfile(name: string): Profile {
       fedCount: 0,
       lastCaredDate: today,
     },
+    bibleProgress: {},
+    bibleHistory: [],
+    gratitudeEntries: [],
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
@@ -255,6 +259,10 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
           lastCaredDate: raw.cosmicPet.lastCaredDate || today,
         }
       : base.cosmicPet,
+    bibleProgress: raw.bibleProgress && typeof raw.bibleProgress === 'object' ? raw.bibleProgress : {},
+    bibleReadToday: raw.bibleReadToday,
+    bibleHistory: Array.isArray(raw.bibleHistory) ? raw.bibleHistory.slice(-40) : [],
+    gratitudeEntries: Array.isArray(raw.gratitudeEntries) ? raw.gratitudeEntries.slice(-40) : [],
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 

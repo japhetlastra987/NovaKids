@@ -95,7 +95,7 @@ export const WONDER_BY_GALAXY: Record<GalaxyType, WonderPrompt[]> = {
     },
     {
       emoji: '🎨',
-      question: '¿Sabías que una misma canción puede sentirse feliz, mágica o misteriosa?',
+      question: '¿Sabías que una misma canción puede sentirse feliz, celestial o misteriosa?',
       reveal: '¡Sí! Si cambias el color de las campanitas (los modos), la música cambia de sabor como un helado.',
       actionLabel: '¡Probar sabores!',
     },
@@ -197,7 +197,7 @@ export const SOCIAL_MICRO_SCENES: Record<GalaxyType, SocialMicroScene[]> = {
       situation: 'SOL quiere tocar una canción pero todavía no se anima a encontrar a sus amigas MI y DO.',
       options: [
         {
-          text: 'Las juntamos con el Glue Mágico para escuchar cómo brillan juntas.',
+          text: 'Las juntamos con el Glue Celestial para escuchar cómo brillan juntas.',
           synergy: true,
           reply: '¡Qué acorde tan hermoso! Juntas sonamos mucho más fuerte y feliz.',
         },
@@ -228,6 +228,8 @@ export interface EthicsStory {
   color: string;
   scene: string;
   question: string;
+  principleVerse?: string;
+  principleRef?: string;
   choices: EthicsBranchChoice[];
 }
 
@@ -235,8 +237,10 @@ export const ETHICS_STORIES: EthicsStory[] = [
   {
     id: 'eth_honesty',
     title: 'La estrella perdida en el pasillo',
-    virtue: 'Honestidad',
+    virtue: 'Honestidad y verdad',
     color: '#facc15',
+    principleVerse: 'El Señor ama a los labios que dicen la verdad.',
+    principleRef: 'Proverbios 12:22',
     scene:
       'En el recreo de la estación espacial, encuentras la brújula dorada favorita de Nico. Nadie te vio recogerla y a ti también te encantaría tener una igual.',
     question: '¿Qué harías tú?',
@@ -274,8 +278,10 @@ export const ETHICS_STORIES: EthicsStory[] = [
   {
     id: 'eth_justice',
     title: 'El turno en el telescopio gigante',
-    virtue: 'Justicia',
+    virtue: 'Justicia y amor al prójimo',
     color: '#22d3ee',
+    principleVerse: 'Traten a los demás como quieren que los traten a ustedes.',
+    principleRef: 'Lucas 6:31',
     scene:
       'Llega el cometa más brillante del año y solo cabe una persona a la vez en el telescopio. Tu mejor amigo llegó último, pero quiere pasar antes que los demás.',
     question: '¿Qué decidirías tú?',
@@ -313,8 +319,10 @@ export const ETHICS_STORIES: EthicsStory[] = [
   {
     id: 'eth_courage',
     title: 'La risa que no era divertida',
-    virtue: 'Valentía amable',
+    virtue: 'Valentía y bondad',
     color: '#a78bfa',
+    principleVerse: 'Sé fuerte y valiente; no tengas miedo.',
+    principleRef: 'Josué 1:9',
     scene:
       'Durante una obra espacial, Maya se confunde en una palabra y dos compañeros empiezan a reírse muy fuerte. Maya baja la mirada.',
     question: '¿Cómo usarías tu voz?',
@@ -344,6 +352,129 @@ export const ETHICS_STORIES: EthicsStory[] = [
           'Acompañarla después en privado.',
           'Pedir ayuda a un adulto de confianza.',
           'Invitarla a jugar conmigo.',
+        ],
+        synergyBonus: 3,
+      },
+    ],
+  },
+  {
+    id: 'eth_forgive',
+    title: 'El dibujo manchado',
+    virtue: 'Perdón',
+    color: '#fb7185',
+    principleVerse: 'Sean bondadosos y perdónense unos a otros.',
+    principleRef: 'Efesios 4:32',
+    scene:
+      'Terminaste tu pintura favorita de planetas, pero tu hermano pasó corriendo y derramó agua encima sin querer. Está muy apenado y te pide perdón.',
+    question: '¿Cómo respondería tu corazón?',
+    choices: [
+      {
+        label: 'Respirar hondo, decir "Te perdono" y pedir ayuda para secarlo juntos.',
+        endingTitle: 'La paz regresa rápido',
+        endingText:
+          'Tu hermano suspira aliviado y te ayuda a pintar estrellas nuevas donde cayó el agua. Tu perdón cuidó su corazón y el tuyo.',
+        virtue: 'Perdón y paz',
+        socraticQuestion: '¿Por qué perdonar nos hace sentir más livianos por dentro?',
+        socraticOptions: [
+          'Porque quita el enojo del corazón.',
+          'Porque Dios también nos perdona con amor.',
+          'Porque podemos volver a jugar en paz.',
+        ],
+        synergyBonus: 5,
+      },
+      {
+        label: 'Quedarme enojado mucho rato sin hablarle.',
+        endingTitle: 'Un rato nublado',
+        endingText:
+          'Es válido sentir tristeza por tu dibujo. Al respirar un poco, notas que quedarte enojado te cansa y que perdonar no borra el accidente, pero sí devuelve la paz.',
+        virtue: 'Reconciliación',
+        socraticQuestion: 'Cuando te sientes molesto, ¿qué te ayuda a calmar primero antes de perdonar?',
+        socraticOptions: [
+          'Respirar despacito en silencio.',
+          'Contar cómo me siento sin gritar.',
+          'Hacer una pequeña oración de paz.',
+        ],
+        synergyBonus: 3,
+      },
+    ],
+  },
+  {
+    id: 'eth_obedience',
+    title: 'La señal de alto en el patio',
+    virtue: 'Obediencia',
+    color: '#34d399',
+    principleVerse: 'Hijos, obedezcan a sus padres en el Señor, porque esto es justo.',
+    principleRef: 'Efesios 6:1',
+    scene:
+      'Mamá y papá te piden guardar tus juguetes antes de salir porque el piso resbala y alguien podría caerse. Tus amigos te llaman para correr ya.',
+    question: '¿Qué eliges hacer?',
+    choices: [
+      {
+        label: 'Guardar rápido con orden y luego ir a jugar seguro.',
+        endingTitle: 'Obedecer nos protege',
+        endingText:
+          'Terminas en dos minutos, nadie se tropieza y tus papás te felicitan por tu responsabilidad. Juegas aún más tranquilo.',
+        virtue: 'Obediencia sabia',
+        socraticQuestion: '¿Por qué las reglas de casa y la Biblia nos ayudan a estar seguros?',
+        socraticOptions: [
+          'Porque nos cuidan de lastimarnos.',
+          'Porque muestran amor y respeto.',
+          'Porque mantienen la casa en paz.',
+        ],
+        synergyBonus: 5,
+      },
+      {
+        label: 'Salir corriendo y dejar todo tirado en el piso.',
+        endingTitle: 'Aprendiendo de las señales',
+        endingText:
+          'Casi te tropiezas al volver por agua. Te das cuenta de que obedecer a tiempo ahorra problemas y ayuda a toda la familia.',
+        virtue: 'Responsabilidad',
+        socraticQuestion: '¿Qué podemos hacer para recordar obedecer con buena actitud?',
+        socraticOptions: [
+          'Escuchar hasta el final antes de responder.',
+          'Hacerlo a la primera con alegría.',
+          'Pensar que mis papás me quieren cuidar.',
+        ],
+        synergyBonus: 3,
+      },
+    ],
+  },
+  {
+    id: 'eth_gratitude',
+    title: 'El huerto de la estación',
+    virtue: 'Gratitud y cuidar la creación',
+    color: '#38bdf8',
+    principleVerse: 'Den gracias al Señor, porque Él es bueno.',
+    principleRef: 'Salmo 136:1',
+    scene:
+      'Ves una plantita seca en el jardín y la llave del agua abierta desperdiciándose. Nadie te pidió arreglarlo, pero tú sí lo notaste.',
+    question: '¿Qué haces con ese regalo de Dios?',
+    choices: [
+      {
+        label: 'Cerrar la llave, regar la plantita y dar gracias por la naturaleza.',
+        endingTitle: 'Cuidando la creación',
+        endingText:
+          'La plantita levanta sus hojas al día siguiente y el agua se guarda para todos. Cuidar la tierra es una forma de agradecer a Dios.',
+        virtue: 'Gratitud y cuidado',
+        socraticQuestion: '¿De qué forma pequeña podemos agradecer hoy por la creación de Dios?',
+        socraticOptions: [
+          'Cuidando el agua y la luz en casa.',
+          'Tratando con ternura a los animales.',
+          'Dando gracias antes de comer.',
+        ],
+        synergyBonus: 5,
+      },
+      {
+        label: 'Seguir caminando porque no fui yo quien abrió la llave.',
+        endingTitle: 'Ojos que sí pueden ayudar',
+        endingText:
+          'Al volver, el charco se hizo grande. Descubres que cuidar lo que Dios creó es tarea bonita de todos, aunque no lo hayamos desordenado nosotros.',
+        virtue: 'Mayordomía',
+        socraticQuestion: '¿Qué pasa en nuestra casa cuando todos cuidamos las cosas juntos?',
+        socraticOptions: [
+          'Todo dura más y se ve bonito.',
+          'Nos ayudamos unos a otros.',
+          'Mostramos gratitud con acciones.',
         ],
         synergyBonus: 3,
       },
@@ -456,7 +587,7 @@ export const SOCIAL_CONFLICTS: SocialConflict[] = [
     otherName: 'Tu hermano',
     options: [
       {
-        dialogue: '"Perdón, fue sin querer. ¿Te ayudo a reconstruirla conmigo?"',
+        dialogue: '"Perdón, fue sin querer. ¿Te ayudo a reconstruirla?"',
         assertive: true,
         synergy: 6,
         outcome: 'Juntos arman una torre todavía más fuerte y se dan la mano.',
@@ -480,7 +611,7 @@ export const OFFLINE_MISSIONS: Array<{
   badge: string;
 }> = [
   {
-    title: 'Pregunta mágica en familia',
+    title: 'Pregunta luminosa en familia',
     task: 'Pregúntale a alguien de tu familia: "¿Qué fue lo más bonito de tu día hoy?" y escucha su respuesta con atención.',
     duration: '2 min',
     badge: 'Corazón atento',

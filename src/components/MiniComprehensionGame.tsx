@@ -160,9 +160,9 @@ export const MiniComprehensionGame: React.FC<MiniComprehensionGameProps> = ({
     : `Acomoda la palabra "${TENSE_CARDS[tenseStep].verb}" en su vagón.`;
 
   return (
-    <div className="anim-pop-in rounded-3xl border border-indigo-400/40 bg-[#0d1735] p-4 sm:p-6 shadow-xl">
-      <div className="flex items-center gap-2 text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-2">
-        <Moon className="w-4 h-4 fill-indigo-300/30" />
+    <div className="anim-pop-in rounded-3xl holo-panel-violet holo-brackets-violet p-4 sm:p-6">
+      <div className="flex items-center gap-2 text-violet-200 text-xs font-bold uppercase tracking-wider mb-2">
+        <Moon className="w-4 h-4 fill-violet-300/30" />
         Luna Didáctica · Sin reloj
       </div>
       <h2 className="font-display text-xl sm:text-2xl font-bold text-white mb-3">{title}</h2>

@@ -99,7 +99,7 @@ export const GalacticChestModal: React.FC<GalacticChestModalProps> = ({
       aria-modal="true"
       aria-label="Cofre Galáctico"
     >
-      <div className="anim-pop-in w-full max-w-md rounded-3xl border border-amber-300/40 bg-[#0d1735] p-6 text-center shadow-2xl">
+      <div className="anim-pop-in w-full max-w-md rounded-3xl holo-panel-gold holo-brackets-gold p-6 text-center">
         <div className="inline-flex items-center gap-1.5 text-amber-300 text-xs font-semibold uppercase tracking-wider mb-1">
           <Sparkles className="w-4 h-4" />
           Dominio 100% logrado
@@ -168,7 +168,7 @@ export const GalacticChestModal: React.FC<GalacticChestModalProps> = ({
             </button>
           ) : (
             <div className="anim-pop-in flex flex-col items-center gap-3">
-              <div className="relative rounded-2xl border border-amber-300/40 bg-[#081128] px-6 py-4">
+              <div className="relative rounded-2xl holo-well border border-amber-300/45 px-6 py-4">
                 {reward.kind === 'stars' ? (
                   <div className="flex flex-col items-center gap-2 py-2">
                     <Star className="w-16 h-16 text-amber-300 fill-amber-300" />

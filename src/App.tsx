@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { AppScreen, GALAXY_META, GalaxyType, MissionMode, ParentSettings, Profile } from './types';
+import { AppScreen, GALAXY_META, GalaxyType, MissionMode, ParentSettings, Profile, SessionMode } from './types';
 import {
   checkAndUnlockBadges,
   createDefaultProfile,
@@ -37,8 +37,12 @@ import { SocialSimScreen } from './screens/SocialSimScreen';
 import { DrawingDiaryScreen } from './screens/DrawingDiaryScreen';
 import { StoryStudioScreen } from './screens/StoryStudioScreen';
 import { DuoTeamScreen } from './screens/DuoTeamScreen';
+import { BibleStoriesScreen } from './screens/BibleStoriesScreen';
+import { PeaceCornerScreen } from './screens/PeaceCornerScreen';
+import { ScienceScreen } from './screens/ScienceScreen';
 import { PianoTilesGame } from './components/PianoTilesGame';
 import { appendDiscovery } from './lib/storage';
+import { VISUAL_ASSETS } from './lib/visualAssets';
 
 export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => loadProfiles());
@@ -54,6 +58,7 @@ export default function App() {
   const [chestTopicLabel, setChestTopicLabel] = useState<string | null>(null);
   const [arcadeSeconds, setArcadeSeconds] = useState(35);
   const [raceBonus, setRaceBonus] = useState(false);
+  const [sessionMode, setSessionMode] = useState<SessionMode>('home');
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
 
   const activeProfile = profiles.find((p) => p.id === activeId) || null;
@@ -77,6 +82,7 @@ export default function App() {
       voiceRate: settings.voiceRate,
     });
     setSfxEnabled(settings.sfxEnabled);
+    document.documentElement.classList.toggle('calm-sensory', Boolean(settings.calmMode));
   }, [settings]);
 
   useEffect(() => subscribeVoicesChanged(setVoices), []);
@@ -267,10 +273,21 @@ export default function App() {
       screen === 'drawing' ||
       screen === 'stories' ||
       screen === 'duo' ||
-      screen === 'music_tiles');
+      screen === 'music_tiles' ||
+      screen === 'bible' ||
+      screen === 'peace' ||
+      screen === 'science');
 
   return (
-    <div className="relative min-h-dvh text-slate-100">
+    <div className="cockpit-bg relative min-h-dvh text-slate-100">
+      <div className="cockpit-photo-layer" aria-hidden="true">
+        <img
+          src={VISUAL_ASSETS.cockpitBackdrop}
+          alt=""
+          className="w-full h-full object-cover opacity-55"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#040916]/50 via-[#040916]/40 to-[#040916]/75" />
+      </div>
       <div className="star-layer" aria-hidden="true" />
 
       {showChrome && activeProfile && (
@@ -278,6 +295,14 @@ export default function App() {
           profile={activeProfile}
           settings={settings}
           voices={voices}
+          sessionMode={sessionMode}
+          onChangeSessionMode={(nextMode) => {
+            setSessionMode(nextMode);
+            if (screen !== 'hub') {
+              cancelSpeech();
+              setScreen('hub');
+            }
+          }}
           onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
           onToggleVoice={() => setSettings((s) => ({ ...s, voiceEnabled: !s.voiceEnabled }))}
           onSwitchProfile={() => {
@@ -298,6 +323,7 @@ export default function App() {
       ) : screen === 'hub' ? (
         <HubScreen
           profile={activeProfile}
+          sessionMode={sessionMode}
           dailyLimitReached={dailyLimitReached}
           remainingMinutes={remainingMinutes}
           onOpenGalaxy={handleOpenGalaxy}
@@ -365,6 +391,34 @@ export default function App() {
           onUpdateProfile={updateActiveProfile}
           onBack={() => setScreen('hub')}
         />
+      ) : screen === 'bible' ? (
+        <BibleStoriesScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'peace' ? (
+        <PeaceCornerScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onOpenDrawing={() => setScreen('drawing')}
+          onOpenCalm={() => setScreen('calm')}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'science' ? (
+        <ScienceScreen
+          profile={activeProfile}
+          onBack={() => setScreen('hub')}
+          onRewardStars={(stars, factTitle) => {
+            updateActiveProfile((p) => ({
+              ...p,
+              stars: p.stars + stars,
+              curiosityCount: (p.curiosityCount || 0) + 1,
+              discoveryNodes: appendDiscovery(p, `Ciencia real: ${factTitle}`, 'discovery'),
+            }));
+            notify(`¡Ganaste +${stars} estrellas de ciencia!`, 'ok');
+          }}
+        />
       ) : screen === 'galaxy' ? (
         <GalaxyMapScreen
           profile={activeProfile}
@@ -413,6 +467,7 @@ export default function App() {
           planetId={missionPlanetId}
           missionMode={missionMode}
           levelOverride={missionLevelOverride}
+          calmMode={Boolean(settings.calmMode)}
           onUpdateProfile={updateActiveProfile}
           onTopicMastered={handleTopicMastered}
           onFinish={handleMissionFinish}
@@ -481,7 +536,10 @@ export default function App() {
             screen === 'drawing' ||
             screen === 'stories' ||
             screen === 'duo' ||
-            screen === 'music_tiles'
+            screen === 'music_tiles' ||
+            screen === 'bible' ||
+            screen === 'peace' ||
+            screen === 'science'
               ? 'hub'
               : screen
           }

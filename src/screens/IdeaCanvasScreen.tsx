@@ -190,7 +190,7 @@ export const IdeaCanvasScreen: React.FC<IdeaCanvasScreenProps> = ({
         compact
       />
 
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-3.5 sm:p-4 space-y-3">
+      <section className="rounded-3xl holo-panel-emerald holo-brackets-emerald p-3.5 sm:p-4 space-y-3">
         {/* Colors & tools */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -239,7 +239,7 @@ export const IdeaCanvasScreen: React.FC<IdeaCanvasScreenProps> = ({
         </div>
 
         {/* Drawing canvas */}
-        <div className="rounded-2xl overflow-hidden border border-slate-700/80 bg-[#081128] touch-none">
+        <div className="rounded-2xl overflow-hidden holo-well touch-none">
           <canvas
             ref={canvasRef}
             width={640}
@@ -319,7 +319,7 @@ export const IdeaCanvasScreen: React.FC<IdeaCanvasScreenProps> = ({
             {[...profile.savedIdeas].reverse().map((idea) => (
               <div
                 key={idea.id}
-                className="rounded-2xl border border-slate-800 bg-[#0d1735]/85 p-2 space-y-1.5"
+                className="rounded-2xl holo-panel p-2 space-y-1.5"
               >
                 {idea.dataUrl && (
                   <img

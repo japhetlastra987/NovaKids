@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React from 'react';
+import { VISUAL_ASSETS } from '../lib/visualAssets';
 
 export type CompanionMood = 'welcome' | 'celebrate' | 'encourage' | 'empathy';
 
@@ -16,25 +17,25 @@ const MOOD_ACCENT: Record<CompanionMood, { primary: string; secondary: string; g
   welcome: {
     primary: '#fde047',
     secondary: '#38bdf8',
-    glow: 'rgba(253, 224, 71, 0.32)',
+    glow: 'rgba(253, 224, 71, 0.36)',
     badge: 'Estrellita',
   },
   celebrate: {
     primary: '#facc15',
     secondary: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.42)',
+    glow: 'rgba(52, 211, 153, 0.48)',
     badge: '¡Genial!',
   },
   encourage: {
     primary: '#38bdf8',
     secondary: '#a78bfa',
-    glow: 'rgba(56, 189, 248, 0.32)',
+    glow: 'rgba(56, 189, 248, 0.36)',
     badge: 'Tú puedes',
   },
   empathy: {
     primary: '#fb7185',
     secondary: '#fde047',
-    glow: 'rgba(251, 113, 133, 0.28)',
+    glow: 'rgba(251, 113, 133, 0.34)',
     badge: 'Paso a paso',
   },
 };
@@ -57,8 +58,6 @@ export const CompanionGuide: React.FC<CompanionGuideProps> = ({
   className = '',
   burstKey = 0,
 }) => {
-  const rawId = useId();
-  const uid = rawId.replace(/:/g, '');
   const palette = MOOD_ACCENT[mood];
   const isInteractive = Boolean(onTap);
 
@@ -73,7 +72,7 @@ export const CompanionGuide: React.FC<CompanionGuideProps> = ({
       {mood === 'celebrate' && (
         <div
           key={`burst-${burstKey}`}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center z-20"
           aria-hidden="true"
         >
           {BURST_PARTICLES.map((p, idx) => (
@@ -99,145 +98,20 @@ export const CompanionGuide: React.FC<CompanionGuideProps> = ({
         </div>
       )}
 
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 112 112"
-        aria-label={`Estrellita ${mood}`}
-        className="drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+      <div
+        className="w-full h-full rounded-full overflow-hidden border-2 bg-[#060d21] transition-all"
+        style={{
+          borderColor: palette.primary,
+          boxShadow: `0 0 18px ${palette.glow}, inset 0 0 10px rgba(255,255,255,0.16)`,
+        }}
       >
-        <defs>
-          <radialGradient id={`cg-glow-${uid}`} cx="50%" cy="46%" r="50%">
-            <stop offset="0%" stopColor={palette.primary} stopOpacity="0.45" />
-            <stop offset="100%" stopColor={palette.primary} stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={`cg-body-${uid}`} cx="38%" cy="30%" r="72%">
-            <stop offset="0%" stopColor="#fef9c3" />
-            <stop offset="52%" stopColor={mood === 'empathy' ? '#fda4af' : '#fde047'} />
-            <stop offset="100%" stopColor={mood === 'empathy' ? '#fb7185' : '#f59e0b'} />
-          </radialGradient>
-          <linearGradient id={`cg-ring-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={palette.secondary} />
-            <stop offset="100%" stopColor={palette.primary} />
-          </linearGradient>
-        </defs>
-
-        {/* Soft ambient halo */}
-        <circle cx="56" cy="54" r="50" fill={`url(#cg-glow-${uid})`} />
-
-        {/* Ground shadow */}
-        <ellipse cx="56" cy="99" rx="22" ry="5" fill="#020617" opacity="0.48" />
-
-        {/* Orbital halo ring */}
-        <ellipse
-          cx="56"
-          cy="56"
-          rx="42"
-          ry="13"
-          fill="none"
-          stroke={`url(#cg-ring-${uid})`}
-          strokeWidth="3"
-          opacity="0.55"
-          transform="rotate(-14 56 56)"
+        <img
+          src={VISUAL_ASSETS.estrellitaMascot}
+          alt={`Estrellita ${mood}`}
+          className="w-full h-full object-cover scale-[1.18]"
+          draggable={false}
         />
-
-        {/* Little left arm (waves during welcome & celebrate) */}
-        <g className={mood === 'welcome' || mood === 'celebrate' ? 'anim-arm-wave' : ''}>
-          <path
-            d="M27,61 Q14,50 18,39 Q24,35 28,45 Q31,52 34,58 Z"
-            fill={`url(#cg-body-${uid})`}
-            stroke="#fff7ed"
-            strokeWidth="1.6"
-          />
-          <circle cx="20" cy="40" r="3.6" fill="#fef08a" />
-        </g>
-
-        {/* Right arm */}
-        <path
-          d={
-            mood === 'celebrate'
-              ? 'M85,61 Q98,48 94,37 Q88,33 84,43 Q81,50 78,58 Z'
-              : 'M84,60 Q95,64 93,74 Q89,78 83,72 Z'
-          }
-          fill={`url(#cg-body-${uid})`}
-          stroke="#fff7ed"
-          strokeWidth="1.6"
-        />
-
-        {/* Chibi rounded star body */}
-        <path
-          d="M56,14 C62,14 66,30 71,35 C76,40 94,41 96,47 C98,53 84,63 82,70 C80,77 86,93 80,97 C74,101 62,89 56,89 C50,89 38,101 32,97 C26,93 32,77 30,70 C28,63 14,53 16,47 C18,41 36,40 41,35 C46,30 50,14 56,14 Z"
-          fill={`url(#cg-body-${uid})`}
-          stroke="#fffbeb"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-
-        {/* Glossy forehead highlight */}
-        <path
-          d="M42,39 Q50,28 62,31"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="3.8"
-          strokeLinecap="round"
-          opacity="0.6"
-        />
-
-        {/* Cozy visor headband */}
-        <path
-          d="M36,46 Q56,39 76,46"
-          fill="none"
-          stroke={palette.secondary}
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          opacity="0.9"
-        />
-        <circle cx="56" cy="42.5" r="3.4" fill="#ffffff" stroke={palette.secondary} strokeWidth="1.6" />
-
-        {/* Rosy cheeks */}
-        <ellipse cx="38" cy="63" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.48" />
-        <ellipse cx="74" cy="63" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.48" />
-
-        {/* Eyes by emotion */}
-        {mood === 'celebrate' ? (
-          <g>
-            <path d="M40,56 Q46,48 52,56" fill="none" stroke="#1e293b" strokeWidth="3.6" strokeLinecap="round" />
-            <path d="M60,56 Q66,48 72,56" fill="none" stroke="#1e293b" strokeWidth="3.6" strokeLinecap="round" />
-          </g>
-        ) : mood === 'empathy' ? (
-          <g className="anim-blink">
-            <ellipse cx="46" cy="56" rx="4.6" ry="5.2" fill="#1e293b" />
-            <ellipse cx="66" cy="56" rx="4.6" ry="5.2" fill="#1e293b" />
-            <circle cx="44.5" cy="54" r="1.9" fill="#ffffff" />
-            <circle cx="64.5" cy="54" r="1.9" fill="#ffffff" />
-            <path d="M40,49 L49,47" stroke="#9f1239" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M72,49 L63,47" stroke="#9f1239" strokeWidth="2.1" strokeLinecap="round" />
-          </g>
-        ) : (
-          <g className="anim-blink">
-            <ellipse cx="46" cy="55" rx="4.8" ry="5.6" fill="#0f172a" />
-            <ellipse cx="66" cy="55" rx="4.8" ry="5.6" fill="#0f172a" />
-            <circle cx="44.2" cy="52.8" r="2" fill="#ffffff" />
-            <circle cx="64.2" cy="52.8" r="2" fill="#ffffff" />
-            <circle cx="47.4" cy="57.2" r="1" fill="#fde047" />
-            <circle cx="67.4" cy="57.2" r="1" fill="#fde047" />
-          </g>
-        )}
-
-        {/* Mouth by emotion */}
-        {mood === 'celebrate' && (
-          <path d="M46,66 Q56,81 66,66 Z" fill="#9f1239" stroke="#1e293b" strokeWidth="2.2" strokeLinejoin="round" />
-        )}
-        {mood === 'welcome' && (
-          <path d="M47,66 Q56,77 65,66" fill="none" stroke="#1e293b" strokeWidth="3.2" strokeLinecap="round" />
-        )}
-        {mood === 'encourage' && (
-          <path d="M49,68 Q56,74 63,67" fill="none" stroke="#1e293b" strokeWidth="3" strokeLinecap="round" />
-        )}
-        {mood === 'empathy' && (
-          <path d="M49,70 Q56,65 63,70" fill="none" stroke="#1e293b" strokeWidth="2.8" strokeLinecap="round" />
-        )}
-      </svg>
+      </div>
     </div>
   );
 
@@ -259,14 +133,14 @@ export const CompanionGuide: React.FC<CompanionGuideProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-3 ${compact ? 'p-2.5' : 'p-3.5 sm:p-4'} rounded-2xl border ${
+      className={`flex items-center gap-3 ${compact ? 'p-2.5 sm:p-3' : 'p-3.5 sm:p-4'} rounded-2xl border ${
         mood === 'celebrate'
-          ? 'bg-amber-400/10 border-amber-300/35'
+          ? 'holo-panel-gold'
           : mood === 'empathy'
-          ? 'bg-rose-500/10 border-rose-300/30'
+          ? 'holo-panel-violet border-rose-300/40'
           : mood === 'encourage'
-          ? 'bg-cyan-400/10 border-cyan-300/30'
-          : 'bg-[#0d1735]/90 border-slate-700/75'
+          ? 'holo-panel border-cyan-300/40'
+          : 'holo-panel border-amber-300/35'
       } ${className}`}
     >
       {isInteractive ? (

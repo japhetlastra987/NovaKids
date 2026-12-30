@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Compass, Heart, Sparkles } from 'lucide-react';
+import { ArrowLeft, Compass, Heart, Sparkles, Volume2 } from 'lucide-react';
 import { Profile } from '../types';
 import { ETHICS_STORIES, EthicsBranchChoice, EthicsStory } from '../lib/humanistContent';
 import { CompanionGuide } from '../components/CompanionGuide';
@@ -75,7 +75,7 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
           Mi Brújula Ética
         </button>
 
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/95 p-5 sm:p-6 space-y-5">
+        <section className="rounded-3xl holo-panel-gold holo-brackets-gold p-5 sm:p-6 space-y-5">
           <div>
             <span
               className="text-xs font-semibold uppercase tracking-wide"
@@ -86,6 +86,19 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
               {activeStory.title}
             </h1>
+            {activeStory.principleVerse && (
+              <button
+                type="button"
+                onClick={() => speakText(`${activeStory.principleVerse} ${activeStory.principleRef || ''}`, 0.9)}
+                className="mt-2 inline-flex items-center gap-2 text-left text-xs sm:text-sm text-amber-200/90 hover:text-amber-100"
+              >
+                <Volume2 className="w-4 h-4 shrink-0 text-amber-300" />
+                <span>
+                  “{activeStory.principleVerse}”{' '}
+                  <span className="text-slate-400">({activeStory.principleRef})</span>
+                </span>
+              </button>
+            )}
           </div>
 
           {!branch ? (
@@ -107,7 +120,7 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
                     key={ch.label}
                     type="button"
                     onClick={() => pickBranch(ch)}
-                    className="w-full min-h-[60px] rounded-2xl border border-slate-700 bg-[#081128] hover:border-amber-300/70 p-4 text-left text-sm sm:text-base font-medium text-white transition active:scale-[0.99]"
+                    className="w-full min-h-[60px] rounded-2xl holo-card-btn hover:border-amber-300/70 p-4 text-left text-sm sm:text-base font-medium text-white transition active:scale-[0.99]"
                   >
                     {ch.label}
                   </button>
@@ -124,6 +137,11 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
                 <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
                   {branch.endingText}
                 </p>
+                {activeStory.principleVerse && (
+                  <p className="text-xs sm:text-sm text-amber-200 pt-1 border-t border-amber-400/20">
+                    Principio bíblico: “{activeStory.principleVerse}” ({activeStory.principleRef})
+                  </p>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -224,7 +242,7 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
               className={`rounded-3xl border p-5 text-left flex flex-col justify-between gap-4 transition hover:scale-[1.01] active:scale-[0.98] ${
                 done
                   ? 'border-amber-400/45 bg-amber-400/10'
-                  : 'border-slate-800 bg-[#0d1735]/90 hover:border-amber-300/50'
+                  : 'holo-panel-gold hover:border-amber-300/70'
               }`}
             >
               <div>
@@ -240,6 +258,11 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
                 <h2 className="font-display text-lg font-bold text-white mt-1">
                   {story.title}
                 </h2>
+                {story.principleRef && (
+                  <p className="text-xs text-slate-400 mt-1">
+                    {story.principleRef}
+                  </p>
+                )}
               </div>
               <div className="text-xs font-semibold text-slate-300">
                 {done ? 'Explorada · Volver a leer' : 'Tocar para decidir'}

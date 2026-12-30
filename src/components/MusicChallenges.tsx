@@ -112,7 +112,7 @@ export const EchoBellsGame: React.FC<{
         </button>
       </div>
 
-      <div className="rounded-3xl bg-[#081128] border border-slate-800 p-3 sm:p-4">
+      <div className="rounded-3xl holo-well border border-cyan-300/25 p-3 sm:p-4">
         <div className="grid grid-cols-7 gap-1 sm:gap-2 items-end min-h-[156px]">
           {BELL_NOTES.map((b, idx) => {
             const active = litNote === b.id;
@@ -153,7 +153,7 @@ export const EchoBellsGame: React.FC<{
   );
 };
 
-/* ==================== PLANETA 2: EL GLUE MÁGICO (ACORDES) ==================== */
+/* ==================== PLANETA 2: EL GLUE CELESTIAL (ACORDES) ==================== */
 const GLUE_POS: Record<number, { x: number; y: number }> = {
   0: { x: 18, y: 68 },
   1: { x: 34, y: 30 },
@@ -233,7 +233,7 @@ export const MagicGlueGame: React.FC<{
         </button>
       </div>
 
-      <div className="relative rounded-3xl bg-[#081128] border border-slate-800 h-[230px] overflow-hidden">
+      <div className="relative rounded-3xl holo-well border border-cyan-300/25 h-[230px] overflow-hidden">
         {/* Luminous Glue Lines */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
           {selected.map((noteId, idx) => {
@@ -299,7 +299,7 @@ export const MagicGlueGame: React.FC<{
 
       <div className="text-center text-xs font-semibold text-cyan-200">
         {solved
-          ? `¡Glue Mágico completo! Escucha cómo cantan juntas ${targetChord.join(' + ')}.`
+          ? `¡Glue Celestial completo! Escucha cómo cantan juntas ${targetChord.join(' + ')}.`
           : `Toca las ${targetChord.length} notas amigas para unirlas con luz (${selected.length}/${targetChord.length}).`}
       </div>
     </div>
@@ -349,7 +349,7 @@ export const TensionHomeGame: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl bg-[#081128] border border-slate-800 p-4 sm:p-5 space-y-4">
+      <div className="rounded-3xl holo-well border border-cyan-300/25 p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -442,7 +442,7 @@ export const MODE_FLAVORS: Array<{
   feel: string;
 }> = [
   { key: 'jonico', label: 'Alegre', modeName: 'Jónico', color: '#facc15', emoji: '☀️', feel: 'Luminoso y feliz' },
-  { key: 'lidio', label: 'Mágico', modeName: 'Lidio', color: '#f472b6', emoji: '✨', feel: 'Soñador y brillante' },
+  { key: 'lidio', label: 'Celestial', modeName: 'Lidio', color: '#f472b6', emoji: '✨', feel: 'Soñador y brillante' },
   { key: 'mixolidio', label: 'Épico', modeName: 'Mixolidio', color: '#38bdf8', emoji: '🚀', feel: 'Aventura heroica' },
   { key: 'eolico', label: 'Misterioso', modeName: 'Eólico', color: '#a855f7', emoji: '🌙', feel: 'Suave y secreto' },
 ];
@@ -494,7 +494,7 @@ export const ModeTrainGame: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl bg-[#081128] border border-slate-800 p-4 space-y-3">
+      <div className="rounded-3xl holo-well border border-cyan-300/25 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-xs font-extrabold text-violet-300 inline-flex items-center gap-1.5">
             <TrainFront className="w-4 h-4" /> El Tren de los Sabores

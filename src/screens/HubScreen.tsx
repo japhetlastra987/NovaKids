@@ -1,41 +1,50 @@
 import React, { useState } from 'react';
 import {
+  Bell,
   BookOpen,
-  ChevronDown,
-  ChevronRight,
   Clock,
+  Compass,
+  Drum,
+  Egg,
   Film,
   Gamepad2,
   Heart,
   Lightbulb,
   Music,
   Palette,
+  Piano,
+  Rocket,
   Sigma,
   Sparkles,
+  Sun,
   Users,
-  Wind,
 } from 'lucide-react';
 import {
   AppScreen,
   EMOTION_DEFS,
-  GALAXY_META,
   GalaxyType,
   PLANET_CATALOG,
   Profile,
-  WORLD_META,
-  WORLD_ORDER,
-  WorldId,
+  SessionMode,
 } from '../types';
-import { AvatarSVG, ShipSVG } from '../components/VectorArt';
+import {
+  AvatarSVG,
+  HoloPedestal,
+  ShipSVG,
+  StationMedallionSVG,
+} from '../components/VectorArt';
 import { CosmicPetSVG, getPetStage } from '../components/CosmicPetWidget';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
 import { getRank, todayKey } from '../lib/storage';
 import { sfxTap } from '../lib/audio';
 import { speakText } from '../lib/speech';
 import { estrellitaAvatarTap } from '../lib/dialogues';
+import { BIBLE_STORIES } from '../lib/bibleContent';
+import { VISUAL_ASSETS } from '../lib/visualAssets';
 
 interface HubScreenProps {
   profile: Profile;
+  sessionMode: SessionMode;
   dailyLimitReached: boolean;
   remainingMinutes: number | null;
   onOpenGalaxy: (type: GalaxyType) => void;
@@ -47,6 +56,7 @@ interface HubScreenProps {
 
 export const HubScreen: React.FC<HubScreenProps> = ({
   profile,
+  sessionMode,
   dailyLimitReached,
   remainingMinutes,
   onOpenGalaxy,
@@ -58,7 +68,6 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [anim, setAnim] = useState<'none' | 'jump' | 'wave' | 'spin'>('none');
   const [guideMood, setGuideMood] = useState<CompanionMood>('welcome');
   const [burstKey, setBurstKey] = useState(0);
-  const [expandedWorld, setExpandedWorld] = useState<WorldId | null>('mind');
   const [bubble, setBubble] = useState(
     `¡Hola ${profile.name}! ¿A qué mundo vamos hoy?`
   );
@@ -73,6 +82,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       ? EMOTION_DEFS.find((e) => e.id === profile.dailyEmotion?.emotion)
       : undefined;
 
+  const petInfo = getPetStage(profile);
+
   const tapAvatar = () => {
     const anims: Array<'jump' | 'wave' | 'spin'> = ['jump', 'wave', 'spin'];
     const a = anims[Math.floor(Math.random() * anims.length)];
@@ -86,396 +97,625 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     setTimeout(() => setAnim('none'), 650);
   };
 
-  const getWorldProgress = (wid: WorldId): number => {
-    if (wid === 'interior') {
-      const a = profile.planetProgress.int_emotions || 0;
-      const b = profile.planetProgress.int_calm || 0;
-      return Math.round((a + b) / 2);
-    }
-    if (wid === 'mind') {
-      const list = [...PLANET_CATALOG.math, ...PLANET_CATALOG.reading, ...PLANET_CATALOG.time, ...PLANET_CATALOG.music];
-      const sum = list.reduce((acc, pl) => acc + (profile.planetProgress[pl.id] || 0), 0);
-      return Math.round(sum / Math.max(1, list.length));
-    }
-    if (wid === 'ethics') {
-      const ids = ['eth_honesty', 'eth_justice', 'eth_courage'];
-      return Math.round(ids.reduce((acc, id) => acc + (profile.planetProgress[id] || 0), 0) / ids.length);
-    }
-    const ids = ['soc_share', 'soc_listen', 'soc_help', 'soc_repair'];
-    return Math.round(ids.reduce((acc, id) => acc + (profile.planetProgress[id] || 0), 0) / ids.length);
-  };
+  // Real progress percentages for each of the 4 stations
+  const bibleDone = Object.values(profile.bibleProgress || {}).filter((lv) => lv > 0).length;
+  const faithPct = Math.round(
+    (bibleDone / Math.max(1, BIBLE_STORIES.length)) * 100
+  );
 
-  const handleWorldClick = (wid: WorldId) => {
-    sfxTap();
-    if (wid === 'ethics') {
-      onOpenScreen('ethics');
-      return;
-    }
-    if (wid === 'world') {
-      onOpenScreen('social');
-      return;
-    }
-    setExpandedWorld((prev) => (prev === wid ? null : wid));
-  };
+  const musicList = PLANET_CATALOG.music;
+  const musicPct = Math.round(
+    musicList.reduce((acc, pl) => acc + (profile.planetProgress[pl.id] || 0), 0) /
+      Math.max(1, musicList.length)
+  );
+
+  const curiousList = [...PLANET_CATALOG.math, ...PLANET_CATALOG.reading, ...PLANET_CATALOG.time];
+  const curiousPct = Math.round(
+    curiousList.reduce((acc, pl) => acc + (profile.planetProgress[pl.id] || 0), 0) /
+      Math.max(1, curiousList.length)
+  );
+
+  const adventureIds = ['soc_share', 'soc_listen', 'soc_help', 'soc_repair', 'eth_honesty', 'eth_justice'];
+  const adventurePct = Math.round(
+    adventureIds.reduce((acc, id) => acc + (profile.planetProgress[id] || 0), 0) /
+      Math.max(1, adventureIds.length)
+  );
 
   return (
-    <main className="relative z-10 mx-auto max-w-5xl px-4 pt-5 pb-24">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Living Avatar & Ship Station */}
-        <section className="lg:col-span-5 rounded-3xl border border-slate-800 bg-[#0d1735]/85 p-5 sm:p-6 flex flex-col items-center text-center">
-          <div className="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>Estación AstroMente</span>
-            {remainingMinutes !== null && (
-              <span className={remainingMinutes <= 5 ? 'text-amber-300 font-medium tabular-nums' : 'tabular-nums'}>
-                Tiempo hoy: {remainingMinutes} min
-              </span>
-            )}
-          </div>
+    <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-4 pt-4 pb-24">
+      {dailyLimitReached && (
+        <div className="mb-4 rounded-2xl border border-amber-400/45 bg-amber-500/15 backdrop-blur-md px-4 py-3 text-sm text-amber-100 text-center font-medium">
+          ¡Buen viaje hoy, {profile.name}! Hora de descansar.
+        </div>
+      )}
 
-          <button
-            type="button"
-            onClick={tapAvatar}
-            aria-label="Saludar a tu avatar"
-            className="relative group my-1 p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 active:scale-95 transition-transform"
-          >
-            <div
-              className={
-                anim === 'jump'
-                  ? 'anim-jump'
-                  : anim === 'wave'
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        {/* ==================== LEFT COLUMN: MI BASE ESPACIAL ==================== */}
+        <section className="lg:col-span-4 holo-panel holo-brackets rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-full flex items-center justify-between gap-2 mb-1">
+              <h1 className="font-display text-lg font-bold text-white tracking-tight">
+                Mi Base Espacial
+              </h1>
+              {remainingMinutes !== null ? (
+                <span className="text-[11px] font-medium text-cyan-200 tabular-nums">
+                  {remainingMinutes} min hoy
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenConstellations();
+                  }}
+                  className="text-[11px] font-semibold text-cyan-200 hover:text-white inline-flex items-center gap-1"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Mapa
+                </button>
+              )}
+            </div>
+
+            {/* Floating Avatar above glowing holographic pedestal */}
+            <button
+              type="button"
+              onClick={tapAvatar}
+              aria-label="Saludar a tu avatar"
+              className="relative group flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-full active:scale-95 transition-transform pt-1"
+            >
+              <div
+                className={`relative z-10 -mb-6 ${
+                  anim === 'jump'
+                    ? 'anim-jump'
+                    : anim === 'wave'
                     ? 'anim-wave'
                     : anim === 'spin'
-                      ? 'anim-spin'
-                      : 'anim-float'
-              }
-            >
-              <AvatarSVG avatar={profile.avatar} size={142} mood={anim !== 'none' ? 'happy' : 'normal'} />
-            </div>
-          </button>
-
-          {/* Living Evolving Cosmic Pet badge */}
-          {(() => {
-            const petInfo = getPetStage(profile);
-            return (
-              <button
-                type="button"
-                onClick={onOpenHangar}
-                className="mb-2 inline-flex items-center gap-2 px-3 py-1 rounded-2xl border border-violet-400/35 bg-violet-500/15 hover:bg-violet-500/25 transition"
+                    ? 'anim-spin'
+                    : 'anim-float'
+                }`}
               >
-                <CosmicPetSVG stage={petInfo.stage} size={32} />
-                <span className="text-xs font-bold text-violet-200">{petInfo.label}</span>
-              </button>
-            );
-          })()}
+                <AvatarSVG
+                  avatar={profile.avatar}
+                  size={134}
+                  mood={anim !== 'none' ? 'happy' : 'normal'}
+                />
+              </div>
+              <HoloPedestal color={profile.avatar.color || '#22d3ee'} size={156} />
+            </button>
 
-          <div className="w-full text-left mt-1">
-            <CompanionGuide
-              mood={guideMood}
-              message={bubble}
-              size={58}
-              compact
-              burstKey={burstKey}
-              onTap={tapAvatar}
-            />
-          </div>
-
-          {/* Subtle emotional & synergy summary */}
-          <div className="w-full mt-4 flex items-center justify-between gap-2 text-xs">
+            {/* Evolving Cosmic Pet Pill */}
             <button
               type="button"
               onClick={() => {
                 sfxTap();
-                onOpenScreen('emotions');
+                onOpenHangar();
               }}
-              className="flex-1 min-h-[42px] px-3 rounded-xl border border-slate-700/80 bg-[#081128] flex items-center justify-center gap-2 text-slate-200 hover:border-emerald-400/50 transition"
+              className="mt-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-300/35 bg-[#091532]/85 hover:border-cyan-300/70 transition"
             >
-              <span
-                className="w-3 h-3 rounded-full shrink-0"
-                style={{ backgroundColor: todayEmotionDef?.color || '#64748b' }}
-              />
-              <span className="truncate font-medium">
-                {todayEmotionDef ? todayEmotionDef.label : '¿Cómo te sientes?'}
+              <CosmicPetSVG stage={petInfo.stage} size={24} />
+              <span className="text-xs font-bold text-white">{petInfo.label}</span>
+              <span className="w-12 h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${Math.max(15, petInfo.progress)}%`,
+                    background: 'linear-gradient(90deg, #38bdf8, #a78bfa, #facc15)',
+                  }}
+                />
               </span>
             </button>
-            <div className="min-h-[42px] px-3 rounded-xl border border-rose-400/30 bg-rose-500/10 flex items-center gap-1.5 text-rose-200 font-semibold tabular-nums shrink-0">
-              <Heart className="w-3.5 h-3.5 fill-rose-300 text-rose-300" />
-              {profile.synergyPoints || 0} Sinergia
-            </div>
-          </div>
 
-          <div className="w-full mt-4 pt-4 border-t border-slate-800/80">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span style={{ color: rank.color }} className="font-semibold">
-                Rango: {rank.title}
-              </span>
-              <span className="text-slate-400 tabular-nums">
-                {rank.nextStars ? `${profile.stars} / ${rank.nextStars} estrellas` : 'Rango máximo'}
-              </span>
+            {/* Integrated Estrellita Greeting Card */}
+            <div className="w-full text-left mt-3">
+              <CompanionGuide
+                mood={guideMood}
+                message={bubble}
+                size={50}
+                compact
+                burstKey={burstKey}
+                onTap={tapAvatar}
+              />
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-950 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${progressPct}%`,
-                  background: 'linear-gradient(90deg, #22d3ee, #34d399, #facc15)',
+
+            {/* Emotion & Synergy Pills */}
+            <div className="w-full mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('emotions');
                 }}
-              />
+                className="min-h-[40px] px-2.5 rounded-xl border border-amber-300/30 bg-[#08132d]/80 hover:border-amber-300/65 flex items-center justify-center gap-1.5 text-xs font-semibold text-white transition"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: todayEmotionDef?.color || '#facc15' }}
+                />
+                <span className="truncate">
+                  {todayEmotionDef ? todayEmotionDef.label : 'Alegría'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('ethics');
+                }}
+                className="min-h-[40px] px-2.5 rounded-xl border border-rose-300/30 bg-rose-500/10 hover:border-rose-300/65 flex items-center justify-center gap-1.5 text-xs font-semibold text-rose-100 tabular-nums transition"
+              >
+                <Heart className="w-3.5 h-3.5 fill-rose-300 text-rose-300 shrink-0" />
+                <span className="truncate">{profile.synergyPoints || 0} Sinergia</span>
+              </button>
             </div>
           </div>
 
-          <div className="w-full mt-5 flex items-center justify-between gap-3">
-            <ShipSVG ship={profile.ship} size={92} />
-            <div className="flex-1 flex flex-col gap-2">
+          {/* Rank Progress Bar + Ship & Quick Access Grid */}
+          <div className="space-y-3 pt-3 border-t border-sky-300/15">
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-slate-200">
+                  Rango: <span style={{ color: rank.color }}>{rank.title}</span>
+                </span>
+                <span className="text-slate-300 tabular-nums font-medium">
+                  {rank.nextStars ? `${profile.stars} / ${rank.nextStars} estrellas` : 'Máximo'}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-slate-950/90 overflow-hidden border border-sky-300/15">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${Math.max(8, progressPct)}%`,
+                    background: 'linear-gradient(90deg, #22d3ee, #34d399, #facc15)',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className="shrink-0 -ml-1">
+                <ShipSVG ship={profile.ship} size={82} />
+              </div>
+              <div className="flex-1 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenHangar();
+                  }}
+                  className="holo-card-btn min-h-[40px] px-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5"
+                >
+                  <Rocket className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                  Hangar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenArcade();
+                  }}
+                  className="holo-card-btn min-h-[40px] px-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5"
+                >
+                  <Gamepad2 className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+                  Zona Arcade
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
               <button
-                onClick={onOpenHangar}
-                className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/75 text-slate-100 text-sm font-medium inline-flex items-center justify-center gap-2 hover:border-cyan-400/60 transition"
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('drawing');
+                }}
+                className="holo-card-btn min-h-[42px] px-1.5 rounded-xl text-[11px] font-semibold text-pink-100 inline-flex items-center justify-center gap-1"
               >
-                <Palette className="w-4 h-4 text-cyan-300" />
-                Hangar
+                <Palette className="w-3.5 h-3.5 text-pink-300 shrink-0" />
+                Dibujar
               </button>
               <button
-                onClick={onOpenArcade}
-                className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/75 text-slate-100 text-sm font-medium inline-flex items-center justify-center gap-2 hover:border-violet-400/60 transition"
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('stories');
+                }}
+                className="holo-card-btn min-h-[42px] px-1.5 rounded-xl text-[11px] font-semibold text-amber-100 inline-flex items-center justify-center gap-1"
               >
-                <Gamepad2 className="w-4 h-4 text-violet-300" />
-                Zona Arcade
+                <Film className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                Cuentos
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('duo');
+                }}
+                className="holo-card-btn min-h-[42px] px-1.5 rounded-xl text-[11px] font-semibold text-cyan-100 inline-flex items-center justify-center gap-1"
+              >
+                <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                En Equipo
               </button>
             </div>
-          </div>
-
-          {/* Expressive & Creative Quick Portals */}
-          <div className="w-full mt-3 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenScreen('drawing')}
-              className="min-h-[58px] px-2 rounded-2xl border border-pink-400/35 bg-pink-500/10 hover:bg-pink-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-pink-200 transition active:scale-95"
-            >
-              <Palette className="w-4 h-4" />
-              Dibujar
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenScreen('stories')}
-              className="min-h-[58px] px-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-emerald-200 transition active:scale-95"
-            >
-              <Film className="w-4 h-4" />
-              Cuentos
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenScreen('duo')}
-              className="min-h-[58px] px-2 rounded-2xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-amber-200 transition active:scale-95"
-            >
-              <Users className="w-4 h-4" />
-              En Equipo
-            </button>
           </div>
         </section>
 
-        {/* Right: 4 Progressive Humanist Galaxies */}
-        <section className="lg:col-span-7">
-          <div className="flex items-end justify-between gap-2 mb-4 px-1">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Elige tu galaxia
-              </h1>
-              <p className="text-sm text-slate-400 mt-0.5">
-                Toca un mundo para jugar.
-              </p>
+        {/* ==================== RIGHT AREA: 4 HOLOGRAPHIC STATIONS (2x2) ==================== */}
+        <section className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          {/* 01 · FE Y CORAZÓN — Palabra Viva */}
+          <article
+            className={`holo-panel-gold holo-brackets-gold rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 transition ${
+              sessionMode === 'sunday' ? 'ring-2 ring-amber-300/80' : ''
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="text-[11px] font-bold tracking-wider text-amber-200 uppercase">
+                01 · Fe y Corazón
+              </div>
+              {sessionMode === 'sunday' && (
+                <span className="text-[10px] font-semibold text-amber-200">
+                  Escuelita activa
+                </span>
+              )}
             </div>
-            <button
-              onClick={onOpenConstellations}
-              className="min-h-[44px] px-3 rounded-xl border border-amber-400/35 bg-amber-400/10 text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-amber-400/20 transition whitespace-nowrap shrink-0"
-            >
-              <Sparkles className="w-4 h-4" />
-              Mapa
-            </button>
-          </div>
 
-          {dailyLimitReached && (
-            <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
-              ¡Buen viaje hoy, {profile.name}! Hora de descansar.
-            </div>
-          )}
-
-          <div className="space-y-3.5">
-            {WORLD_ORDER.map((wid) => {
-              const w = WORLD_META[wid];
-              const pct = getWorldProgress(wid);
-              const isExpandable = wid === 'interior' || wid === 'mind';
-              const isOpen = expandedWorld === wid;
-
-              return (
-                <div
-                  key={wid}
-                  className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 overflow-hidden transition hover:border-slate-700"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleWorldClick(wid)}
-                    className="group w-full text-left p-3.5 sm:p-4 flex items-center gap-4 hover:bg-[#122047]/80 transition active:scale-[0.99]"
-                  >
-                    <div className="relative shrink-0 w-20 h-20 rounded-2xl overflow-hidden bg-[#0b122b] border border-slate-700/60">
-                      <img
-                        src={w.image}
-                        alt={w.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
+            <div className="grid grid-cols-12 gap-3 items-center flex-1">
+              <div className="col-span-5 flex items-center justify-center">
+                <div className="w-[116px] h-[116px] rounded-full overflow-hidden border border-amber-300/45 shadow-[0_0_24px_rgba(250,204,21,0.3)] bg-[#060d21]">
+                  <img
+                    src={VISUAL_ASSETS.stationFaith}
+                    alt="Palabra Viva"
+                    className="w-full h-full object-cover scale-[1.08]"
+                  />
+                </div>
+              </div>
+              <div className="col-span-7 flex flex-col gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-white leading-tight">
+                    Palabra Viva
+                  </h2>
+                  <p className="text-xs text-amber-100/80 mt-0.5">
+                    Historias, canciones y oración
+                  </p>
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-amber-200/90 tabular-nums mb-1">
+                      <span>{faithPct}% completado</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-950/80 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(faithPct > 0 ? 8 : 0, faithPct)}%`,
+                          background: 'linear-gradient(90deg, #fbbf24, #fef08a)',
                         }}
                       />
                     </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5">
-                        <span style={{ color: w.accent }} className="font-semibold">
-                          0{w.order}. {w.inspiration}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{w.subLabel}</span>
-                      </div>
-                      <h2 className="font-display text-lg sm:text-xl font-semibold text-white mt-0.5 truncate">
-                        {w.title}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-300 mt-0.5 line-clamp-1">
-                        {w.subtitle}
-                      </p>
-
-                      <div className="mt-2.5 flex items-center gap-2.5">
-                        <div className="flex-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{
-                              width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`,
-                              backgroundColor: pct >= 100 ? '#facc15' : w.accent,
-                            }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-300 tabular-nums">
-                          {pct}%
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-center justify-center text-slate-300 group-hover:bg-cyan-400 group-hover:text-slate-950 group-hover:border-cyan-400 transition">
-                      {isExpandable && isOpen ? (
-                        <ChevronDown className="w-5 h-5" />
-                      ) : (
-                        <ChevronRight className="w-5 h-5" />
-                      )}
-                    </div>
-                  </button>
-
-                  {/* Expanded submenu for Mi Mundo Interior */}
-                  {wid === 'interior' && isOpen && (
-                    <div className="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-slate-800/80 bg-[#081128]/60">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfxTap();
-                          onOpenScreen('emotions');
-                        }}
-                        className="min-h-[60px] p-3.5 rounded-2xl border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/15 text-left flex items-center gap-3 transition"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
-                          <Heart className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-display text-sm font-bold text-white">Planeta Emociones</div>
-                          <div className="text-[11px] text-slate-300">Termómetro por colores</div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfxTap();
-                          onOpenScreen('calm');
-                        }}
-                        className="min-h-[60px] p-3.5 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/15 text-left flex items-center gap-3 transition"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center shrink-0">
-                          <Wind className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-display text-sm font-bold text-white">Planeta Calma</div>
-                          <div className="text-[11px] text-slate-300">Estrella y caja de calma</div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Expanded submenu for Mi Mente Exploradora */}
-                  {wid === 'mind' && isOpen && (
-                    <div className="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-slate-800/80 bg-[#081128]/60">
-                      {(
-                        [
-                          { id: 'math', icon: Sigma, label: 'Matemáticas', sub: 'Conteo a fracciones' },
-                          { id: 'reading', icon: BookOpen, label: 'Letras y Voz', sub: 'Sílabas, cuentos y voz' },
-                          { id: 'time', icon: Clock, label: 'Tiempo', sub: 'Ayer, Hoy y Mañana' },
-                          { id: 'music', icon: Music, label: 'Galaxia Sonora', sub: 'Campanitas y música' },
-                        ] as const
-                      ).map((sub) => {
-                        const g = GALAXY_META[sub.id];
-                        const Icon = sub.icon;
-                        const mastered = PLANET_CATALOG[sub.id].filter(
-                          (pl) => (profile.planetProgress[pl.id] || 0) >= 100
-                        ).length;
-                        return (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            onClick={() => {
-                              sfxTap();
-                              onOpenGalaxy(sub.id);
-                            }}
-                            className="min-h-[60px] p-3 rounded-2xl border border-slate-700/80 bg-[#0d1735] hover:border-cyan-400/50 text-left flex items-center gap-3 transition"
-                          >
-                            <div
-                              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                              style={{ backgroundColor: `${g.accent}22`, color: g.accent }}
-                            >
-                              <Icon className="w-5 h-5" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="font-display text-sm font-bold text-white truncate">
-                                {sub.label}
-                              </div>
-                              <div className="text-[11px] text-slate-400 truncate">
-                                {sub.sub} · {mastered}/{PLANET_CATALOG[sub.id].length}
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfxTap();
-                          onOpenScreen('ideacanvas');
-                        }}
-                        className="min-h-[60px] p-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 text-left flex items-center gap-3 transition"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
-                          <Lightbulb className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="font-display text-sm font-bold text-amber-100 truncate">
-                            Laboratorio de Ideas
-                          </div>
-                          <div className="text-[11px] text-amber-200/80 truncate">
-                            Lienzo de creación libre
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="space-y-1.5 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('bible');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-amber-300/35 bg-amber-500/12 hover:bg-amber-500/22 text-left text-xs font-semibold text-amber-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Historias Ilustradas</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('peace');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-amber-300/35 bg-amber-500/12 hover:bg-amber-500/22 text-left text-xs font-semibold text-amber-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Versículos Cantados</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('peace');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-amber-300/35 bg-amber-500/12 hover:bg-amber-500/22 text-left text-xs font-semibold text-amber-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Heart className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Hablar con Dios</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 02 · ESTUDIO SONORO — Música y Ritmo */}
+          <article
+            className={`holo-panel-music holo-brackets rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 transition ${
+              sessionMode === 'music' ? 'ring-2 ring-cyan-300/85' : ''
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="text-[11px] font-bold tracking-wider text-cyan-200 uppercase">
+                02 · Estudio Sonoro
+              </div>
+              {sessionMode === 'music' && (
+                <span className="text-[10px] font-semibold text-fuchsia-200">
+                  Acceso libre
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-12 gap-3 items-center flex-1">
+              <div className="col-span-5 flex flex-col items-center gap-2">
+                <div className="w-[112px] h-[112px] rounded-full overflow-hidden border border-cyan-300/45 shadow-[0_0_24px_rgba(34,211,238,0.3)] bg-[#060d21]">
+                  <img
+                    src={VISUAL_ASSETS.stationMusic}
+                    alt="Estudio Sonoro"
+                    className="w-full h-full object-cover scale-[1.08]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenGalaxy('music');
+                  }}
+                  className="w-full min-h-[38px] px-2.5 rounded-xl border border-cyan-300/35 bg-cyan-500/12 hover:bg-cyan-500/22 text-[11px] font-semibold text-cyan-50 inline-flex items-center justify-center gap-1.5 transition"
+                >
+                  <Piano className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                  <span className="truncate">Estudio Musical</span>
+                </button>
+              </div>
+              <div className="col-span-7 flex flex-col gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-white leading-tight">
+                    Música y Ritmo
+                  </h2>
+                  <p className="text-xs text-cyan-100/80 mt-0.5">
+                    Notas, instrumentos y creación
+                  </p>
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-cyan-200/90 tabular-nums mb-1">
+                      <span>{musicPct}% completado</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-950/80 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(musicPct > 0 ? 8 : 0, musicPct)}%`,
+                          background: 'linear-gradient(90deg, #22d3ee, #f472b6)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenGalaxy('music');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-cyan-300/35 bg-cyan-500/12 hover:bg-cyan-500/22 text-left text-xs font-semibold text-cyan-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Bell className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">7 Campanitas (DO–SI)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('music_tiles');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-fuchsia-300/35 bg-fuchsia-500/12 hover:bg-fuchsia-500/22 text-left text-xs font-semibold text-fuchsia-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Drum className="w-3.5 h-3.5 text-fuchsia-300 shrink-0" />
+                    <span className="truncate">Pulso y Ritmo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenGalaxy('music');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-cyan-300/35 bg-cyan-500/12 hover:bg-cyan-500/22 text-left text-xs font-semibold text-cyan-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Music className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Instrumentos</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 03 · DESCUBRE Y CREA — Mente Curiosa */}
+          <article className="holo-panel-emerald holo-brackets-emerald rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="text-[11px] font-bold tracking-wider text-emerald-200 uppercase">
+              03 · Descubre y Crea
+            </div>
+
+            <div className="grid grid-cols-12 gap-3 items-center flex-1">
+              <div className="col-span-5 flex flex-col items-center gap-2">
+                <div className="w-[112px] h-[112px] rounded-full overflow-hidden border border-emerald-300/45 shadow-[0_0_24px_rgba(52,211,153,0.3)] bg-[#060d21]">
+                  <img
+                    src={VISUAL_ASSETS.scienceCosmos}
+                    alt="Sistema Solar y Ciencia"
+                    className="w-full h-full object-cover object-left scale-[1.2]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenScreen('ideacanvas');
+                  }}
+                  className="w-full min-h-[38px] px-2 rounded-xl border border-emerald-300/35 bg-emerald-500/12 hover:bg-emerald-500/22 text-[11px] font-semibold text-emerald-50 inline-flex items-center justify-center gap-1 transition"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">Laboratorio de Ideas</span>
+                </button>
+              </div>
+              <div className="col-span-7 flex flex-col gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-white leading-tight">
+                    Mente Curiosa
+                  </h2>
+                  <p className="text-xs text-emerald-100/80 mt-0.5">
+                    Números, voz e ideas
+                  </p>
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-emerald-200/90 tabular-nums mb-1">
+                      <span>{curiousPct}% completado</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-950/80 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(curiousPct > 0 ? 8 : 0, curiousPct)}%`,
+                          background: 'linear-gradient(90deg, #34d399, #22d3ee)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenGalaxy('math');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-emerald-300/35 bg-emerald-500/12 hover:bg-emerald-500/22 text-left text-xs font-semibold text-emerald-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Sigma className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    <span className="truncate">Matemáticas Visuales</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenGalaxy('reading');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-emerald-300/35 bg-emerald-500/12 hover:bg-emerald-500/22 text-left text-xs font-semibold text-emerald-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Lectura y Voz</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenGalaxy('time');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-emerald-300/35 bg-emerald-500/12 hover:bg-emerald-500/22 text-left text-xs font-semibold text-emerald-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    <span className="truncate">Ayer, Hoy y Mañana</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('science');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-cyan-300/45 bg-cyan-500/18 hover:bg-cyan-500/28 text-left text-xs font-semibold text-cyan-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Datos del Universo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 04 · AVENTURA Y EQUIPO — Juego y Nave */}
+          <article className="holo-panel-violet holo-brackets-violet rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="text-[11px] font-bold tracking-wider text-violet-200 uppercase">
+              04 · Aventura y Equipo
+            </div>
+
+            <div className="grid grid-cols-12 gap-3 items-center flex-1">
+              <div className="col-span-5 flex flex-col items-center gap-2">
+                <StationMedallionSVG kind="adventure" size={116} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxTap();
+                    onOpenHangar();
+                  }}
+                  className="w-full min-h-[38px] px-2 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-[11px] font-semibold text-violet-50 inline-flex items-center justify-center gap-1 transition"
+                >
+                  <Rocket className="w-3.5 h-3.5 text-orange-300 shrink-0" />
+                  <span className="truncate">Hangar de Naves</span>
+                </button>
+              </div>
+              <div className="col-span-7 flex flex-col gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-white leading-tight">
+                    Juego y Nave
+                  </h2>
+                  <p className="text-xs text-violet-100/80 mt-0.5">
+                    Retos, equipo y recompensas
+                  </p>
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-violet-200/90 tabular-nums mb-1">
+                      <span>{adventurePct}% completado</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-950/80 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(adventurePct > 0 ? 8 : 0, adventurePct)}%`,
+                          background: 'linear-gradient(90deg, #a78bfa, #fb923c)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenArcade();
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-left text-xs font-semibold text-violet-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Gamepad2 className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+                    <span className="truncate">Zona Arcade</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenScreen('duo');
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-left text-xs font-semibold text-violet-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Users className="w-3.5 h-3.5 text-orange-300 shrink-0" />
+                    <span className="truncate">Jugar en Equipo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfxTap();
+                      onOpenHangar();
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-left text-xs font-semibold text-violet-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                  >
+                    <Egg className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Mascota Cósmica</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
         </section>
       </div>
     </main>

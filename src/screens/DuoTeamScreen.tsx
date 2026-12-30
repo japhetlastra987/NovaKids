@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Heart, RefreshCw, Sparkles, Star, Users } from 'lucide-react';
 import { EMOTION_DEFS, EmotionKey, Profile } from '../types';
-import { EmotionMonsterSVG } from '../components/VectorArt';
+import { AvatarSVG, EmotionMonsterSVG } from '../components/VectorArt';
 import { sfxGold, sfxNoteAsc, sfxOk, sfxTap } from '../lib/audio';
 import { speakText } from '../lib/speech';
 import { appendDiscovery, appendTodayActivity } from '../lib/storage';
@@ -27,18 +27,15 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
   onBack,
 }) => {
   const [tab, setTab] = useState<'sums' | 'mime'>('sums');
-
-  // Cooperative split-screen sum state
-  const [target, setTarget] = useState(() => 6 + Math.floor(Math.random() * 5)); // 6..10
-  const [p1Count, setP1Count] = useState(0); // Top player (flipped 180° option)
-  const [p2Count, setP2Count] = useState(0); // Bottom player
+  const [target, setTarget] = useState(() => 6 + Math.floor(Math.random() * 5));
+  const [p1Count, setP1Count] = useState(0);
+  const [p2Count, setP2Count] = useState(0);
   const [wonRound, setWonRound] = useState(false);
-  const [flipTop, setFlipTop] = useState(true);
-
-  // Mime card state
+  const [flipTop, setFlipTop] = useState(false);
   const [mimeIdx, setMimeIdx] = useState(0);
 
   const total = p1Count + p2Count;
+  const synergyPct = Math.min(100, Math.round((total / target) * 100));
   const currentMime = MIME_CARDS[mimeIdx];
   const currentMimeDef = EMOTION_DEFS.find((e) => e.id === currentMime.emotion) || EMOTION_DEFS[0];
 
@@ -75,28 +72,38 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
   };
 
   return (
-    <main className="relative z-10 mx-auto max-w-3xl px-4 pt-4 pb-24 space-y-4">
-      <div className="flex items-center justify-between">
+    <main className="relative z-10 mx-auto max-w-5xl px-3 sm:px-4 pt-4 pb-24 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
             sfxTap();
             onBack();
           }}
-          className="min-h-[48px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+          className="holo-circle-btn w-11 h-11 text-cyan-200"
+          aria-label="Volver"
         >
           <ArrowLeft className="w-5 h-5" />
-          Volver
         </button>
-        <div className="inline-flex p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+
+        <div className="text-center flex-1 min-w-[200px]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-white to-cyan-200">
+            Modo Dúo — Equipo Familiar y Clase
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300">
+            Jueguen juntos en la misma pantalla y sumen Sinergia
+          </p>
+        </div>
+
+        <div className="inline-flex p-1 rounded-2xl holo-pill gap-1">
           <button
             type="button"
             onClick={() => {
               sfxTap();
               setTab('sums');
             }}
-            className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition ${
-              tab === 'sums' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300'
+            className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition ${
+              tab === 'sums' ? 'holo-btn-cyan' : 'text-slate-300 hover:text-white'
             }`}
           >
             Sumas Dúo
@@ -107,8 +114,8 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
               sfxTap();
               setTab('mime');
             }}
-            className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition ${
-              tab === 'mime' ? 'bg-rose-400 text-slate-950' : 'text-slate-300'
+            className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition ${
+              tab === 'mime' ? 'holo-btn-violet' : 'text-slate-300 hover:text-white'
             }`}
           >
             Mímica
@@ -117,41 +124,91 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
       </div>
 
       {tab === 'sums' ? (
-        <section className="rounded-3xl border-2 border-slate-800 bg-[#0d1735]/95 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5 font-bold text-cyan-300">
-              <Users className="w-4 h-4" /> Jugar en Equipo
-            </span>
-            <button
-              type="button"
-              onClick={() => setFlipTop((v) => !v)}
-              className="px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] font-semibold"
-            >
-              {flipTop ? 'Girar lado arriba' : 'Ambos derechos'}
-            </button>
+        <div className="space-y-4">
+          {/* Top glowing Synergy bridge pill matching mockup */}
+          <div className="flex flex-col items-center gap-2">
+            <div className="holo-pill rounded-full px-6 py-2 inline-flex items-center gap-2 font-display text-sm sm:text-base font-bold text-white border-cyan-300/60">
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              Sinergia de Equipo: <span className="text-cyan-300 tabular-nums">{synergyPct}%</span>
+            </div>
+            <div className="w-full max-w-md h-2.5 rounded-full bg-slate-950/80 border border-cyan-300/30 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-200"
+                style={{
+                  width: `${Math.max(4, synergyPct)}%`,
+                  background: wonRound
+                    ? 'linear-gradient(90deg, #facc15, #34d399)'
+                    : 'linear-gradient(90deg, #fbbf24, #22d3ee)',
+                }}
+              />
+            </div>
           </div>
 
-          {/* Player 1 Zone (Top) */}
-          <button
-            type="button"
-            disabled={wonRound}
-            onClick={() => addEnergy(1)}
-            className={`w-full min-h-[126px] rounded-3xl border-2 border-amber-400/60 bg-amber-400/15 hover:bg-amber-400/25 flex flex-col items-center justify-center gap-2 transition active:scale-[0.97] ${
-              flipTop ? 'rotate-180' : ''
-            }`}
-          >
-            <div className="flex items-center gap-2 font-display text-xl font-bold text-amber-200">
-              <Star className="w-6 h-6 fill-amber-300 text-amber-300" />
-              Compañero · +{p1Count}
-            </div>
-            <span className="text-xs font-semibold text-amber-100/80">
-              Toca para sumar energía
-            </span>
-          </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {/* LEFT GOLD: Guía (Papá o Maestro) */}
+            <section className={`holo-panel-gold holo-brackets-gold rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-between gap-4 text-center ${flipTop ? 'md:rotate-0 rotate-180' : ''}`}>
+              <div className="w-16 h-16 rounded-full border-2 border-amber-300/80 bg-amber-400/15 flex items-center justify-center shadow-[0_0_24px_rgba(251,191,36,0.35)]">
+                <Users className="w-8 h-8 text-amber-200" />
+              </div>
 
-          {/* Shared Central Reactor */}
-          <div className="rounded-2xl bg-[#081128] border-2 border-slate-700 p-4 text-center space-y-2">
-            <div className="flex items-center justify-center gap-3 font-display text-3xl sm:text-4xl font-extrabold tabular-nums">
+              <div>
+                <h2 className="font-display text-xl font-bold text-amber-200">
+                  Guía (Papá o Maestro)
+                </h2>
+                <p className="text-xs text-amber-100/80 mt-0.5">
+                  Toca para enviar energía dorada
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={wonRound}
+                onClick={() => addEnergy(1)}
+                className="w-full min-h-[124px] rounded-2xl holo-btn-gold flex flex-col items-center justify-center gap-1.5 active:scale-95 disabled:opacity-55"
+              >
+                <div className="flex items-center gap-2 font-display text-3xl font-extrabold text-amber-200 tabular-nums">
+                  <Star className="w-7 h-7 fill-amber-300 text-amber-300" />+{p1Count}
+                </div>
+                <span className="text-xs font-semibold text-amber-100/90">
+                  Sumar energía en equipo
+                </span>
+              </button>
+            </section>
+
+            {/* RIGHT CYAN: Explorador */}
+            <section className="holo-panel holo-brackets rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-between gap-4 text-center">
+              <div className="w-16 h-16 rounded-full border-2 border-cyan-300/80 bg-cyan-400/15 flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(34,211,238,0.35)]">
+                <AvatarSVG avatar={profile.avatar} size={56} mood="happy" />
+              </div>
+
+              <div>
+                <h2 className="font-display text-xl font-bold text-cyan-200">
+                  Explorador ({profile.name})
+                </h2>
+                <p className="text-xs text-cyan-100/80 mt-0.5">
+                  Toca para enviar energía celeste
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={wonRound}
+                onClick={() => addEnergy(2)}
+                className="w-full min-h-[124px] rounded-2xl bg-cyan-400/20 border border-cyan-300/65 hover:bg-cyan-400/30 flex flex-col items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-55"
+              >
+                <div className="flex items-center gap-2 font-display text-3xl font-extrabold text-cyan-200 tabular-nums">
+                  <Heart className="w-7 h-7 fill-cyan-300 text-cyan-300" />+{p2Count}
+                </div>
+                <span className="text-xs font-semibold text-cyan-100/90">
+                  Sumar energía en equipo
+                </span>
+              </button>
+            </section>
+          </div>
+
+          {/* Central reactor readout */}
+          <section className="holo-panel rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3 font-display text-2xl sm:text-3xl font-extrabold tabular-nums">
               <span className="text-amber-300">{p1Count}</span>
               <span className="text-slate-500">+</span>
               <span className="text-cyan-300">{p2Count}</span>
@@ -160,59 +217,34 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
                 {total} / {target}
               </span>
             </div>
-            <div className="h-4 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
-              <div
-                className="h-full rounded-full transition-all duration-200"
-                style={{
-                  width: `${Math.min(100, (total / target) * 100)}%`,
-                  background: wonRound
-                    ? 'linear-gradient(90deg, #34d399, #facc15)'
-                    : 'linear-gradient(90deg, #facc15, #22d3ee)',
-                }}
-              />
-            </div>
 
-            {wonRound && (
-              <div className="pt-2 flex flex-col items-center gap-2 anim-pop-in">
-                <div className="text-sm font-bold text-emerald-300 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4" /> ¡Equipo genial! +4 estrellas y +5 Sinergia
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {wonRound ? (
                 <button
                   type="button"
                   onClick={nextSumRound}
-                  className="min-h-[46px] px-6 rounded-xl bg-emerald-400 text-slate-950 font-bold text-sm inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-5 rounded-xl holo-btn-emerald font-bold text-sm inline-flex items-center gap-1.5"
                 >
-                  <RefreshCw className="w-4 h-4" /> Otra suma juntos
+                  <RefreshCw className="w-4 h-4" /> Otra suma (+4★)
                 </button>
-              </div>
-            )}
-          </div>
-
-          {/* Player 2 Zone (Bottom) */}
-          <button
-            type="button"
-            disabled={wonRound}
-            onClick={() => addEnergy(2)}
-            className="w-full min-h-[126px] rounded-3xl border-2 border-cyan-400/60 bg-cyan-400/15 hover:bg-cyan-400/25 flex flex-col items-center justify-center gap-2 transition active:scale-[0.97]"
-          >
-            <div className="flex items-center gap-2 font-display text-xl font-bold text-cyan-200">
-              <Heart className="w-6 h-6 fill-cyan-300 text-cyan-300" />
-              {profile.name} · +{p2Count}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFlipTop((v) => !v)}
+                  className="min-h-[40px] px-4 rounded-xl holo-card-btn text-xs font-semibold text-slate-200"
+                >
+                  {flipTop ? 'Vista normal' : 'Girar lado Guía'}
+                </button>
+              )}
             </div>
-            <span className="text-xs font-semibold text-cyan-100/80">
-              Toca para sumar energía
-            </span>
-          </button>
-        </section>
+          </section>
+        </div>
       ) : (
         <section
-          className="rounded-3xl border-2 p-6 sm:p-8 text-center space-y-5 anim-pop-in"
-          style={{
-            borderColor: currentMimeDef.color,
-            backgroundColor: currentMimeDef.bgTint,
-          }}
+          className="holo-panel holo-brackets-gold rounded-3xl p-6 sm:p-8 text-center space-y-5 anim-pop-in max-w-2xl mx-auto"
+          style={{ borderColor: currentMimeDef.color }}
         >
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-200">
+          <div className="text-xs font-bold uppercase tracking-wider text-amber-200">
             Tarjeta de mímica · Cara a cara
           </div>
           <div className="flex justify-center">
@@ -235,9 +267,9 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
                   synergyPoints: (p.synergyPoints || 0) + 3,
                 }));
               }}
-              className="min-h-[54px] px-6 rounded-2xl bg-white text-slate-950 font-bold text-base inline-flex items-center justify-center gap-2 active:scale-95 transition"
+              className="min-h-[52px] px-6 rounded-2xl holo-btn-cyan font-bold text-base inline-flex items-center justify-center gap-2"
             >
-              <Heart className="w-5 h-5 fill-rose-500 text-rose-500" /> ¡Lo imitamos! (+3 Sinergia)
+              <Heart className="w-5 h-5 fill-rose-600 text-rose-600" /> ¡Lo imitamos! (+3 Sinergia)
             </button>
             <button
               type="button"
@@ -245,7 +277,7 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
                 sfxTap();
                 setMimeIdx((i) => (i + 1) % MIME_CARDS.length);
               }}
-              className="min-h-[54px] px-6 rounded-2xl border border-white/40 bg-slate-950/60 text-white font-bold text-base inline-flex items-center justify-center gap-2"
+              className="min-h-[52px] px-6 rounded-2xl holo-card-btn text-white font-bold text-base inline-flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-5 h-5" /> Otra tarjeta
             </button>

@@ -23,7 +23,7 @@ import {
   Profile,
   getPlanetById,
 } from '../types';
-import { Challenge, MoralOption, generatePlanetChallenge } from '../lib/content';
+import { Challenge, MoralOption, generatePlanetChallenge, resetSessionExerciseHistory } from '../lib/content';
 import { AvatarSVG, EmotionMonsterSVG } from '../components/VectorArt';
 import { VisualDemoCue } from '../components/VisualDemoCue';
 import {
@@ -34,7 +34,7 @@ import {
   ShieldFusionFractions,
   TwinCapsulesMultiply,
 } from '../components/MontessoriMath';
-import { MiniLessonModal, PronounAvatarSVG } from '../components/MiniLessonModal';
+import { AnticipationBar, MiniLessonModal, PronounAvatarSVG } from '../components/MiniLessonModal';
 import { EchoBellsGame, MagicGlueGame, ModeTrainGame, TensionHomeGame } from '../components/MusicChallenges';
 import { NebulaBreath } from '../components/NebulaBreath';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
@@ -78,6 +78,7 @@ interface MissionScreenProps {
   planetId?: string;
   missionMode?: MissionMode;
   levelOverride?: number;
+  calmMode?: boolean;
   onUpdateProfile: (updater: (p: Profile) => Profile) => void;
   onTopicMastered?: (area: GalaxyType, level: number, labelOverride?: string) => void;
   onFinish: (outcome: MissionOutcome) => void;
@@ -92,6 +93,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   planetId,
   missionMode = 'planet',
   levelOverride,
+  calmMode = false,
   onUpdateProfile,
   onTopicMastered,
   onFinish,
@@ -119,8 +121,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const [step, setStep] = useState(1);
   const [shields, setShields] = useState(3);
   const [battery, setBattery] = useState(maxBat);
-  const [challenge, setChallenge] = useState<Challenge>(() =>
-    generatePlanetChallenge(
+  const [challenge, setChallenge] = useState<Challenge>(() => {
+    resetSessionExerciseHistory();
+    return generatePlanetChallenge(
       type,
       planetId,
       missionMode,
@@ -128,8 +131,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       profile.readHistory,
       profile.moralHistory,
       profile.planetProgress
-    )
-  );
+    );
+  });
   const [mode, setMode] = useState<'warmup' | 'golden' | 'tutor'>('warmup');
   const [showMiniGame, setShowMiniGame] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
@@ -294,8 +297,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     [maxBat, profile.name, rescueUsed]
   );
 
-  // Battery timer & hesitation tutor trigger
+  // Battery timer & hesitation tutor trigger (disabled in Modo Sensorial Calmo!)
   useEffect(() => {
+    if (calmMode) return;
     const id = window.setInterval(() => {
       if (pausedRef.current || finishedRef.current) return;
       const isVoice =
@@ -334,7 +338,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       });
     }, 250);
     return () => window.clearInterval(id);
-  }, [challenge.kind, letterWordSolved, onUpdateProfile, profile.name, softMode, syllableSolved, triggerLossOrRescue, type]);
+  }, [calmMode, challenge.kind, letterWordSolved, onUpdateProfile, profile.name, softMode, syllableSolved, triggerLossOrRescue, type]);
 
   const recordAttempt = (correct: boolean, elapsed: number, neededTutor = false) => {
     const prevPct = profile.planetProgress[trackKey] || 0;
@@ -970,7 +974,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             onExit();
           }}
           aria-label="Volver al mapa"
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-800 bg-[#0d1735]/90 text-slate-300 hover:text-white"
+          className="holo-circle-btn w-11 h-11 text-cyan-200"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -992,30 +996,40 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           </div>
         )}
 
-        {/* Battery bar */}
-        <div className="flex-1 max-w-[200px] h-8 rounded-xl bg-slate-950 border border-emerald-400/50 relative overflow-hidden">
-          <div
-            className="h-full transition-all duration-200"
-            style={{
-              width: `${batPct}%`,
-              background:
-                missionMode === 'comet'
-                  ? 'linear-gradient(90deg, #d946ef, #facc15)'
-                  : isGolden
-                  ? 'linear-gradient(90deg, #facc15, #fde047)'
-                  : 'linear-gradient(90deg, #22d3ee, #34d399)',
-            }}
-          />
-          <div className="absolute inset-0 flex items-center justify-center gap-1 text-xs font-mono font-semibold text-white drop-shadow tabular-nums">
-            <Zap className="w-3.5 h-3.5" />
-            <span>{Math.ceil(battery)}s{missionMode === 'comet' ? ' ×2' : ''}</span>
+        {/* Battery bar (hidden in Calm Mode to prevent clock stress) */}
+        {calmMode ? (
+          <div className="flex-1 max-w-[220px] h-9 rounded-full holo-pill border-emerald-300/45 flex items-center justify-center text-xs font-semibold text-emerald-200">
+            Sin reloj · A tu ritmo
           </div>
-        </div>
+        ) : (
+          <div className="flex-1 max-w-[220px] h-9 rounded-full bg-slate-950/90 border border-cyan-300/55 shadow-[0_0_18px_-6px_rgba(34,211,238,0.6)] relative overflow-hidden">
+            <div
+              className="h-full transition-all duration-200"
+              style={{
+                width: `${batPct}%`,
+                background:
+                  missionMode === 'comet'
+                    ? 'linear-gradient(90deg, #d946ef, #facc15)'
+                    : isGolden
+                    ? 'linear-gradient(90deg, #facc15, #fde047)'
+                    : 'linear-gradient(90deg, #0ea5e9, #34d399)',
+              }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center gap-1 text-xs font-mono font-bold text-white drop-shadow tabular-nums">
+              <Zap className="w-3.5 h-3.5" />
+              <span>{Math.ceil(battery)}s{missionMode === 'comet' ? ' ×2' : ''}</span>
+            </div>
+          </div>
+        )}
 
-        <div className="text-xs font-semibold text-slate-300 tabular-nums whitespace-nowrap">
+        <div className="holo-pill px-3 py-1 rounded-full text-xs font-bold text-cyan-100 tabular-nums whitespace-nowrap">
           {rescue ? 'Rescate' : `${step}/${TOTAL_STEPS}`}
         </div>
       </header>
+
+      <div className="mb-3 px-1">
+        <AnticipationBar activeStep={4} />
+      </div>
 
       {/* Brain Thermometer + Real Planet Mastery Bar */}
       <div className="mb-4 px-1">
@@ -1096,16 +1110,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
       {/* Main Arena Surface */}
       <section
-        className={`rounded-3xl border bg-[#0d1735]/92 p-5 sm:p-7 transition-colors ${
+        className={`rounded-3xl p-5 sm:p-7 transition-colors ${
           isGolden
-            ? 'border-amber-400/70 anim-gold-arena'
+            ? 'holo-panel-gold holo-brackets-gold anim-gold-arena'
             : mode === 'tutor'
-            ? 'border-cyan-400/50'
-            : 'border-slate-800'
+            ? 'holo-panel holo-brackets border-cyan-300/60'
+            : 'holo-panel holo-brackets'
         }`}
       >
         {/* Estrellita Companion Bar */}
-        <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800/80">
+        <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-cyan-300/20">
           <div className="flex items-center gap-3 min-w-0">
             <CompanionGuide mood={companionMood} size={56} burstKey={burstKey} />
             <p className="text-sm text-slate-200 leading-snug">
@@ -1286,6 +1300,53 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                           : handleWrong(`La respuesta correcta era ${challenge.answer}.`)
                       }
                       className="min-h-[60px] rounded-2xl border border-slate-700 bg-slate-900/80 text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-400 active:scale-95 transition"
+                    >
+                      {op}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* MATH 2C: PATRONES NUMÉRICOS ESPACIALES */}
+            {challenge.kind === 'math-pattern' && challenge.patternSeq && (
+              <div className="space-y-6">
+                <div className="holo-well rounded-2xl border border-cyan-400/35 px-3 py-5 flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+                  {challenge.patternSeq.map((val, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <div
+                        className={`min-w-[54px] h-[54px] px-2 rounded-xl border-2 flex items-center justify-center font-display text-2xl font-bold tabular-nums ${
+                          val === '?'
+                            ? 'border-amber-300 bg-amber-500/20 text-amber-200 animate-pulse'
+                            : 'border-cyan-400/50 bg-slate-900/85 text-white'
+                        }`}
+                      >
+                        {val}
+                      </div>
+                      {idx < challenge.patternSeq!.length - 1 && (
+                        <span className="text-cyan-400/70 font-bold text-sm" aria-hidden="true">
+                          →
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {scaffoldLayer >= 1 && challenge.patternRule && (
+                  <p className="text-center text-sm font-semibold text-amber-200">
+                    Pista: {challenge.patternRule}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  {challenge.options?.map((op) => (
+                    <button
+                      key={op}
+                      disabled={!!feedback}
+                      onClick={() =>
+                        op === challenge.answer
+                          ? handleCorrect(`¡Excelente! La serie sigue con ${op}.`)
+                          : handleWrong(`El número correcto era ${challenge.answer}.`)
+                      }
+                      className="min-h-[60px] rounded-2xl border border-cyan-400/30 holo-well text-xl font-display font-semibold text-white tabular-nums hover:border-cyan-300 active:scale-95 transition"
                     >
                       {op}
                     </button>
@@ -1861,7 +1922,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             {challenge.kind === 'music-glue' && challenge.glueChord && (
               <MagicGlueGame
                 targetChord={challenge.glueChord}
-                chordLabel={challenge.glueLabel || 'Acorde mágico'}
+                chordLabel={challenge.glueLabel || 'Acorde celestial'}
                 onSuccess={() => handleCorrect(`¡Uniste el acorde ${challenge.glueChord?.join(' + ')}!`)}
                 onMistake={(tip) => handleWrong(tip)}
               />

@@ -10,6 +10,7 @@ export type ChallengeKind =
   | 'math-divide' // Reparto Justo: división
   | 'math-fraction-cells' // Rebanadas: barras visuales
   | 'math-fraction-ops' // Rebanadas: operaciones
+  | 'math-pattern' // Patrones numéricos espaciales
   | 'read-missing-letters' // Rompecabezas: a_a_a -> araña + mic
   | 'read-syllable' // Rompecabezas: sílaba inicial (ma/me/mi, ce/ci) + mic
   | 'read-connect-idea' // Conecta-Ideas: oración -> ilustración
@@ -22,7 +23,7 @@ export type ChallengeKind =
   | 'time-sequence' // Cronología: ordenar 3 pasos
   | 'moral-comic' // Galaxia del Corazón: dilemas por valor
   | 'music-echo' // Eco de Campanitas: oído musical
-  | 'music-glue' // El Glue Mágico: acordes
+  | 'music-glue' // El Glue Celestial: acordes
   | 'music-tension' // Tensión y Casa: Sol/Si -> Do
   | 'music-modes'; // El Tren de los Sabores: modos musicales
 
@@ -64,6 +65,8 @@ export interface Challenge {
   fracN1?: number;
   fracN2?: number;
   fracIsAdd?: boolean;
+  patternSeq?: Array<number | '?'>;
+  patternRule?: string;
   // Shared options
   options?: string[];
   answer?: string;
@@ -97,14 +100,43 @@ export interface Challenge {
   moralOptions?: MoralOption[];
   // Galaxia Sonora (Music) fields
   bellSeq?: BellNoteId[];
+  bellLabel?: string;
   glueChord?: BellNoteId[];
   glueLabel?: string;
   tensionNote?: 'SOL' | 'SI';
   modeTarget?: MusicalModeKey;
 }
 
+/* ==================== SESSION ANTI-REPETITION MEMORY ==================== */
+const SESSION_HISTORY_LIMIT = 40;
+let recentExerciseIds: string[] = [];
+
+export function resetSessionExerciseHistory(): void {
+  recentExerciseIds = [];
+}
+
+export function getRecentExerciseIds(): readonly string[] {
+  return recentExerciseIds;
+}
+
+function recordExerciseSignature(sig: string): void {
+  recentExerciseIds.push(sig);
+  if (recentExerciseIds.length > SESSION_HISTORY_LIMIT) {
+    recentExerciseIds = recentExerciseIds.slice(recentExerciseIds.length - SESSION_HISTORY_LIMIT);
+  }
+}
+
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function pickFresh<T>(arr: T[], sigFn: (item: T) => string, externalRecent?: string[]): T {
+  const seen = new Set([...recentExerciseIds, ...(externalRecent || [])]);
+  const lastSig = recentExerciseIds[recentExerciseIds.length - 1];
+  const fresh = arr.filter((item) => !seen.has(sigFn(item)));
+  if (fresh.length > 0) return pick(fresh);
+  const notLast = arr.filter((item) => sigFn(item) !== lastSig);
+  return pick(notLast.length > 0 ? notLast : arr);
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -526,7 +558,7 @@ export const MORAL_DILEMMAS: Array<{
   },
 ];
 
-/* ==================== CHALLENGE GENERATOR ==================== */
+/* ==================== CHALLENGE GENERATOR (ANTI-REPETITION) ==================== */
 export function generatePlanetChallenge(
   area: GalaxyType,
   planetId: string | undefined,
@@ -534,63 +566,138 @@ export function generatePlanetChallenge(
   playerName: string,
   readHistory: number[] = [],
   moralHistory: number[] = [],
-  planetProgress: Record<string, number> = {}
+  planetProgress: Record<string, number> = {},
+  externalRecentIds: string[] = []
 ): Challenge {
+  const seen = new Set([...recentExerciseIds, ...externalRecentIds]);
+  const lastSig = recentExerciseIds[recentExerciseIds.length - 1];
+
   // For Sun boss or Comet mode, pick a planet from this galaxy!
   let effectivePlanetId = planetId;
   if (mode === 'comet') {
     const mastered = PLANET_CATALOG[area].filter((pl) => (planetProgress[pl.id] || 0) >= 100);
     const pool = mastered.length > 0 ? mastered : PLANET_CATALOG[area];
-    effectivePlanetId = pick(pool).id;
+    effectivePlanetId = pickFresh(pool, (pl) => `planet:${pl.id}`, externalRecentIds).id;
   } else if (mode === 'sun' || !effectivePlanetId) {
-    effectivePlanetId = pick(PLANET_CATALOG[area]).id;
+    effectivePlanetId = pickFresh(PLANET_CATALOG[area], (pl) => `planet:${pl.id}`, externalRecentIds).id;
   }
 
   const id = `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-  /* ---------- GALAXIA NUMÉRICA (MONTESSORI TÁCTIL) ---------- */
+  /* ---------- GALAXIA NUMÉRICA (MONTESSORI + PATRONES PROCEDIMENTALES) ---------- */
   if (area === 'math') {
+    // Occasional numeric pattern round across levels so kids build algebraic thinking!
+    const allowPattern =
+      mode === 'sun' ||
+      mode === 'comet' ||
+      (effectivePlanetId === 'math_mul' && Math.random() < 0.32) ||
+      (effectivePlanetId === 'math_add' && Math.random() < 0.18);
+
+    if (allowPattern) {
+      const steps = mode === 'comet' ? [2, 3, 4, 5, 10] : [2, 3, 5];
+      let step = pick(steps);
+      let start = randInt(1, step === 10 ? 20 : 6);
+      let sig = `math-pat:${start}:${step}`;
+      for (let t = 0; t < 8 && (seen.has(sig) || sig === lastSig); t++) {
+        step = pick(steps);
+        start = randInt(1, step === 10 ? 20 : 9);
+        sig = `math-pat:${start}:${step}`;
+      }
+      recordExerciseSignature(sig);
+      const missingIdx = pick([2, 3, 4]);
+      const full = [0, 1, 2, 3, 4].map((i) => start + i * step);
+      const ans = full[missingIdx];
+      const seq: Array<number | '?'> = full.map((v, i) => (i === missingIdx ? '?' : v));
+      return {
+        id,
+        area,
+        level: Math.max(1, PLANET_CATALOG.math.find((p) => p.id === effectivePlanetId)?.level || 2),
+        planetId: effectivePlanetId,
+        kind: 'math-pattern',
+        prompt: `¿Qué número falta en la serie?`,
+        patternSeq: seq,
+        patternRule: `Suma ${step} en cada salto`,
+        options: makeNumericOptions(ans, Math.max(step * 2, 4)),
+        answer: String(ans),
+        tutorHint: `Mira cuánto sube de un número al siguiente: cada salto suma ${step}.`,
+        tutorSteps: [
+          `Observa dos números seguidos en la fila.`,
+          `La diferencia entre ellos es ${step}.`,
+          `El número que falta es ${ans}.`,
+        ],
+      };
+    }
+
     if (effectivePlanetId === 'math_add') {
-      const a = randInt(1, 5);
-      const b = randInt(1, 5);
+      const objPairs = [
+        { a: 'asteroides', b: 'estrellas' },
+        { a: 'cometas', b: 'lunas' },
+        { a: 'cristales', b: 'planetas' },
+      ];
+      let a = randInt(1, 5);
+      let b = randInt(1, 5);
+      let sig = `math-add:${a}+${b}`;
+      for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+        a = randInt(1, 6);
+        b = randInt(1, 6);
+        sig = `math-add:${a}+${b}`;
+      }
+      recordExerciseSignature(sig);
+      const pair = pick(objPairs);
       const ans = a + b;
       return {
         id, area, level: 1, planetId: effectivePlanetId,
         kind: 'math-count-crystals',
-        prompt: `Junta ${a} asteroides + ${b} estrellas en el reactor`,
+        prompt: `Junta ${a} ${pair.a} + ${b} ${pair.b} en el reactor`,
         addA: a,
         addB: b,
         targetCount: ans,
         answer: String(ans),
-        tutorHint: `Toca cada asteroide y cada estrella para llevarlos al reactor. Suma en voz alta.`,
+        tutorHint: `Toca cada uno para llevarlos al reactor. Suma en voz alta.`,
         tutorSteps: [
-          `Primero toca los ${a} asteroides.`,
-          `Luego toca las ${b} estrellas.`,
+          `Primero toca los ${a} ${pair.a}.`,
+          `Luego toca las ${b} ${pair.b}.`,
           `En total hay ${ans} en el reactor.`,
         ],
       };
     }
 
     if (effectivePlanetId === 'math_sub') {
-      const total = randInt(5, 10);
-      const take = randInt(1, Math.min(5, total - 1));
+      const spaceObjects = ['meteoritos', 'rocas espaciales', 'asteroides'];
+      const obj = pick(spaceObjects);
+      let total = randInt(5, 10);
+      let take = randInt(1, Math.min(5, total - 1));
+      let sig = `math-sub:${total}-${take}`;
+      for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+        total = randInt(5, 10);
+        take = randInt(1, Math.min(6, total - 1));
+        sig = `math-sub:${total}-${take}`;
+      }
+      recordExerciseSignature(sig);
       const ans = total - take;
       return {
         id, area, level: 2, planetId: effectivePlanetId,
         kind: 'math-subtract',
-        prompt: `Destruye ${take} meteoritos con tu láser`,
+        prompt: `Desvía ${take} de los ${total} ${obj}`,
         subTotal: total,
         subTake: take,
         options: makeNumericOptions(ans, 4),
         answer: String(ans),
-        tutorHint: `Cuenta los meteoritos que quedaron enteros después de lanzar tu láser.`,
-        tutorSteps: [`Había ${total} meteoritos.`, `Destruiste ${take}.`, `Quedan ${ans} enteros.`],
+        tutorHint: `Cuenta cuántos quedaron enteros después de desviar ${take}.`,
+        tutorSteps: [`Había ${total} al principio.`, `Quitamos ${take}.`, `Quedan ${ans}.`],
       };
     }
 
     if (effectivePlanetId === 'math_mul') {
-      const g = randInt(2, 4);
-      const per = randInt(2, 4);
+      let g = randInt(2, 4);
+      let per = randInt(2, 4);
+      let sig = `math-mul:${g}x${per}`;
+      for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+        g = randInt(2, 5);
+        per = randInt(2, 4);
+        sig = `math-mul:${g}x${per}`;
+      }
+      recordExerciseSignature(sig);
       const ans = g * per;
       return {
         id, area, level: 3, planetId: effectivePlanetId,
@@ -599,7 +706,7 @@ export function generatePlanetChallenge(
         groupsCount: g, perGroup: per,
         options: makeNumericOptions(ans, 5),
         answer: String(ans),
-        tutorHint: `Multiplicar es sumar grupos iguales: ${g} veces ${per} = ${ans}.`,
+        tutorHint: `Multiplicar es sumar grupos iguales: ${g} veces ${per} es igual a ${ans}.`,
         tutorSteps: [
           `Toca cada una de las ${g} cápsulas.`,
           `Cada una guarda ${per} cristales.`,
@@ -609,41 +716,65 @@ export function generatePlanetChallenge(
     }
 
     if (effectivePlanetId === 'math_div') {
-      const buckets = randInt(2, 4);
-      const each = randInt(2, 4);
+      let buckets = randInt(2, 4);
+      let each = randInt(2, 4);
+      let sig = `math-div:${buckets * each}/${buckets}`;
+      for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+        buckets = randInt(2, 4);
+        each = randInt(2, 5);
+        sig = `math-div:${buckets * each}/${buckets}`;
+      }
+      recordExerciseSignature(sig);
       const total = buckets * each;
       return {
         id, area, level: 4, planetId: effectivePlanetId,
         kind: 'math-divide',
-        prompt: `Reparte ${total} baterías iguales entre ${buckets} amigos`,
+        prompt: `Reparte ${total} baterías iguales entre ${buckets} naves`,
         totalItems: total, bucketsCount: buckets,
         answer: String(each),
         options: makeNumericOptions(each, 3),
-        tutorHint: `Dale una batería a cada amigo por turno hasta vaciar el montón.`,
-        tutorSteps: ['Toca al Amigo 1, luego al 2...', `Sigue hasta usar las ${total}.`, `A cada uno le tocan ${each}.`],
+        tutorHint: `Dale una batería a cada nave por turno hasta terminar el montón.`,
+        tutorSteps: ['Toca la Nave 1, luego la 2...', `Sigue hasta usar las ${total}.`, `A cada una le tocan ${each}.`],
       };
     }
 
     if (effectivePlanetId === 'math_frac') {
-      const den = pick([3, 4, 5, 6, 8]);
-      const num = randInt(1, den - 1);
+      let den = pick([3, 4, 5, 6, 8]);
+      let num = randInt(1, den - 1);
+      let sig = `math-frac:${num}/${den}`;
+      for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+        den = pick([3, 4, 5, 6, 8]);
+        num = randInt(1, den - 1);
+        sig = `math-frac:${num}/${den}`;
+      }
+      recordExerciseSignature(sig);
       return {
         id, area, level: 5, planetId: effectivePlanetId,
         kind: 'math-fraction-cells',
         prompt: `Enciende ${num}/${den} del cristal espacial`,
         numerator: num, denominator: den,
         answer: String(num),
-        tutorHint: `Abajo (${den}) son todas las rebanadas. Arriba (${num}) cuántas iluminas.`,
-        tutorSteps: [`Hay ${den} rebanadas iguales.`, `Toca exactamente ${num} rebanadas.`, 'Luego pulsa "Confirmar corte".'],
+        tutorHint: `El número de abajo (${den}) indica todas las partes iguales. El de arriba (${num}), cuántas iluminas.`,
+        tutorSteps: [`Hay ${den} partes iguales.`, `Toca exactamente ${num} partes.`, 'Luego pulsa "Confirmar corte".'],
       };
     }
 
     // Escalón 6: math_frac_ops (Fusión de Escudos)
-    const den = pick([4, 6, 8]);
-    const isAdd = Math.random() > 0.35;
+    let den = pick([4, 6, 8]);
+    let isAdd = Math.random() > 0.35;
     let n1 = randInt(1, den - 2);
     let n2 = isAdd ? randInt(1, den - n1) : randInt(1, Math.max(1, n1 - 1));
     if (!isAdd && n1 <= n2) { n1 = den - 1; n2 = 1; }
+    let sig = `math-fops:${n1}${isAdd ? '+' : '-'}${n2}/${den}`;
+    for (let t = 0; t < 10 && (seen.has(sig) || sig === lastSig); t++) {
+      den = pick([4, 6, 8]);
+      isAdd = Math.random() > 0.35;
+      n1 = randInt(1, den - 2);
+      n2 = isAdd ? randInt(1, den - n1) : randInt(1, Math.max(1, n1 - 1));
+      if (!isAdd && n1 <= n2) { n1 = den - 1; n2 = 1; }
+      sig = `math-fops:${n1}${isAdd ? '+' : '-'}${n2}/${den}`;
+    }
+    recordExerciseSignature(sig);
     const resNum = isAdd ? n1 + n2 : n1 - n2;
     return {
       id, area, level: 6, planetId: effectivePlanetId,
@@ -653,7 +784,7 @@ export function generatePlanetChallenge(
       fracN1: n1, fracN2: n2, fracIsAdd: isAdd,
       answer: `${resNum}/${den}`,
       options: makeFractionOptions(resNum, den),
-      tutorHint: `Toca el escudo para ver la fusión: abajo se queda ${den}.`,
+      tutorHint: `Toca el escudo para ver la fusión: abajo se mantiene el ${den}.`,
       tutorSteps: [`El denominador es igual: ${den}.`, isAdd ? `${n1} + ${n2} = ${resNum}` : `${n1} − ${n2} = ${resNum}`, `La respuesta es ${resNum}/${den}.`],
     };
   }
@@ -663,7 +794,8 @@ export function generatePlanetChallenge(
     if (effectivePlanetId === 'read_puzzle') {
       const roll = Math.random();
       if (roll < 0.42) {
-        const it = pick(MISSING_LETTER_WORDS);
+        const it = pickFresh(MISSING_LETTER_WORDS, (x) => `miss:${x.word}`, externalRecentIds);
+        recordExerciseSignature(`miss:${it.word}`);
         return {
           id, area, level: 1, planetId: effectivePlanetId,
           kind: 'read-missing-letters',
@@ -683,7 +815,8 @@ export function generatePlanetChallenge(
         };
       }
       if (roll < 0.8) {
-        const it = pick(SYLLABLE_ITEMS);
+        const it = pickFresh(SYLLABLE_ITEMS, (x) => `syl:${x.word}`, externalRecentIds);
+        recordExerciseSignature(`syl:${it.word}`);
         return {
           id, area, level: 1, planetId: effectivePlanetId,
           kind: 'read-syllable',
@@ -697,11 +830,12 @@ export function generatePlanetChallenge(
           tutorSteps: ['Di en voz alta el nombre del dibujo.', 'Escucha cómo suena el primer golpe de voz.', it.hint],
         };
       }
-      const it = pick(VOICE_WORDS);
+      const it = pickFresh(VOICE_WORDS, (x) => `vw:${x.word}`, externalRecentIds);
+      recordExerciseSignature(`vw:${it.word}`);
       return {
         id, area, level: 1, planetId: effectivePlanetId,
         kind: 'voice-word',
-        prompt: 'Mantén presionado para decir la palabra',
+        prompt: 'Mantén presionado el micrófono para decir la palabra',
         targetPhrase: it.word,
         emotionCue: it.hint,
         tutorHint: it.hint,
@@ -710,7 +844,8 @@ export function generatePlanetChallenge(
     }
 
     if (effectivePlanetId === 'read_connect') {
-      const it = pick(CONNECT_IDEAS);
+      const it = pickFresh(CONNECT_IDEAS, (x) => `conn:${x.correctLabel}`, externalRecentIds);
+      recordExerciseSignature(`conn:${it.correctLabel}`);
       const choices: ConnectChoice[] = shuffle([
         { label: it.correctLabel, illustration: it.correct, correct: true },
         ...shuffle(it.decoys).slice(0, 3).map((d) => ({ label: d.label, illustration: d.id, correct: false })),
@@ -723,12 +858,14 @@ export function generatePlanetChallenge(
         connectChoices: choices,
         answer: it.correctLabel,
         tutorHint: `Busca las palabras clave en: "${it.sentence}"`,
-        tutorSteps: ['Lee la oración en voz alta.', 'Fíjate en el personaje o cosa principal.', `Toca el dibujo de "${it.correctLabel}".`],
+        tutorSteps: ['Lee la oración en voz alta.', 'Fíjate en el personaje u objeto principal.', `Toca el dibujo de "${it.correctLabel}".`],
       };
     }
 
     if (effectivePlanetId === 'read_theater') {
-      const it = Math.random() > 0.35 ? pick(DRAMA_LINES) : pick(DUBBING_SCENES);
+      const allLines = [...DRAMA_LINES, ...DUBBING_SCENES];
+      const it = pickFresh(allLines, (x) => `drama:${x.phrase}`, externalRecentIds);
+      recordExerciseSignature(`drama:${it.phrase}`);
       return {
         id, area, level: 3, planetId: effectivePlanetId,
         kind: 'voice-drama',
@@ -737,13 +874,14 @@ export function generatePlanetChallenge(
         emotionTag: it.emotion,
         emotionCue: it.cue,
         tutorHint: it.cue,
-        tutorSteps: ['Mira los signos ¡! o ¿? para saber el tono.', 'Mantén presionado el micrófono y actúa.', 'Escucha tu actuación al soltar.'],
+        tutorSteps: ['Mira los signos ¡! o ¿? para elegir el tono.', 'Mantén presionado el micrófono y actúa.', 'Escucha tu actuación al soltar.'],
       };
     }
 
     // read_stories
     const pool = READINGS.map((r, i) => ({ ...r, idx: i })).filter((r) => !readHistory.includes(r.idx));
-    const chosen = pool.length ? pick(pool) : { ...pick(READINGS), idx: 0 };
+    const chosen = pickFresh(pool.length ? pool : READINGS.map((r, i) => ({ ...r, idx: i })), (r) => `read:${r.idx}`, externalRecentIds);
+    recordExerciseSignature(`read:${chosen.idx}`);
     if (Math.random() > 0.45) {
       return {
         id, area, level: 4, planetId: effectivePlanetId,
@@ -772,10 +910,11 @@ export function generatePlanetChallenge(
     };
   }
 
-  /* ---------- GALAXIA DEL TIEMPO (CON PRONOMBRES) ---------- */
+  /* ---------- GALAXIA DEL TIEMPO (MOTOR COMBINATORIO CON CONCORDANCIA) ---------- */
   if (area === 'time') {
     if (effectivePlanetId === 'time_order') {
-      const story = pick(SEQUENCE_STORIES);
+      const story = pickFresh(SEQUENCE_STORIES, (s) => `seq:${s.title}`, externalRecentIds);
+      recordExerciseSignature(`seq:${story.title}`);
       return {
         id, area, level: 4, planetId: effectivePlanetId,
         kind: 'time-sequence',
@@ -793,33 +932,59 @@ export function generatePlanetChallenge(
 
     const CONJ_BANK: Array<{
       base: string;
+      contexts: string[];
       Ayer: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
       Hoy: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
       Mañana: Record<'yo' | 'tu' | 'el' | 'nosotros', string>;
     }> = [
       {
         base: 'estar',
+        contexts: ['en la nave espacial', 'con la familia', 'bajo las estrellas'],
         Ayer: { yo: 'estuve', tu: 'estuviste', el: 'estuvo', nosotros: 'estuvimos' },
         Hoy: { yo: 'estoy', tu: 'estás', el: 'está', nosotros: 'estamos' },
         Mañana: { yo: 'estaré', tu: 'estarás', el: 'estará', nosotros: 'estaremos' },
       },
       {
         base: 'jugar',
+        contexts: ['con las campanitas', 'en el parque', 'con mis amigos'],
         Ayer: { yo: 'jugué', tu: 'jugaste', el: 'jugó', nosotros: 'jugamos' },
         Hoy: { yo: 'juego', tu: 'juegas', el: 'juega', nosotros: 'jugamos' },
         Mañana: { yo: 'jugaré', tu: 'jugarás', el: 'jugará', nosotros: 'jugaremos' },
       },
       {
         base: 'viajar',
+        contexts: ['rumbo a Marte', 'en un cohete azul', 'hacia la Luna'],
         Ayer: { yo: 'viajé', tu: 'viajaste', el: 'viajó', nosotros: 'viajamos' },
         Hoy: { yo: 'viajo', tu: 'viajas', el: 'viaja', nosotros: 'viajamos' },
         Mañana: { yo: 'viajaré', tu: 'viajarás', el: 'viajará', nosotros: 'viajaremos' },
       },
       {
         base: 'cantar',
+        contexts: ['una canción alegre', 'en coro', 'bajo el arcoíris'],
         Ayer: { yo: 'canté', tu: 'cantaste', el: 'cantó', nosotros: 'cantamos' },
         Hoy: { yo: 'canto', tu: 'cantas', el: 'canta', nosotros: 'cantamos' },
         Mañana: { yo: 'cantaré', tu: 'cantarás', el: 'cantará', nosotros: 'cantaremos' },
+      },
+      {
+        base: 'explorar',
+        contexts: ['un planeta nuevo', 'el bosque verde', 'la galaxia azul'],
+        Ayer: { yo: 'exploré', tu: 'exploraste', el: 'exploró', nosotros: 'exploramos' },
+        Hoy: { yo: 'exploro', tu: 'exploras', el: 'explora', nosotros: 'exploramos' },
+        Mañana: { yo: 'exploraré', tu: 'explorarás', el: 'explorará', nosotros: 'exploraremos' },
+      },
+      {
+        base: 'plantar',
+        contexts: ['una semilla nueva', 'un árbol pequeño', 'flores de colores'],
+        Ayer: { yo: 'planté', tu: 'plantaste', el: 'plantó', nosotros: 'plantamos' },
+        Hoy: { yo: 'planto', tu: 'plantas', el: 'planta', nosotros: 'plantamos' },
+        Mañana: { yo: 'plantaré', tu: 'plantarás', el: 'plantará', nosotros: 'plantaremos' },
+      },
+      {
+        base: 'ayudar',
+        contexts: ['en casa con alegría', 'a mi equipo', 'a un buen amigo'],
+        Ayer: { yo: 'ayudé', tu: 'ayudaste', el: 'ayudó', nosotros: 'ayudamos' },
+        Hoy: { yo: 'ayudo', tu: 'ayudas', el: 'ayuda', nosotros: 'ayudamos' },
+        Mañana: { yo: 'ayudaré', tu: 'ayudarás', el: 'ayudará', nosotros: 'ayudaremos' },
       },
     ];
 
@@ -829,14 +994,24 @@ export function generatePlanetChallenge(
         : effectivePlanetId === 'time_present'
         ? 'Hoy'
         : 'Mañana';
-    const pronouns: Array<{ key: 'yo' | 'tu' | 'el' | 'nosotros'; label: string }> = [
-      { key: 'yo', label: 'Yo' },
-      { key: 'tu', label: 'Tú' },
-      { key: 'el', label: 'Él / Ella' },
-      { key: 'nosotros', label: 'Nosotros' },
+    const subjects: Array<{ key: 'yo' | 'tu' | 'el' | 'nosotros'; label: string }> = [
+      { key: 'yo', label: 'yo' },
+      { key: 'tu', label: 'tú' },
+      { key: 'el', label: 'la piloto' },
+      { key: 'el', label: 'el capitán' },
+      { key: 'nosotros', label: 'nosotros' },
     ];
-    const pr = pick(pronouns);
-    const vb = pick(CONJ_BANK);
+
+    let pr = pick(subjects);
+    let vb = pick(CONJ_BANK);
+    let sig = `tense:${tenseWord}:${pr.label}:${vb.base}`;
+    for (let t = 0; t < 12 && (seen.has(sig) || sig === lastSig); t++) {
+      pr = pick(subjects);
+      vb = pick(CONJ_BANK);
+      sig = `tense:${tenseWord}:${pr.label}:${vb.base}`;
+    }
+    recordExerciseSignature(sig);
+    const context = pick(vb.contexts);
     const correctForm = vb[tenseWord][pr.key];
     const wrongForms = shuffle(
       Array.from(
@@ -859,49 +1034,54 @@ export function generatePlanetChallenge(
     return {
       id, area, level: levelNum, planetId: effectivePlanetId,
       kind: 'voice-tense',
-      prompt: `${tenseWord}, ${pr.label} ___ (${vb.base})`,
+      prompt: `${tenseWord}, ${pr.label} ___ ${context}. (${vb.base})`,
       tenseWord,
       pronounKey: pr.key,
-      pronounLabel: pr.label,
+      pronounLabel: pr.label.charAt(0).toUpperCase() + pr.label.slice(1),
       verbBase: vb.base,
       options: shuffle([correctForm, ...wrongForms]),
       answer: correctForm,
-      tutorHint: `En ${tenseName} (${tenseWord}), decimos: "${pr.label} ${correctForm}".`,
+      tutorHint: `En ${tenseName} (${tenseWord}), decimos: "${pr.label} ${correctForm} ${context}".`,
       tutorSteps: [
-        `Mira el personaje: ${pr.label}.`,
-        `Mira el tiempo: ${tenseWord} (${tenseName}).`,
-        `Se dice: "${pr.label} ${correctForm}".`,
+        `Mira quién realiza la acción: ${pr.label}.`,
+        `Mira cuándo ocurre: ${tenseWord} (${tenseName}).`,
+        `Se dice: "${tenseWord}, ${pr.label} ${correctForm} ${context}".`,
       ],
     };
   }
 
-  /* ---------- GALAXIA SONORA (MÚSICA ILUSTRADA) ---------- */
+  /* ---------- GALAXIA SONORA (MÚSICA REAL PROGRESIVA) ---------- */
   if (area === 'music') {
     if (effectivePlanetId === 'music_echo') {
-      const patterns: BellNoteId[][] = [
-        ['DO', 'MI', 'SOL'],
-        ['DO', 'RE', 'MI'],
-        ['SOL', 'MI', 'DO'],
-        ['DO', 'FA', 'SOL'],
-        ['MI', 'SOL', 'LA', 'SOL'],
-        ['DO', 'MI', 'RE', 'DO'],
-        ['FA', 'SOL', 'LA'],
-        ['DO', 'SOL', 'MI', 'DO'],
+      const patterns: Array<{ seq: BellNoteId[]; label: string }> = [
+        { seq: ['DO', 'RE', 'MI'], label: 'Paso ascendente (3 notas)' },
+        { seq: ['DO', 'MI', 'SOL'], label: 'Acorde feliz (DO–MI–SOL)' },
+        { seq: ['SOL', 'MI', 'DO'], label: 'Regreso a casa (SOL–MI–DO)' },
+        { seq: ['DO', 'SOL'], label: 'Salto de quinta (DO–SOL)' },
+        { seq: ['DO', 'FA', 'SOL'], label: 'Cadencia clásica (DO–FA–SOL)' },
+        { seq: ['MI', 'FA', 'SOL', 'SOL'], label: 'Himno de la Alegría' },
+        { seq: ['DO', 'DO', 'SOL', 'SOL'], label: 'Estrellita, inicio' },
+        { seq: ['SOL', 'FA', 'MI', 'RE', 'DO'], label: 'Escalera que baja a casa' },
+        { seq: ['MI', 'SOL', 'LA', 'SOL'], label: 'Salto alegre en SOL' },
+        { seq: ['DO', 'MI', 'RE', 'DO'], label: 'Ola musical (DO–MI–RE–DO)' },
+        { seq: ['FA', 'LA', 'SOL', 'FA'], label: 'Motivo suave de FA' },
       ];
-      const seq = pick(patterns);
+      const picked = pickFresh(patterns, (p) => `music:${p.seq.join('-')}`, externalRecentIds);
+      recordExerciseSignature(`music:${picked.seq.join('-')}`);
       return {
         id,
         area: 'music',
         level: 1,
         planetId: effectivePlanetId,
         kind: 'music-echo',
-        prompt: 'Escucha y repite la melodía con las campanitas',
-        bellSeq: seq,
-        answer: seq.join('-'),
-        tutorHint: `Pon mucha atención al color y sonido de cada campanita. Empieza con ${seq[0]}.`,
+        prompt: `Escucha y repite: ${picked.label}`,
+        bellSeq: picked.seq,
+        bellLabel: picked.label,
+        answer: picked.seq.join('-'),
+        tutorHint: `Pon atención al color y al sonido de cada campanita. Empieza con ${picked.seq[0]}.`,
         tutorSteps: [
           'Pulsa "Repetir Eco" para escuchar de nuevo.',
-          `Las notas en orden son: ${seq.join(' → ')}.`,
+          `Las notas en orden son: ${picked.seq.join(', ')}.`,
           'Toca cada campanita despacito.',
         ],
       };
@@ -909,19 +1089,21 @@ export function generatePlanetChallenge(
 
     if (effectivePlanetId === 'music_glue') {
       const chords: Array<{ notes: BellNoteId[]; label: string }> = [
-        { notes: ['DO', 'MI', 'SOL'], label: 'Acorde Feliz de DO' },
-        { notes: ['FA', 'LA', 'DO'], label: 'Acorde Dulce de FA' },
-        { notes: ['SOL', 'SI', 'RE'], label: 'Acorde Brillante de SOL' },
-        { notes: ['RE', 'FA', 'LA'], label: 'Acorde Suave de RE' },
+        { notes: ['DO', 'MI', 'SOL'], label: 'Acorde feliz de DO mayor' },
+        { notes: ['FA', 'LA', 'DO'], label: 'Acorde dulce de FA mayor' },
+        { notes: ['SOL', 'SI', 'RE'], label: 'Acorde brillante de SOL mayor' },
+        { notes: ['RE', 'FA', 'LA'], label: 'Acorde suave de RE menor' },
+        { notes: ['LA', 'DO', 'MI'], label: 'Acorde soñador de LA menor' },
       ];
-      const chosen = pick(chords);
+      const chosen = pickFresh(chords, (c) => `chord:${c.label}`, externalRecentIds);
+      recordExerciseSignature(`chord:${chosen.label}`);
       return {
         id,
         area: 'music',
         level: 2,
         planetId: effectivePlanetId,
         kind: 'music-glue',
-        prompt: `Une las 3 notas amigas con el Glue Mágico`,
+        prompt: 'Une las 3 notas amigas para formar el acorde',
         glueChord: chosen.notes,
         glueLabel: chosen.label,
         answer: chosen.notes.join('+'),
@@ -929,7 +1111,7 @@ export function generatePlanetChallenge(
         tutorSteps: [
           'Escucha cómo brillan juntas.',
           `Busca: ${chosen.notes.join(' + ')}.`,
-          'Cuando se unen forman un acorde.',
+          'Cuando se unen forman un acorde real.',
         ],
       };
     }
@@ -957,11 +1139,12 @@ export function generatePlanetChallenge(
     // music_modes: El Tren de los Sabores
     const modes: Array<{ key: MusicalModeKey; label: string }> = [
       { key: 'jonico', label: 'Alegre (Jónico)' },
-      { key: 'lidio', label: 'Mágico (Lidio)' },
+      { key: 'lidio', label: 'Celestial (Lidio)' },
       { key: 'mixolidio', label: 'Épico (Mixolidio)' },
       { key: 'eolico', label: 'Misterioso (Eólico)' },
     ];
-    const target = pick(modes);
+    const target = pickFresh(modes, (m) => `mode:${m.key}`, externalRecentIds);
+    recordExerciseSignature(`mode:${target.key}`);
     return {
       id,
       area: 'music',
@@ -987,7 +1170,12 @@ export function generatePlanetChallenge(
   const pool = (targeted.length ? targeted : MORAL_DILEMMAS.map((m, i) => ({ ...m, idx: i }))).filter(
     (m) => !moralHistory.includes(m.idx)
   );
-  const chosen = pool.length ? pick(pool) : targeted.length ? pick(targeted) : { ...pick(MORAL_DILEMMAS), idx: 0 };
+  const chosen = pickFresh(
+    pool.length ? pool : targeted.length ? targeted : MORAL_DILEMMAS.map((m, i) => ({ ...m, idx: i })),
+    (m) => `moral:${m.idx}`,
+    externalRecentIds
+  );
+  recordExerciseSignature(`moral:${chosen.idx}`);
   return {
     id,
     area: 'moral',

@@ -4,6 +4,7 @@ import {
   Flame,
   Heart,
   Lock,
+  Mic,
   Rocket,
   Shield,
   Sparkles,
@@ -13,6 +14,8 @@ import {
 } from 'lucide-react';
 import { BADGE_DEFS, BadgeDef, Profile } from '../types';
 import { getZdpSummary } from '../lib/pedagogyEngine';
+import { AvatarSVG } from '../components/VectorArt';
+import { VISUAL_ASSETS } from '../lib/visualAssets';
 
 interface BadgesScreenProps {
   profile: Profile;
@@ -29,267 +32,213 @@ const ICONS: Record<BadgeDef['icon'], React.ComponentType<{ className?: string; 
   zap: Zap,
 };
 
-const BRANCH_PATHS = [
-  'M158 156 Q130 144 102 128',
-  'M162 146 Q192 134 220 118',
-  'M158 122 Q158 84 160 44',
-  'M156 116 Q116 92 84 86',
-  'M164 114 Q204 92 238 82',
-  'M158 92 Q132 70 116 54',
-  'M162 90 Q188 68 206 50',
-];
-
-const LEAF_SPOTS = [
-  { x: 102, y: 124 }, { x: 120, y: 112 }, { x: 138, y: 98 },
-  { x: 218, y: 114 }, { x: 196, y: 102 }, { x: 178, y: 90 },
-  { x: 88, y: 84 }, { x: 112, y: 66 }, { x: 134, y: 56 },
-  { x: 234, y: 80 }, { x: 204, y: 62 }, { x: 182, y: 52 },
-];
-
-const FLOWER_SPOTS = [
-  { x: 110, y: 120, color: '#facc15' },
-  { x: 210, y: 115, color: '#fb7185' },
-  { x: 160, y: 78, color: '#fde047' },
-  { x: 86, y: 92, color: '#f472b6' },
-  { x: 234, y: 90, color: '#a78bfa' },
-  { x: 132, y: 60, color: '#fb923c' },
-  { x: 190, y: 58, color: '#facc15' },
-  { x: 160, y: 112, color: '#fb7185' },
-  { x: 160, y: 38, color: '#fef08a' },
-  { x: 120, y: 140, color: '#f472b6' },
-];
-
 export const BadgesScreen: React.FC<BadgesScreenProps> = ({ profile }) => {
   const unlockedSet = new Set(profile.unlockedBadges);
   const earnedCount = BADGE_DEFS.filter((b) => unlockedSet.has(b.id) || b.check(profile)).length;
 
-  const branchesCount = Math.min(BRANCH_PATHS.length, 3 + (profile.offlineMissionsDone || 0));
-  const leavesCount = Math.min(
-    LEAF_SPOTS.length,
-    Math.max(1, (profile.curiosityCount || 0) + (profile.ideasCreated || 0))
-  );
-  const flowersCount = Math.min(
-    FLOWER_SPOTS.length,
-    profile.gritScore || 0
-  );
+  const flowersCount = Math.min(10, profile.gritScore || 0);
 
   const zdp = getZdpSummary(profile);
-  const recentLogs = [...(profile.discoveryNodes || [])].reverse().slice(0, 6);
+  const recentLogs = [...(profile.discoveryNodes || [])].reverse().slice(0, 4);
+  const totalLeaves = (profile.curiosityCount || 0) + (profile.ideasCreated || 0);
+  const treeLevel =
+    flowersCount >= 8 ? 'Árbol Estelar' : flowersCount >= 4 ? 'Árbol en Flor' : 'Brote Cósmico';
+  const remainingForNext = Math.max(0, 6 - earnedCount);
 
   return (
-    <main className="relative z-10 mx-auto max-w-5xl px-4 pt-5 pb-24 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Árbol Cósmico de Descubrimientos
-          </h1>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Crece hojas por tu curiosidad, flores cuando te equivocas y vuelves a intentarlo, y ramas por tus retos reales fuera de pantalla.
-          </p>
-        </div>
-        <div className="text-xs font-semibold text-amber-300 tabular-nums shrink-0">
-          Índice Grit: {profile.gritScore || 0} flores
-        </div>
+    <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-4 pt-5 pb-24 space-y-5">
+      <header className="text-center space-y-1">
+        <h1 className="font-display text-2xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-amber-200 tracking-tight">
+          Logros y Crecimiento — Tu Árbol Cósmico
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-300">
+          Celebra cada paso, cada descubrimiento y cada acto de amor
+        </p>
       </header>
 
-      {/* Evolving Cosmic Discovery Tree SVG */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <div className="md:col-span-6 rounded-2xl bg-[#081128] border border-slate-800/80 p-3">
-          <svg
-            viewBox="0 0 320 220"
-            className="w-full h-auto max-h-[260px] mx-auto select-none"
-            role="img"
-            aria-label="Árbol cósmico evolutivo"
-          >
-            <defs>
-              <radialGradient id="tree-aura" cx="50%" cy="45%" r="50%">
-                <stop offset="0%" stopColor="#34d399" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#081128" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <circle cx="160" cy="100" r="95" fill="url(#tree-aura)" />
-
-            {/* Ground planet arc */}
-            <ellipse cx="160" cy="204" rx="115" ry="20" fill="#1e293b" />
-            <ellipse cx="160" cy="198" rx="95" ry="12" fill="#0f766e" opacity="0.45" />
-
-            {/* Trunk */}
-            <path d="M148 198 Q154 152 158 118 Q162 152 172 198 Z" fill="#b45309" />
-
-            {/* Branches (offline real-world challenges) */}
-            {BRANCH_PATHS.map((d, i) => (
-              <path
-                key={i}
-                d={d}
-                fill="none"
-                stroke={i < branchesCount ? '#d97706' : '#334155'}
-                strokeWidth={i < branchesCount ? 6 : 2.5}
-                strokeLinecap="round"
-                opacity={i < branchesCount ? 1 : 0.4}
-              />
-            ))}
-
-            {/* Foliage shadow */}
-            <circle cx="160" cy="86" r="44" fill="#064e3b" opacity="0.4" />
-            <circle cx="116" cy="112" r="32" fill="#064e3b" opacity="0.35" />
-            <circle cx="204" cy="108" r="34" fill="#064e3b" opacity="0.35" />
-
-            {/* Leaves (curiosity & ideas) */}
-            {LEAF_SPOTS.map((pt, i) => (
-              <ellipse
-                key={`leaf-${i}`}
-                cx={pt.x}
-                cy={pt.y}
-                rx="10"
-                ry="6"
-                transform={`rotate(${(i % 2 === 0 ? -25 : 25)} ${pt.x} ${pt.y})`}
-                fill={i < leavesCount ? '#34d399' : '#1e293b'}
-                opacity={i < leavesCount ? 0.92 : 0.35}
-              />
-            ))}
-
-            {/* Flowers (gritScore — perseverance after mistakes!) */}
-            {FLOWER_SPOTS.map((spot, idx) => {
-              const lit = idx < flowersCount;
-              return (
-                <g key={`flower-${idx}`}>
-                  {lit && <circle cx={spot.x} cy={spot.y} r="13" fill={spot.color} opacity="0.25" />}
-                  {lit ? (
-                    <>
-                      <circle cx={spot.x - 4} cy={spot.y - 3} r="3.5" fill={spot.color} />
-                      <circle cx={spot.x + 4} cy={spot.y - 3} r="3.5" fill={spot.color} />
-                      <circle cx={spot.x - 4} cy={spot.y + 3} r="3.5" fill={spot.color} />
-                      <circle cx={spot.x + 4} cy={spot.y + 3} r="3.5" fill={spot.color} />
-                      <circle cx={spot.x} cy={spot.y} r="3.2" fill="#ffffff" />
-                    </>
-                  ) : (
-                    <circle cx={spot.x} cy={spot.y} r="3" fill="#475569" opacity="0.5" />
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="mt-2 flex flex-wrap justify-center gap-3 text-[11px] text-slate-300">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-              Hojas: curiosidad ({leavesCount})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
-              Flores: perseverancia ({flowersCount})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
-              Ramas: retos reales ({profile.offlineMissionsDone || 0})
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* LEFT: Árbol de Descubrimientos holographic panel */}
+        <section className="lg:col-span-5 holo-panel-gold holo-brackets-gold rounded-3xl p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-white">
+              Árbol de Descubrimientos
+            </h2>
+            <span className="text-[11px] font-mono text-amber-200 tabular-nums">
+              ZDP: {zdp.flourishing.length} en flor
             </span>
           </div>
-        </div>
 
-        <div className="md:col-span-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-2xl bg-[#081128] border border-slate-800 p-3.5">
-              <div className="font-display text-2xl font-bold text-amber-300 tabular-nums">
-                {profile.gritScore || 0}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Flores (Grit)</div>
+          <div className="relative holo-well rounded-2xl p-3 flex flex-col items-center">
+            {/* Floating metric callout badges around tree */}
+            <div className="absolute right-2.5 top-3 z-10 px-2.5 py-1 rounded-xl bg-emerald-950/85 border border-emerald-400/50 text-[10px] font-semibold text-emerald-200 tabular-nums">
+              {totalLeaves} Hojas de Curiosidad
             </div>
-            <div className="rounded-2xl bg-[#081128] border border-slate-800 p-3.5">
-              <div className="font-display text-2xl font-bold text-emerald-300 tabular-nums">
-                {(profile.curiosityCount || 0) + (profile.ideasCreated || 0)}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Hojas (Curiosidad)</div>
+            <div className="absolute left-2.5 bottom-12 z-10 px-2.5 py-1 rounded-xl bg-amber-950/85 border border-amber-400/55 text-[10px] font-semibold text-amber-200 tabular-nums">
+              {profile.gritScore || 0} Flores de Perseverancia
             </div>
-            <div className="rounded-2xl bg-[#081128] border border-slate-800 p-3.5">
-              <div className="font-display text-2xl font-bold text-rose-300 tabular-nums">
-                {profile.synergyPoints || 0}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Sinergia</div>
+            <div className="absolute right-2.5 bottom-10 z-10 px-2.5 py-1 rounded-xl bg-cyan-950/85 border border-cyan-400/50 text-[10px] font-semibold text-cyan-200 tabular-nums">
+              {profile.offlineMissionsDone || 0} Ramas de Servicio
             </div>
-            <div className="rounded-2xl bg-[#081128] border border-slate-800 p-3.5">
-              <div className="font-display text-2xl font-bold text-sky-300 tabular-nums">
-                {zdp.flourishing.length}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">ZDP en flor</div>
+
+            <div className="relative w-full max-w-[300px] aspect-square rounded-2xl overflow-hidden bg-[#060d21] border border-cyan-300/25">
+              <img
+                src={VISUAL_ASSETS.cosmicTree}
+                alt="Árbol cósmico evolutivo de descubrimientos"
+                className="w-full h-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060d21]/60 via-transparent to-transparent" />
             </div>
           </div>
 
-          {recentLogs.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                Bitácora reciente
+          {/* Estrellita message card */}
+          <div className="holo-well rounded-2xl p-3.5 border border-cyan-300/30 flex items-center gap-3">
+            <div className="shrink-0 flex flex-col items-center">
+              <AvatarSVG avatar={profile.avatar} size={52} mood="happy" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Estrellita
               </div>
-              <ul className="space-y-1 text-xs text-slate-300">
-                {recentLogs.map((n) => (
-                  <li
-                    key={n.id}
-                    className="rounded-xl bg-[#081128]/80 border border-slate-800/80 px-3 py-2 flex items-center justify-between gap-2"
+              <p className="text-xs sm:text-sm font-medium text-white leading-snug">
+                ¡Cada intento hace florecer tu árbol, {profile.name}!
+              </p>
+              <div className="text-[11px] text-cyan-200 mt-0.5 tabular-nums">
+                Nivel del Árbol: <strong className="text-white">{treeLevel}</strong>
+                {remainingForNext > 0 ? ` · Faltan ${remainingForNext} logros` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* RIGHT: Insignias de Misión + Bitácora */}
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          <section className="holo-panel rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-bold text-white">
+                Insignias de Misión
+              </h2>
+              <span className="px-3 py-1 rounded-full holo-pill text-xs font-bold text-amber-300 tabular-nums">
+                {earnedCount} / {BADGE_DEFS.length}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {BADGE_DEFS.map((b) => {
+                const unlocked = unlockedSet.has(b.id) || b.check(profile);
+                const Icon = ICONS[b.icon];
+                return (
+                  <article
+                    key={b.id}
+                    className={`rounded-2xl border p-4 flex flex-col gap-2.5 transition ${
+                      unlocked
+                        ? 'holo-card-btn border-amber-300/45'
+                        : 'bg-[#09132b]/70 border-slate-700/60 opacity-65'
+                    }`}
                   >
-                    <span className="truncate">{n.title}</span>
-                    <span className="text-[10px] text-slate-500 tabular-nums shrink-0">{n.date}</span>
-                  </li>
-                ))}
-              </ul>
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center border"
+                        style={
+                          unlocked
+                            ? {
+                                backgroundColor: `${b.color}26`,
+                                borderColor: `${b.color}88`,
+                                boxShadow: `0 0 18px -6px ${b.color}`,
+                              }
+                            : { backgroundColor: '#0f172a', borderColor: '#334155' }
+                        }
+                      >
+                        {unlocked ? (
+                          <Icon className="w-6 h-6" style={{ color: b.color }} />
+                        ) : (
+                          <Lock className="w-5 h-5 text-slate-400" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-sm font-bold text-white leading-tight">
+                          {b.title}
+                        </h3>
+                        <div className="text-[10px] font-semibold mt-0.5 flex items-center gap-0.5">
+                          {[0, 1, 2].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-3 h-3 ${
+                                unlocked
+                                  ? 'text-amber-300 fill-amber-300'
+                                  : 'text-slate-600'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-snug">{b.desc}</p>
+                  </article>
+                );
+              })}
             </div>
-          )}
-        </div>
-      </section>
+          </section>
 
-      {/* Medals */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="font-display text-lg font-bold text-white">
-            Medallas al esfuerzo y logros
-          </h2>
-          <span className="text-xs font-semibold text-amber-300 tabular-nums">
-            {earnedCount} / {BADGE_DEFS.length}
-          </span>
-        </div>
+          <section className="holo-panel-violet rounded-3xl p-5 flex-1 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-white inline-flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                Bitácora de Curiosidad y Gratitud
+              </h2>
+              <span className="text-xs font-semibold text-violet-200 tabular-nums">
+                {profile.synergyPoints || 0} Sinergia
+              </span>
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {BADGE_DEFS.map((b) => {
-            const unlocked = unlockedSet.has(b.id) || b.check(profile);
-            const Icon = ICONS[b.icon];
-            return (
-              <article
-                key={b.id}
-                className={`rounded-3xl border p-5 flex items-start gap-4 transition ${
-                  unlocked
-                    ? 'border-slate-700 bg-[#101d42]/90'
-                    : 'border-slate-800/80 bg-[#0b132b]/70 opacity-65'
-                }`}
-              >
-                <div
-                  className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center border"
-                  style={
-                    unlocked
-                      ? { backgroundColor: `${b.color}20`, borderColor: `${b.color}66` }
-                      : { backgroundColor: '#0f172a', borderColor: '#1e293b' }
-                  }
-                >
-                  {unlocked ? (
-                    <Icon className="w-6 h-6" style={{ color: b.color }} />
-                  ) : (
-                    <Lock className="w-5 h-5 text-slate-500" />
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <div className="text-[11px] font-medium text-slate-400">
-                    {b.category === 'racha' ? 'Racha diaria' : b.category === 'maestria' ? 'Maestría' : 'Esfuerzo'}
-                    {unlocked ? ' · Lograda' : ''}
+            {recentLogs.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {recentLogs.map((n) => (
+                  <div
+                    key={n.id}
+                    className="holo-well rounded-2xl p-3.5 border border-cyan-300/20 flex flex-col justify-between gap-1.5"
+                  >
+                    <div className="text-xs font-semibold text-cyan-200 flex items-center gap-1.5">
+                      <Mic className="w-3.5 h-3.5 text-violet-300" />
+                      {n.kind === 'effort'
+                        ? 'Perseverancia'
+                        : n.kind === 'synergy'
+                          ? 'Trabajo en equipo'
+                          : 'Mi Descubrimiento'}
+                    </div>
+                    <div className="text-sm font-medium text-white leading-snug">{n.title}</div>
+                    <div className="text-[10px] text-slate-400 tabular-nums">{n.date}</div>
                   </div>
-                  <h3 className="font-display text-base font-semibold text-white mt-0.5">
-                    {b.title}
-                  </h3>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">{b.desc}</p>
+                ))}
+              </div>
+            ) : (
+              <div className="holo-well rounded-2xl p-4 text-center text-xs text-slate-300">
+                Tus preguntas curiosas, notas de gratitud y retos de perseverancia aparecerán aquí.
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div className="holo-well rounded-xl py-2 px-2">
+                <div className="font-display text-lg font-bold text-amber-300 tabular-nums">
+                  {profile.gritScore || 0}
                 </div>
-              </article>
-            );
-          })}
+                <div className="text-[10px] text-slate-300">Flores (Grit)</div>
+              </div>
+              <div className="holo-well rounded-xl py-2 px-2">
+                <div className="font-display text-lg font-bold text-emerald-300 tabular-nums">
+                  {totalLeaves}
+                </div>
+                <div className="text-[10px] text-slate-300">Hojas</div>
+              </div>
+              <div className="holo-well rounded-xl py-2 px-2">
+                <div className="font-display text-lg font-bold text-rose-300 tabular-nums">
+                  {profile.synergyPoints || 0}
+                </div>
+                <div className="text-[10px] text-slate-300">Sinergia</div>
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 };

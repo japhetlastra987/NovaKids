@@ -196,33 +196,36 @@ export const CosmicPetCareCard: React.FC<{
   };
 
   return (
-    <div className="rounded-3xl border border-violet-400/35 bg-[#0d1735]/90 p-5 space-y-4">
+    <div className="rounded-2xl border border-cyan-400/25 bg-[#091532]/75 p-4 space-y-3.5 backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <CosmicPetSVG stage={info.stage} size={78} jumping={jump} />
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wide text-violet-300">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-slate-950/60 border border-violet-400/25 flex items-center justify-center">
+            <CosmicPetSVG stage={info.stage} size={50} jumping={jump} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
               Mascota Evolutiva
             </div>
-            <h3 className="font-display text-xl font-bold text-white">{info.label}</h3>
-            <div className="text-xs text-slate-400">{info.nextHint}</div>
+            <h3 className="font-display text-base sm:text-lg font-bold text-white leading-tight truncate">
+              {info.label}
+            </h3>
+            <div className="text-[11px] text-slate-300 mt-0.5 truncate">{info.nextHint}</div>
           </div>
         </div>
         <div className="text-right shrink-0">
-          <div className="inline-flex items-center gap-1 text-rose-300 font-bold text-sm tabular-nums">
-            <Heart className="w-4 h-4 fill-rose-300" />
-            {profile.cosmicPet?.happiness ?? 85}%
+          <div className="inline-flex items-center gap-1 text-rose-300 font-bold text-xs tabular-nums">
+            <Heart className="w-3.5 h-3.5 fill-rose-300" />
+            {profile.cosmicPet?.happiness ?? 85}% Feliz
           </div>
-          <div className="text-[11px] text-slate-400">Feliz</div>
         </div>
       </div>
 
       {/* Evolution Bar */}
-      <div className="h-2.5 rounded-full bg-slate-950 overflow-hidden">
+      <div className="h-2 rounded-full bg-slate-950/90 overflow-hidden border border-slate-800/80">
         <div
           className="h-full rounded-full transition-all duration-300"
           style={{
-            width: `${Math.max(8, info.progress)}%`,
+            width: `${Math.max(12, info.progress)}%`,
             background: 'linear-gradient(90deg, #38bdf8, #a78bfa, #facc15)',
           }}
         />
@@ -238,21 +241,24 @@ export const CosmicPetCareCard: React.FC<{
         <button
           type="button"
           onClick={openFeed}
-          className="w-full min-h-[48px] rounded-2xl bg-violet-400 hover:bg-violet-300 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98]"
+          className="w-full min-h-[46px] rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] border border-cyan-300/35"
+          style={{
+            background: 'linear-gradient(90deg, rgba(139,92,246,0.9) 0%, rgba(14,165,233,0.92) 100%)',
+          }}
         >
-          <Star className="w-4 h-4 fill-slate-950" />
+          <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
           Alimentar y cuidar (+2 estrellas)
         </button>
       ) : (
-        <div className="rounded-2xl bg-[#081128] border border-violet-400/40 p-3.5 space-y-2.5 anim-pop-in">
-          <p className="text-sm font-bold text-white text-center">{challenge.question}</p>
+        <div className="rounded-xl bg-[#071129]/90 border border-violet-400/40 p-3 space-y-2.5 anim-pop-in">
+          <p className="text-xs sm:text-sm font-bold text-white text-center">{challenge.question}</p>
           <div className="flex flex-wrap gap-2 justify-center">
             {challenge.options.map((opt) => (
               <button
                 key={opt}
                 type="button"
                 onClick={() => handleAnswer(opt)}
-                className="min-h-[44px] px-4 rounded-xl border border-slate-700 bg-slate-900 hover:border-violet-400 text-white font-bold text-sm transition active:scale-95"
+                className="min-h-[42px] px-4 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-cyan-400 text-white font-bold text-sm transition active:scale-95"
               >
                 {opt}
               </button>

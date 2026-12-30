@@ -8,7 +8,7 @@
 
 @layer base {
   html {
-    background-color: #081128;
+    background-color: #060e22;
     color: #f1f5f9;
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
@@ -17,7 +17,11 @@
 
   body {
     min-height: 100dvh;
-    background: radial-gradient(ellipse 90% 55% at 50% -10%, #142454 0%, #081128 62%, #050b1a 100%);
+    background:
+      radial-gradient(ellipse 80% 50% at 15% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 58%),
+      radial-gradient(ellipse 70% 50% at 88% 20%, rgba(168, 85, 247, 0.16) 0%, transparent 58%),
+      radial-gradient(ellipse 65% 45% at 55% 95%, rgba(16, 185, 129, 0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 95% 65% at 50% -8%, #16295d 0%, #071026 58%, #040916 100%);
     overflow-x: hidden;
   }
 
@@ -43,6 +47,249 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+/* ==================== HOLOGRAPHIC COCKPIT GLASSMORPHISM ==================== */
+.cockpit-bg {
+  position: relative;
+}
+
+.cockpit-photo-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.cockpit-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 90% 30% at 50% 102%, rgba(34, 211, 238, 0.14) 0%, rgba(15, 23, 42, 0.55) 45%, transparent 72%),
+    linear-gradient(90deg, rgba(2, 6, 23, 0.55) 0%, transparent 10%, transparent 90%, rgba(2, 6, 23, 0.55) 100%);
+}
+
+.holo-panel {
+  position: relative;
+  background: linear-gradient(155deg, rgba(16, 30, 68, 0.72) 0%, rgba(8, 17, 42, 0.80) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(103, 232, 249, 0.30);
+  box-shadow:
+    0 14px 38px -14px rgba(2, 6, 23, 0.76),
+    inset 0 1px 0 rgba(224, 242, 254, 0.22),
+    inset 0 0 28px rgba(56, 189, 248, 0.06);
+}
+
+.holo-panel-gold {
+  position: relative;
+  background: linear-gradient(148deg, rgba(52, 36, 14, 0.64) 0%, rgba(11, 19, 44, 0.84) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  box-shadow:
+    0 14px 38px -16px rgba(245, 158, 11, 0.32),
+    inset 0 1px 0 rgba(254, 243, 199, 0.32),
+    inset 0 0 34px rgba(251, 191, 36, 0.08);
+}
+
+.holo-panel-music {
+  position: relative;
+  background: linear-gradient(148deg, rgba(14, 36, 72, 0.72) 0%, rgba(30, 18, 58, 0.82) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(34, 211, 238, 0.48);
+  box-shadow:
+    0 14px 38px -16px rgba(34, 211, 238, 0.30),
+    inset 0 1px 0 rgba(207, 250, 254, 0.28),
+    inset 0 0 34px rgba(232, 121, 249, 0.09);
+}
+
+.holo-panel-emerald {
+  position: relative;
+  background: linear-gradient(148deg, rgba(10, 44, 42, 0.68) 0%, rgba(8, 22, 44, 0.82) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  box-shadow:
+    0 14px 38px -16px rgba(16, 185, 129, 0.28),
+    inset 0 1px 0 rgba(209, 250, 229, 0.26),
+    inset 0 0 34px rgba(52, 211, 153, 0.07);
+}
+
+.holo-panel-violet {
+  position: relative;
+  background: linear-gradient(148deg, rgba(36, 20, 68, 0.70) 0%, rgba(12, 19, 48, 0.84) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(167, 139, 250, 0.48);
+  box-shadow:
+    0 14px 38px -16px rgba(139, 92, 246, 0.30),
+    inset 0 1px 0 rgba(237, 233, 254, 0.26),
+    inset 0 0 34px rgba(192, 132, 252, 0.07);
+}
+
+.holo-well {
+  background: linear-gradient(180deg, rgba(6, 13, 33, 0.78) 0%, rgba(10, 20, 48, 0.68) 100%);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  box-shadow: inset 0 2px 12px rgba(2, 6, 23, 0.55);
+}
+
+.holo-pill {
+  background: linear-gradient(180deg, rgba(16, 33, 72, 0.82) 0%, rgba(8, 17, 40, 0.86) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(103, 232, 249, 0.38);
+  box-shadow:
+    0 6px 20px -10px rgba(34, 211, 238, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.holo-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 28%, rgba(30, 58, 118, 0.78), rgba(8, 18, 44, 0.88));
+  border: 1px solid rgba(103, 232, 249, 0.48);
+  box-shadow:
+    0 0 16px -4px rgba(34, 211, 238, 0.45),
+    inset 0 1px 0 rgba(224, 242, 254, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, background 150ms ease;
+}
+
+.holo-circle-btn:hover {
+  border-color: rgba(165, 243, 252, 0.85);
+  transform: scale(1.04);
+}
+
+.holo-circle-btn:active {
+  transform: scale(0.95);
+}
+
+/* Corner-bracket holographic HUD accent */
+.holo-brackets {
+  --bracket-color: rgba(103, 232, 249, 0.75);
+}
+.holo-brackets-gold {
+  --bracket-color: rgba(251, 191, 36, 0.82);
+}
+.holo-brackets-emerald {
+  --bracket-color: rgba(52, 211, 153, 0.82);
+}
+.holo-brackets-violet {
+  --bracket-color: rgba(192, 132, 252, 0.82);
+}
+
+.holo-brackets::before,
+.holo-brackets::after,
+.holo-brackets-gold::before,
+.holo-brackets-gold::after,
+.holo-brackets-emerald::before,
+.holo-brackets-emerald::after,
+.holo-brackets-violet::before,
+.holo-brackets-violet::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.9;
+}
+
+.holo-brackets::before,
+.holo-brackets-gold::before,
+.holo-brackets-emerald::before,
+.holo-brackets-violet::before {
+  background:
+    linear-gradient(var(--bracket-color), var(--bracket-color)) top left / 22px 2.5px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) top left / 2.5px 22px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) top right / 22px 2.5px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) top right / 2.5px 22px no-repeat;
+}
+
+.holo-brackets::after,
+.holo-brackets-gold::after,
+.holo-brackets-emerald::after,
+.holo-brackets-violet::after {
+  background:
+    linear-gradient(var(--bracket-color), var(--bracket-color)) bottom left / 22px 2.5px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) bottom left / 2.5px 22px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) bottom right / 22px 2.5px no-repeat,
+    linear-gradient(var(--bracket-color), var(--bracket-color)) bottom right / 2.5px 22px no-repeat;
+}
+
+.holo-card-btn {
+  background: linear-gradient(155deg, rgba(16, 31, 68, 0.72) 0%, rgba(9, 19, 44, 0.80) 100%);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.holo-card-btn:hover {
+  background: linear-gradient(155deg, rgba(22, 42, 88, 0.86) 0%, rgba(12, 26, 58, 0.90) 100%);
+  border-color: rgba(125, 211, 252, 0.62);
+  box-shadow: 0 8px 24px -10px rgba(34, 211, 238, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.holo-card-btn:active {
+  transform: scale(0.97);
+}
+
+.holo-btn-cyan {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.92) 0%, rgba(59, 130, 246, 0.92) 100%);
+  border: 1px solid rgba(186, 230, 253, 0.65);
+  color: #061224;
+  box-shadow: 0 8px 24px -8px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.holo-btn-cyan:hover { filter: brightness(1.08); }
+.holo-btn-cyan:active { transform: scale(0.98); }
+
+.holo-btn-gold {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.28) 0%, rgba(217, 119, 6, 0.24) 100%);
+  border: 1px solid rgba(252, 211, 77, 0.62);
+  color: #fef3c7;
+  box-shadow: 0 6px 20px -10px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(254, 243, 199, 0.3);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.holo-btn-gold:hover { background: linear-gradient(135deg, rgba(251, 191, 36, 0.38) 0%, rgba(217, 119, 6, 0.34) 100%); }
+.holo-btn-gold:active { transform: scale(0.98); }
+
+.holo-btn-emerald {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0.24) 100%);
+  border: 1px solid rgba(110, 231, 183, 0.62);
+  color: #d1fae5;
+  box-shadow: 0 6px 20px -10px rgba(16, 185, 129, 0.5), inset 0 1px 0 rgba(209, 250, 229, 0.3);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.holo-btn-emerald:hover { background: linear-gradient(135deg, rgba(52, 211, 153, 0.38) 0%, rgba(16, 185, 129, 0.34) 100%); }
+.holo-btn-emerald:active { transform: scale(0.98); }
+
+.holo-btn-violet {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(99, 102, 241, 0.30) 100%);
+  border: 1px solid rgba(196, 181, 253, 0.62);
+  color: #ede9fe;
+  box-shadow: 0 6px 20px -10px rgba(139, 92, 246, 0.52), inset 0 1px 0 rgba(237, 233, 254, 0.3);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.holo-btn-violet:hover { background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(99, 102, 241, 0.40) 100%); }
+.holo-btn-violet:active { transform: scale(0.98); }
+
+.holo-btn-danger {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.32) 0%, rgba(190, 18, 60, 0.34) 100%);
+  border: 1px solid rgba(251, 113, 133, 0.68);
+  color: #ffe4e6;
+  box-shadow: 0 6px 22px -8px rgba(244, 63, 94, 0.6), inset 0 1px 0 rgba(255, 228, 230, 0.35);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.holo-btn-danger:hover { background: linear-gradient(135deg, rgba(244, 63, 94, 0.45) 0%, rgba(190, 18, 60, 0.48) 100%); }
+.holo-btn-danger:active { transform: scale(0.97); }
+
 /* Lightweight compositor-only space ambience (GPU friendly on Android) */
 .star-layer {
   position: fixed;
@@ -50,17 +297,29 @@
   pointer-events: none;
   z-index: 0;
   background-image:
-    radial-gradient(1.5px 1.5px at 14% 18%, rgba(255,255,255,0.65) 50%, transparent 100%),
-    radial-gradient(1px 1px at 78% 12%, rgba(186,230,253,0.55) 50%, transparent 100%),
-    radial-gradient(1.8px 1.8px at 42% 34%, rgba(255,255,255,0.45) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 88% 42%, rgba(253,224,71,0.4) 50%, transparent 100%),
-    radial-gradient(1px 1px at 22% 58%, rgba(255,255,255,0.5) 50%, transparent 100%),
-    radial-gradient(1.6px 1.6px at 66% 74%, rgba(167,243,208,0.4) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 31% 86%, rgba(255,255,255,0.4) 50%, transparent 100%),
-    radial-gradient(1px 1px at 9% 79%, rgba(186,230,253,0.45) 50%, transparent 100%),
-    radial-gradient(1.4px 1.4px at 54% 92%, rgba(255,255,255,0.5) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 93% 81%, rgba(255,255,255,0.42) 50%, transparent 100%);
+    radial-gradient(1.6px 1.6px at 14% 18%, rgba(255,255,255,0.72) 50%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 78% 12%, rgba(186,230,253,0.62) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 42% 34%, rgba(255,255,255,0.5) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 88% 42%, rgba(253,224,71,0.48) 50%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 22% 58%, rgba(255,255,255,0.55) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 66% 74%, rgba(167,243,208,0.48) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 31% 86%, rgba(255,255,255,0.44) 50%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 9% 79%, rgba(186,230,253,0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 54% 92%, rgba(255,255,255,0.55) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 93% 81%, rgba(232,121,249,0.42) 50%, transparent 100%),
+    radial-gradient(1px 1px at 58% 16%, rgba(255,255,255,0.5) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 7% 36%, rgba(253,224,71,0.42) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 74% 48%, rgba(255,255,255,0.46) 50%, transparent 100%);
   animation: starDrift 60s linear infinite;
+}
+
+.star-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 42% 32% at 22% 28%, rgba(56, 189, 248, 0.08), transparent 70%),
+    radial-gradient(ellipse 38% 30% at 82% 72%, rgba(168, 85, 247, 0.1), transparent 70%);
 }
 
 @keyframes starDrift {
@@ -72,6 +331,11 @@
 @keyframes gentleFloat {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-7px); }
+}
+
+@keyframes holoRingPulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
 }
 
 @keyframes avatarJump {
@@ -111,6 +375,7 @@
 }
 
 .anim-float { animation: gentleFloat 3.6s ease-in-out infinite; }
+.anim-holo-ring { animation: holoRingPulse 3.2s ease-in-out infinite; }
 .anim-jump { animation: avatarJump 560ms cubic-bezier(0.16, 1, 0.3, 1); }
 .anim-spin { animation: avatarSpin 620ms cubic-bezier(0.16, 1, 0.3, 1); }
 .anim-wave { animation: avatarWave 620ms ease-in-out; }
@@ -199,6 +464,7 @@
 @media (prefers-reduced-motion: reduce) {
   .star-layer,
   .anim-float,
+  .anim-holo-ring,
   .anim-gold-arena,
   .anim-pop-in,
   .anim-jump,
@@ -211,4 +477,71 @@
   .anim-chest-lid {
     animation: none !important;
   }
+}
+
+/* ==================== MODO SENSORIAL CALMO (Autismo / TDAH) ==================== */
+html.calm-sensory {
+  background-color: #16202e;
+}
+
+html.calm-sensory body {
+  background: linear-gradient(180deg, #1b2838 0%, #15202e 60%, #111a26 100%);
+  filter: saturate(0.65) contrast(0.94);
+}
+
+html.calm-sensory .star-layer,
+html.calm-sensory .cockpit-photo-layer {
+  display: none !important;
+}
+
+html.calm-sensory .star-layer::before {
+  display: none;
+}
+
+html.calm-sensory .cockpit-bg::before,
+html.calm-sensory .holo-brackets::before,
+html.calm-sensory .holo-brackets::after,
+html.calm-sensory .holo-brackets-gold::before,
+html.calm-sensory .holo-brackets-gold::after,
+html.calm-sensory .holo-brackets-emerald::before,
+html.calm-sensory .holo-brackets-emerald::after,
+html.calm-sensory .holo-brackets-violet::before,
+html.calm-sensory .holo-brackets-violet::after {
+  display: none !important;
+}
+
+html.calm-sensory .holo-panel,
+html.calm-sensory .holo-panel-gold,
+html.calm-sensory .holo-panel-music,
+html.calm-sensory .holo-panel-emerald,
+html.calm-sensory .holo-panel-violet,
+html.calm-sensory .holo-pill,
+html.calm-sensory .holo-well,
+html.calm-sensory .holo-circle-btn {
+  background: rgba(25, 38, 54, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.calm-sensory .anim-float,
+html.calm-sensory .anim-holo-ring,
+html.calm-sensory .anim-gold-arena,
+html.calm-sensory .anim-jump,
+html.calm-sensory .anim-spin,
+html.calm-sensory .anim-wave,
+html.calm-sensory .anim-blink,
+html.calm-sensory .anim-arm-wave,
+html.calm-sensory .anim-star-burst,
+html.calm-sensory .anim-chest-shake,
+html.calm-sensory .anim-chest-lid,
+html.calm-sensory .animate-bounce,
+html.calm-sensory .animate-pulse,
+html.calm-sensory .animate-spin {
+  animation: none !important;
+}
+
+html.calm-sensory * {
+  box-shadow: none !important;
 }

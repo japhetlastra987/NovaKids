@@ -122,25 +122,41 @@ export const AvatarSVG: React.FC<{
         />
       )}
 
-      {/* Wizard cape */}
+      {/* Guardián de Luz celestial white-and-gold cape */}
       {avatar.shape === 'wizard' && (
         <path
-          d="M34,88 L26,113 Q66,120 106,113 L98,88 Z"
-          fill="#4c1d95"
-          stroke="#c4b5fd"
-          strokeWidth="1.8"
+          d="M32,86 L24,114 Q66,122 108,114 L100,86 Z"
+          fill="#f8fafc"
+          stroke="#facc15"
+          strokeWidth="2.4"
         />
       )}
 
       {/* Chibi spacesuit shoulders & arms */}
       <g>
-        <ellipse cx="32" cy="102" rx="8.5" ry="11" fill={c} transform="rotate(18 32 102)" />
-        <ellipse cx="100" cy="102" rx="8.5" ry="11" fill={c} transform="rotate(-18 100 102)" />
-        <rect x="37" y="92" width="58" height="22" rx="11" fill={`url(#av-suit-${uid})`} stroke="#e2e8f0" strokeWidth="1.4" strokeOpacity="0.45" />
-        <rect x="52" y="96" width="28" height="12" rx="5" fill="#081128" opacity="0.82" />
-        <circle cx="59" cy="102" r="2.6" fill="#facc15" />
-        <circle cx="66" cy="102" r="2.6" fill="#38bdf8" />
-        <circle cx="73" cy="102" r="2.6" fill="#34d399" />
+        <ellipse cx="32" cy="102" rx="8.5" ry="11" fill={avatar.shape === 'wizard' ? '#f8fafc' : c} stroke={avatar.shape === 'wizard' ? '#facc15' : undefined} strokeWidth={avatar.shape === 'wizard' ? '1.6' : undefined} transform="rotate(18 32 102)" />
+        <ellipse cx="100" cy="102" rx="8.5" ry="11" fill={avatar.shape === 'wizard' ? '#f8fafc' : c} stroke={avatar.shape === 'wizard' ? '#facc15' : undefined} strokeWidth={avatar.shape === 'wizard' ? '1.6' : undefined} transform="rotate(-18 100 102)" />
+        <rect
+          x="37"
+          y="92"
+          width="58"
+          height="22"
+          rx="11"
+          fill={avatar.shape === 'wizard' ? '#f8fafc' : `url(#av-suit-${uid})`}
+          stroke={avatar.shape === 'wizard' ? '#facc15' : '#e2e8f0'}
+          strokeWidth={avatar.shape === 'wizard' ? '2.2' : '1.4'}
+          strokeOpacity={avatar.shape === 'wizard' ? '0.95' : '0.45'}
+        />
+        {avatar.shape === 'wizard' ? (
+          <path d="M66,95 L68.6,100.2 L74.2,101 L70.1,105 L71.1,110.5 L66,107.8 L60.9,110.5 L61.9,105 L57.8,101 L63.4,100.2 Z" fill="#facc15" stroke="#fef08a" strokeWidth="1" />
+        ) : (
+          <>
+            <rect x="52" y="96" width="28" height="12" rx="5" fill="#081128" opacity="0.82" />
+            <circle cx="59" cy="102" r="2.6" fill="#facc15" />
+            <circle cx="66" cy="102" r="2.6" fill="#38bdf8" />
+            <circle cx="73" cy="102" r="2.6" fill="#34d399" />
+          </>
+        )}
       </g>
 
       {/* --- 9 ILLUSTRATED SKINS --- */}
@@ -266,16 +282,19 @@ export const AvatarSVG: React.FC<{
 
       {avatar.shape === 'wizard' && (
         <g>
-          {/* Tall starry wizard hat */}
-          <path d="M36,42 L68,7 L96,42 Z" fill="#5b21b6" stroke="#c4b5fd" strokeWidth="1.8" strokeLinejoin="round" />
-          <ellipse cx="66" cy="42" rx="44" ry="10" fill="#4c1d95" stroke="#facc15" strokeWidth="2" />
-          {/* Hat stars */}
-          <path d="M68,20 l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" fill="#fde047" />
-          <circle cx="56" cy="31" r="2" fill="#fef08a" />
-          <circle cx="79" cy="32" r="1.8" fill="#38bdf8" />
-          {/* Mystic head */}
-          <circle cx="66" cy="68" r="30" fill={`url(#av-shell-${uid})`} stroke="#c4b5fd" strokeWidth="2.4" />
-          <ellipse cx="66" cy="69" rx="25" ry="22" fill={`url(#av-visor-${uid})`} />
+          {/* Radiant golden crest ring behind helmet */}
+          <ellipse cx="66" cy="56" rx="41" ry="37" fill="none" stroke="#fde047" strokeWidth="2.2" opacity="0.55" />
+          {/* Side golden winged ear guards */}
+          <path d="M26,56 L17,40 L31,48 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M106,56 L115,40 L101,48 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.6" strokeLinejoin="round" />
+          {/* White & gold celestial helmet */}
+          <circle cx="66" cy="63" r="35" fill="#f8fafc" stroke="#facc15" strokeWidth="3.2" />
+          {/* Inner golden crest crown band */}
+          <path d="M36,47 Q66,30 96,47" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" />
+          {/* Shining forehead star emblem */}
+          <path d="M66,24 L69.5,32 L78,33 L71.5,38.5 L73.2,46.8 L66,42.5 L58.8,46.8 L60.5,38.5 L54,33 L62.5,32 Z" fill="#facc15" stroke="#fffbeb" strokeWidth="1.4" />
+          {/* Warm dark visor window */}
+          <ellipse cx="66" cy="66" rx="27" ry="23" fill={`url(#av-visor-${uid})`} stroke="#fde047" strokeWidth="1.8" />
         </g>
       )}
 
@@ -291,13 +310,13 @@ export const AvatarSVG: React.FC<{
       <circle cx="43" cy="56" r="2.1" fill="#ffffff" opacity="0.35" />
 
       {/* Rosy cheeks */}
-      <ellipse cx="44" cy={avatar.shape === 'wizard' ? 75 : 70} rx="5" ry="2.7" fill="#fb7185" opacity="0.38" />
-      <ellipse cx="88" cy={avatar.shape === 'wizard' ? 75 : 70} rx="5" ry="2.7" fill="#fb7185" opacity="0.38" />
+      <ellipse cx="44" cy={avatar.shape === 'wizard' ? 72 : 70} rx="5" ry="2.7" fill="#fb7185" opacity="0.38" />
+      <ellipse cx="88" cy={avatar.shape === 'wizard' ? 72 : 70} rx="5" ry="2.7" fill="#fb7185" opacity="0.38" />
 
       {/* Face / Visor expressions */}
       {(() => {
-        const ey = avatar.shape === 'wizard' ? 66 : 62;
-        const my = avatar.shape === 'wizard' ? 80 : 75;
+        const ey = avatar.shape === 'wizard' ? 64 : 62;
+        const my = avatar.shape === 'wizard' ? 78 : 75;
         if (avatar.visor === 'happy') {
           return (
             <g>
@@ -593,18 +612,32 @@ export function drawAvatarOnCanvas(
     ctx.closePath();
     ctx.fill();
   } else if (avatar.shape === 'wizard') {
-    ctx.fillStyle = '#5b21b6';
-    ctx.strokeStyle = '#c4b5fd';
-    ctx.lineWidth = Math.max(1.2, size * 0.04);
+    // Guardián de Luz golden side wings & star crest
+    ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.moveTo(-h * 0.85, -h * 0.65);
-    ctx.lineTo(0, -h * 1.65);
-    ctx.lineTo(h * 0.85, -h * 0.65);
+    ctx.moveTo(-h * 0.9, 0);
+    ctx.lineTo(-h * 1.32, -h * 0.65);
+    ctx.lineTo(-h * 0.78, -h * 0.35);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(h * 0.9, 0);
+    ctx.lineTo(h * 1.32, -h * 0.65);
+    ctx.lineTo(h * 0.78, -h * 0.35);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#facc15';
-    ctx.fillRect(-h * 1.05, -h * 0.72, h * 2.1, h * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 1.32);
+    ctx.lineTo(h * 0.16, -h * 0.92);
+    ctx.lineTo(h * 0.45, -h * 0.85);
+    ctx.lineTo(h * 0.16, -h * 0.72);
+    ctx.lineTo(0, -h * 0.56);
+    ctx.lineTo(-h * 0.16, -h * 0.72);
+    ctx.lineTo(-h * 0.45, -h * 0.85);
+    ctx.lineTo(-h * 0.16, -h * 0.92);
+    ctx.closePath();
+    ctx.fill();
   }
 
   // Body fill per skin
@@ -615,6 +648,8 @@ export function drawAvatarOnCanvas(
       ? '#334155'
       : avatar.shape === 'ninja'
       ? '#1e1b4b'
+      : avatar.shape === 'wizard'
+      ? '#f8fafc'
       : '#132046';
   const strokeCol =
     avatar.shape === 'dino'
@@ -622,7 +657,7 @@ export function drawAvatarOnCanvas(
       : avatar.shape === 'knight'
       ? '#e2e8f0'
       : avatar.shape === 'wizard'
-      ? '#c4b5fd'
+      ? '#facc15'
       : c;
 
   ctx.fillStyle = bodyFill;
@@ -1220,6 +1255,203 @@ export const SolarPanelFractionSVG: React.FC<{
           </g>
         );
       })}
+    </svg>
+  );
+};
+
+export const HoloPedestal: React.FC<{ color?: string; size?: number; className?: string }> = ({
+  color = '#22d3ee',
+  size = 180,
+  className = '',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  return (
+    <svg
+      width={size}
+      height={size * 0.34}
+      viewBox="0 0 220 74"
+      className={`pointer-events-none select-none ${className}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={`hp-beam-${uid}`} cx="50%" cy="55%" r="50%">
+          <stop offset="0%" stopColor={color} stopOpacity="0.45" />
+          <stop offset="62%" stopColor={color} stopOpacity="0.14" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`hp-base-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#1e3a6e" />
+          <stop offset="100%" stopColor="#091532" />
+        </linearGradient>
+      </defs>
+      {/* Upward holographic glow pool */}
+      <ellipse cx="110" cy="36" rx="102" ry="30" fill={`url(#hp-beam-${uid})`} />
+      {/* Outer beveled metallic ring */}
+      <ellipse cx="110" cy="48" rx="92" ry="21" fill={`url(#hp-base-${uid})`} stroke={color} strokeWidth="2" strokeOpacity="0.55" />
+      <ellipse cx="110" cy="41" rx="84" ry="17" fill="#0d1e44" stroke="#e0f2fe" strokeWidth="1.2" strokeOpacity="0.45" />
+      {/* Luminous inner rings */}
+      <ellipse cx="110" cy="40" rx="68" ry="12" fill="none" stroke={color} strokeWidth="2.4" className="anim-holo-ring" />
+      <ellipse cx="110" cy="40" rx="48" ry="7.5" fill="none" stroke="#e0f2fe" strokeWidth="1.5" strokeOpacity="0.7" />
+      <ellipse cx="110" cy="40" rx="28" ry="4" fill={color} opacity="0.28" />
+    </svg>
+  );
+};
+
+export const StationMedallionSVG: React.FC<{
+  kind: 'faith' | 'music' | 'curious' | 'adventure';
+  size?: number;
+}> = ({ kind, size = 128 }) => {
+  const uid = useId().replace(/:/g, '');
+
+  if (kind === 'faith') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 140 140" aria-hidden="true">
+        <defs>
+          <radialGradient id={`st-faith-${uid}`} cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.72" />
+            <stop offset="52%" stopColor="#f59e0b" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="70" r="64" fill={`url(#st-faith-${uid})`} />
+        <ellipse cx="70" cy="72" rx="52" ry="18" fill="none" stroke="#fde047" strokeWidth="1.8" opacity="0.65" transform="rotate(-18 70 72)" />
+        <circle cx="70" cy="70" r="44" fill="#1b182c" fillOpacity="0.35" stroke="#fde68a" strokeWidth="1.5" strokeOpacity="0.5" />
+        {/* Glowing cross */}
+        <path d="M66,28 L74,28 L74,46 L90,46 L90,54 L74,54 L74,78 L66,78 L66,54 L50,54 L50,46 L66,46 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.8" />
+        {/* Open Bible */}
+        <path d="M28,94 Q48,80 70,92 Q92,80 112,94 L106,108 Q86,96 70,108 Q54,96 34,108 Z" fill="#fef9c3" stroke="#f59e0b" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M70,92 L70,108" stroke="#d97706" strokeWidth="2.2" />
+        {/* Little sparkle dots */}
+        <circle cx="34" cy="48" r="3" fill="#fef08a" />
+        <circle cx="106" cy="52" r="2.6" fill="#fde047" />
+        <path d="M108,32 l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fef08a" />
+      </svg>
+    );
+  }
+
+  if (kind === 'music') {
+    const bells = [
+      { x: 26, c: '#ef4444' },
+      { x: 40, c: '#f97316' },
+      { x: 54, c: '#facc15' },
+      { x: 68, c: '#22c55e' },
+      { x: 82, c: '#38bdf8' },
+      { x: 96, c: '#3b82f6' },
+      { x: 110, c: '#a855f7' },
+    ];
+    return (
+      <svg width={size} height={size} viewBox="0 0 140 140" aria-hidden="true">
+        <defs>
+          <radialGradient id={`st-mus-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.42" />
+            <stop offset="55%" stopColor="#e879f9" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="70" r="64" fill={`url(#st-mus-${uid})`} />
+        {/* Flowing musical ribbon */}
+        <path d="M16,66 Q48,30 78,62 T124,44" fill="none" stroke="#38bdf8" strokeWidth="2.5" opacity="0.65" />
+        <path d="M16,74 Q50,38 80,68 T124,52" fill="none" stroke="#f472b6" strokeWidth="2" opacity="0.6" />
+        {/* 7 Singing color bells arc */}
+        {bells.map((b, i) => {
+          const y = 38 + Math.abs(i - 3) * 3.5;
+          return (
+            <g key={b.c} transform={`translate(${b.x}, ${y})`}>
+              <path d="M-5,10 Q-5,0 0,0 Q5,0 5,10 L7,14 L-7,14 Z" fill={b.c} stroke="#f8fafc" strokeWidth="1" />
+              <circle cx="0" cy="16" r="2" fill="#fef08a" />
+            </g>
+          );
+        })}
+        {/* Mini piano keyboard */}
+        <g transform="translate(34, 80)">
+          <rect x="0" y="0" width="54" height="28" rx="4" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="2" />
+          {[11, 22, 33, 44].map((x) => (
+            <line key={x} x1={x} y1="0" x2={x} y2="28" stroke="#0f172a" strokeWidth="1.5" />
+          ))}
+          {[7, 18, 36].map((x) => (
+            <rect key={x} x={x} y="0" width="7" height="16" rx="1.5" fill="#0f172a" />
+          ))}
+        </g>
+        {/* Golden harp */}
+        <path d="M98,108 L98,74 Q118,74 114,108 Z" fill="none" stroke="#facc15" strokeWidth="3.2" strokeLinejoin="round" />
+        <line x1="103" y1="78" x2="103" y2="106" stroke="#fde68a" strokeWidth="1.2" />
+        <line x1="108" y1="80" x2="108" y2="106" stroke="#fde68a" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+
+  if (kind === 'curious') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 140 140" aria-hidden="true">
+        <defs>
+          <radialGradient id={`st-cur-${uid}`} cx="50%" cy="48%" r="50%">
+            <stop offset="0%" stopColor="#34d399" stopOpacity="0.45" />
+            <stop offset="60%" stopColor="#0ea5e9" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="70" r="64" fill={`url(#st-cur-${uid})`} />
+        <circle cx="70" cy="72" r="32" fill="#0c4a6e" stroke="#6ee7b7" strokeWidth="2.5" />
+        {/* Globe continents */}
+        <path d="M52,60 Q64,54 74,62 Q68,74 56,70 Z" fill="#34d399" opacity="0.88" />
+        <path d="M74,76 Q88,72 90,86 Q78,94 70,86 Z" fill="#34d399" opacity="0.88" />
+        {/* Orbit math ring */}
+        <ellipse cx="70" cy="72" rx="48" ry="16" fill="none" stroke="#a7f3d0" strokeWidth="1.8" transform="rotate(-16 70 72)" opacity="0.7" />
+        {/* Telescope on top right */}
+        <g transform="translate(86, 26) rotate(28)">
+          <rect x="0" y="6" width="28" height="10" rx="3" fill="#e2e8f0" stroke="#34d399" strokeWidth="1.5" />
+          <rect x="24" y="4" width="6" height="14" rx="2" fill="#34d399" />
+        </g>
+        {/* Crisp math symbols */}
+        <text x="26" y="46" fill="#fef08a" fontSize="18" fontWeight="700" fontFamily="Outfit, sans-serif">Σ</text>
+        <text x="108" y="96" fill="#6ee7b7" fontSize="18" fontWeight="700" fontFamily="Outfit, sans-serif">÷</text>
+        <text x="22" y="98" fill="#a7f3d0" fontSize="16" fontWeight="700" fontFamily="Outfit, sans-serif">A</text>
+        {/* Little gear */}
+        <circle cx="102" cy="108" r="9" fill="none" stroke="#38bdf8" strokeWidth="3.5" strokeDasharray="4 3" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 140 140" aria-hidden="true">
+      <defs>
+        <radialGradient id={`st-adv-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.48" />
+          <stop offset="60%" stopColor="#fb923c" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="70" cy="70" r="64" fill={`url(#st-adv-${uid})`} />
+      {/* Orbit track */}
+      <ellipse cx="70" cy="78" rx="54" ry="20" fill="none" stroke="#c4b5fd" strokeWidth="2" transform="rotate(-14 70 78)" opacity="0.6" />
+      {/* Launching rocket */}
+      <g transform="translate(74, 58) rotate(-32)">
+        <polygon points="0,-34 -12,-14 12,-14" fill="#fb7185" />
+        <rect x="-12" y="-14" width="24" height="32" rx="6" fill="#e2e8f0" stroke="#a78bfa" strokeWidth="2" />
+        <circle cx="0" cy="-2" r="6" fill="#38bdf8" stroke="#f8fafc" strokeWidth="1.8" />
+        <polygon points="-12,6 -22,20 -12,18" fill="#a78bfa" />
+        <polygon points="12,6 22,20 12,18" fill="#a78bfa" />
+        <polygon points="-7,18 0,38 7,18" fill="#fb923c" />
+        <polygon points="-4,18 0,30 4,18" fill="#fef08a" />
+      </g>
+      {/* Cute little mini-moon */}
+      <circle cx="34" cy="40" r="10" fill="#cbd5e1" stroke="#f8fafc" strokeWidth="1.2" />
+      <circle cx="31" cy="38" r="2" fill="#94a3b8" />
+      {/* Starburst */}
+      <path d="M108,34 l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fde047" />
+      {/* Pair of friendly astronauts */}
+      <g transform="translate(46, 98)">
+        <circle cx="0" cy="0" r="10" fill="#f8fafc" stroke="#22d3ee" strokeWidth="1.8" />
+        <circle cx="0" cy="0" r="6.5" fill="#0f172a" />
+        <circle cx="-2.2" cy="-1" r="1.4" fill="#38bdf8" />
+        <circle cx="2.2" cy="-1" r="1.4" fill="#38bdf8" />
+      </g>
+      <g transform="translate(86, 102)">
+        <circle cx="0" cy="0" r="10" fill="#f8fafc" stroke="#f472b6" strokeWidth="1.8" />
+        <circle cx="0" cy="0" r="6.5" fill="#0f172a" />
+        <circle cx="-2.2" cy="-1" r="1.4" fill="#f472b6" />
+        <circle cx="2.2" cy="-1" r="1.4" fill="#f472b6" />
+      </g>
     </svg>
   );
 };

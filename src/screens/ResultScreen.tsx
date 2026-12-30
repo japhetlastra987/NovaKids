@@ -42,7 +42,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
   return (
     <main className="relative z-10 min-h-dvh flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-3xl border border-slate-700/80 bg-[#0d1735]/95 p-6 sm:p-7 text-center anim-pop-in space-y-4">
+      <div className="w-full max-w-md rounded-3xl holo-panel-gold holo-brackets-gold p-6 sm:p-7 text-center anim-pop-in space-y-4">
         <div className="flex justify-center">
           <div className="anim-float">
             <AvatarSVG

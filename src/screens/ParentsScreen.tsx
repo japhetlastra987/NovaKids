@@ -1,20 +1,25 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Clock,
   Download,
+  Feather,
   Heart,
   Lock,
   MessageCircleHeart,
+  Sparkles,
   Trash2,
   Upload,
   Volume2,
 } from 'lucide-react';
 import { EMOTION_DEFS, GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
-import { EmotionMonsterSVG } from '../components/VectorArt';
+import { AvatarSVG, EmotionMonsterSVG, HoloPedestal } from '../components/VectorArt';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
 import { buildFaberMazlishBridge, getZdpSummary } from '../lib/pedagogyEngine';
+import { BIBLE_STORIES } from '../lib/bibleContent';
+import { todayKey } from '../lib/storage';
 
 interface ParentsScreenProps {
   profile: Profile;
@@ -67,17 +72,17 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
   if (!unlocked) {
     return (
       <main className="relative z-10 mx-auto max-w-md px-4 pt-12 pb-24">
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/92 p-7 text-center anim-pop-in">
-          <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-5 h-5 text-cyan-300" />
+        <section className="holo-panel holo-brackets-gold rounded-3xl p-7 text-center anim-pop-in">
+          <div className="w-14 h-14 rounded-2xl holo-well border border-cyan-300/45 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6 text-cyan-300" />
           </div>
           <h1 className="font-display text-2xl font-bold text-white">
-            Panel para padres
+            Puente Familiar · Acceso
           </h1>
-          <p className="text-sm text-slate-400 mt-1.5">
+          <p className="text-sm text-slate-300 mt-1.5">
             Resuelve esta suma sencilla para entrar:
           </p>
-          <div className="font-display text-3xl font-bold text-cyan-300 tabular-nums my-5">
+          <div className="font-display text-3xl font-bold text-amber-300 tabular-nums my-5">
             {challenge.a} + {challenge.b} = ?
           </div>
 
@@ -91,12 +96,12 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
                 if (gateErr) setGateErr('');
               }}
               placeholder="Escribe la respuesta"
-              className="w-full min-h-[52px] rounded-2xl border border-slate-700 bg-[#070f23] px-4 text-center text-lg font-mono text-white focus:border-cyan-400 focus:outline-none"
+              className="w-full min-h-[52px] rounded-2xl border border-cyan-300/40 bg-[#07102a]/85 px-4 text-center text-lg font-mono text-white focus:border-cyan-300 focus:outline-none"
             />
             {gateErr && <p className="text-xs text-rose-300">{gateErr}</p>}
             <button
               type="submit"
-              className="w-full min-h-[52px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-base hover:bg-cyan-300 transition"
+              className="w-full min-h-[52px] rounded-2xl holo-btn-cyan font-display font-bold text-base"
             >
               Entrar
             </button>
@@ -106,7 +111,6 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
     );
   }
 
-  // Analyze strengths & tutoring needs
   const strongest = [...GALAXIES].sort(
     (a, b) => profile.skills[b].mastery - profile.skills[a].mastery
   )[0];
@@ -115,399 +119,522 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
   )[0];
   const usageMin = Math.round((profile.daily.usageSeconds || 0) / 60);
 
+  const bridge = buildFaberMazlishBridge(profile);
+  const zdp = getZdpSummary(profile);
+  const today = todayKey();
+  const readTodayLog =
+    profile.bibleReadToday?.date === today ? profile.bibleReadToday : undefined;
+  const latestBibleLog =
+    readTodayLog ||
+    (profile.bibleHistory && profile.bibleHistory.length > 0
+      ? profile.bibleHistory[profile.bibleHistory.length - 1]
+      : undefined);
+  const bibleStoryDef = latestBibleLog
+    ? BIBLE_STORIES.find((s) => s.id === latestBibleLog.storyId)
+    : undefined;
+  const recentGratitudes = [...(profile.gratitudeEntries || [])].reverse().slice(0, 4);
+  const todayGratitude = recentGratitudes.find((g) => g.date === today);
+  const familyQuestions: string[] = [];
+
+  if (bridge.questions[0]) familyQuestions.push(bridge.questions[0]);
+  if (bibleStoryDef && readTodayLog) {
+    familyQuestions.push(
+      `Sobre "${bibleStoryDef.title}" (${bibleStoryDef.verseRef}): "${bibleStoryDef.familyQuestion}"`
+    );
+  } else if (bridge.questions[1]) {
+    familyQuestions.push(bridge.questions[1]);
+  }
+  if (todayGratitude) {
+    familyQuestions.push(
+      `"Hoy diste gracias por '${todayGratitude.text}'. ¿Quieres que oremos juntos agradeciendo a Dios por eso?"`
+    );
+  } else if (bridge.questions[2]) {
+    familyQuestions.push(bridge.questions[2]);
+  }
+
+  const totalBibleCompleted = Object.values(profile.bibleProgress || {}).filter((lv) => lv > 0).length;
+
+  // Area summary cards matching the 4-card holographic grid in mockup
+  const faithPct = Math.round((totalBibleCompleted / Math.max(1, BIBLE_STORIES.length)) * 100);
+  const musicPct = profile.skills.music?.mastery || 0;
+  const curiousPct = Math.round(
+    ((profile.skills.math?.mastery || 0) +
+      (profile.skills.reading?.mastery || 0) +
+      (profile.skills.time?.mastery || 0)) /
+      3
+  );
+  const gritPct = Math.min(100, Math.max(12, (profile.gritScore || 0) * 10 + (profile.streak || 0) * 6));
+
   return (
-    <main className="relative z-10 mx-auto max-w-4xl px-4 pt-5 pb-24 space-y-5">
-      <header className="flex items-end justify-between gap-3">
+    <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-4 pt-5 pb-24 space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Reporte de {profile.name}
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-amber-200 tracking-tight">
+            Puente Familiar — Acompaña su Crecimiento
           </h1>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Progreso real guardado en este dispositivo.
+          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Reportes de {profile.name}, gratitudes, curiosidades y control parental en este dispositivo
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setUnlocked(false)}
-          className="min-h-[40px] px-3.5 rounded-xl border border-slate-700 text-xs font-medium text-slate-300 hover:text-white"
+          className="min-h-[40px] px-4 rounded-full holo-card-btn text-xs font-semibold text-cyan-100"
         >
           Bloquear
         </button>
       </header>
 
-      {/* Puente para Padres: Resumen Emocional + Mapa ZDP + 3 Preguntas Faber & Mazlish */}
-      {(() => {
-        const bridge = buildFaberMazlishBridge(profile);
-        const zdp = getZdpSummary(profile);
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* LEFT GOLD PANEL: Pulso Emocional y Espiritual */}
+        <section className="lg:col-span-5 holo-panel-gold holo-brackets-gold rounded-3xl p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-white flex items-center gap-2">
+              <MessageCircleHeart className="w-5 h-5 text-amber-300" />
+              Pulso Emocional y Espiritual
+            </h2>
+            <span className="text-[11px] font-mono text-amber-200 tabular-nums">
+              {usageMin} min hoy
+            </span>
+          </div>
 
-        return (
-          <section className="rounded-3xl border border-rose-400/35 bg-[#0d1735]/95 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MessageCircleHeart className="w-5 h-5 text-rose-300" />
-                <h2 className="font-display text-lg font-semibold text-white">
-                  Puente para Padres · Faber & Mazlish
-                </h2>
-              </div>
-              <span className="text-[11px] text-slate-400 tabular-nums">
-                {bridge.todaySessions.length} sesión(es) hoy
-              </span>
+          {/* Avatar + emotion card */}
+          <div className="holo-well rounded-2xl p-4 flex items-center gap-3.5 border border-amber-300/25">
+            <div className="relative flex flex-col items-center shrink-0">
+              <AvatarSVG avatar={profile.avatar} size={64} mood="happy" />
+              <HoloPedestal size={72} className="-mt-3 opacity-85" />
             </div>
+            <div className="min-w-0 space-y-1">
+              <div className="text-[11px] text-amber-200/85">Estado hoy:</div>
+              <div className="font-display text-xl font-bold text-white flex items-center gap-2">
+                <span
+                  className="w-3.5 h-3.5 rounded-full shrink-0"
+                  style={{ backgroundColor: bridge.emotionDef?.color || '#38bdf8' }}
+                />
+                {bridge.emotionDef ? bridge.emotionDef.label : 'Aún sin registrar'}
+              </div>
+              <p className="text-xs text-slate-300 leading-snug">{bridge.emotionSummary}</p>
+            </div>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 space-y-1.5">
-                <div className="text-xs text-slate-400">Resumen emocional del día</div>
-                <div className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                  <span
-                    className="w-4 h-4 rounded-full shrink-0"
-                    style={{ backgroundColor: bridge.emotionDef?.color || '#64748b' }}
-                  />
-                  {bridge.emotionDef ? bridge.emotionDef.label : 'Aún sin registrar hoy'}
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {bridge.emotionSummary}
+          {/* Quick counters */}
+          <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="holo-well rounded-xl py-2.5 px-1">
+              <div className="font-display text-lg font-bold text-amber-300 tabular-nums">
+                {profile.gritScore || 0}
+              </div>
+              <div className="text-[10px] text-slate-300">Flores</div>
+            </div>
+            <div className="holo-well rounded-xl py-2.5 px-1">
+              <div className="font-display text-lg font-bold text-emerald-300 tabular-nums">
+                {(profile.curiosityCount || 0) + (profile.ideasCreated || 0)}
+              </div>
+              <div className="text-[10px] text-slate-300">Curiosidad</div>
+            </div>
+            <div className="holo-well rounded-xl py-2.5 px-1">
+              <div className="font-display text-lg font-bold text-rose-300 tabular-nums">
+                {profile.synergyPoints || 0}
+              </div>
+              <div className="text-[10px] text-slate-300">Sinergia</div>
+            </div>
+            <div className="holo-well rounded-xl py-2.5 px-1">
+              <div className="font-display text-lg font-bold text-sky-300 tabular-nums">
+                {totalBibleCompleted}/{BIBLE_STORIES.length}
+              </div>
+              <div className="text-[10px] text-slate-300">Biblia</div>
+            </div>
+          </div>
+
+          {/* Lo que compartió hoy */}
+          <div className="holo-well rounded-2xl p-4 space-y-3 border border-cyan-300/20 flex-1">
+            <h3 className="font-display text-sm font-bold text-cyan-200">
+              Lo que {profile.name} compartió hoy
+            </h3>
+
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 fill-emerald-300" />
+                Gratitud u Oración:
+              </div>
+              {recentGratitudes.length > 0 ? (
+                <p className="text-xs text-white leading-relaxed">
+                  “{recentGratitudes[0].text}”{' '}
+                  <span className="text-slate-400">({recentGratitudes[0].date})</span>
                 </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 grid grid-cols-2 gap-2 text-center">
-                <div>
-                  <div className="font-display text-xl font-bold text-amber-300 tabular-nums">
-                    {profile.gritScore || 0}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Flores (Grit)</div>
-                </div>
-                <div>
-                  <div className="font-display text-xl font-bold text-emerald-300 tabular-nums">
-                    {(profile.curiosityCount || 0) + (profile.ideasCreated || 0)}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Curiosidad</div>
-                </div>
-                <div>
-                  <div className="font-display text-xl font-bold text-rose-300 tabular-nums">
-                    {profile.synergyPoints || 0}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Sinergia</div>
-                </div>
-                <div>
-                  <div className="font-display text-xl font-bold text-sky-300 tabular-nums">
-                    {profile.offlineMissionsDone || 0}
-                  </div>
-                  <div className="text-[11px] text-slate-400">Retos reales</div>
-                </div>
-              </div>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Sin notas todavía. Puede escribir o grabar en el Rincón de Paz.
+                </p>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-                <Heart className="w-3.5 h-3.5 fill-amber-300" />
-                3 preguntas detonadoras (basadas en lo que vivió hoy):
+            <div className="space-y-1 pt-2 border-t border-slate-700/60">
+              <div className="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" />
+                {readTodayLog ? 'Historia bíblica leída hoy:' : 'Última historia bíblica:'}
               </div>
-              <ul className="space-y-2">
-                {bridge.questions.map((q, idx) => (
-                  <li
-                    key={idx}
-                    className="rounded-2xl bg-slate-950/75 border border-slate-800 px-4 py-3 text-sm text-slate-100 leading-relaxed"
-                  >
-                    <span className="font-mono text-xs text-cyan-300 mr-2">{idx + 1}.</span>
+              {bibleStoryDef && latestBibleLog ? (
+                <p className="text-xs text-white leading-relaxed">
+                  <strong>{bibleStoryDef.title}</strong> · “{bibleStoryDef.shortVerse}” ({bibleStoryDef.verseRef})
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">Aún sin lectura bíblica registrada.</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5 pt-2 border-t border-slate-700/60">
+              <div className="text-[11px] font-semibold text-amber-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                Ideas para conversar u orar juntos:
+              </div>
+              <ul className="space-y-1.5">
+                {familyQuestions.slice(0, 3).map((q, idx) => (
+                  <li key={idx} className="text-xs text-slate-200 leading-relaxed">
+                    <span className="font-mono text-cyan-300 mr-1.5">{idx + 1}.</span>
                     {q}
                   </li>
                 ))}
               </ul>
             </div>
-
-            {zdp.skills.length > 0 && (
-              <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-cyan-300">
-                    Zona de Desarrollo Próximo (ZDP) y Repetición Espaciada
-                  </span>
-                  <span className="text-slate-400 tabular-nums">
-                    {zdp.dueToday.length} por repasar
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {zdp.skills.slice(0, 6).map((sk) => (
-                    <div
-                      key={sk.skillKey}
-                      className="rounded-xl bg-[#081128] border border-slate-800 px-3 py-2.5 space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-white truncate">{sk.label}</span>
-                        <span className="font-mono text-cyan-300 tabular-nums shrink-0">
-                          {sk.mastery}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-slate-900 overflow-hidden">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${Math.max(4, sk.mastery)}%`,
-                            backgroundColor: sk.mastery >= 80 ? '#34d399' : '#22d3ee',
-                          }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-[10px] text-slate-400 tabular-nums">
-                        <span>Repaso: {sk.nextReviewAt}</span>
-                        <span>Recuperaciones: {sk.recoveredCount}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {profile.savedDrawings && profile.savedDrawings.length > 0 && (
-              <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
-                <div className="text-xs font-semibold text-pink-300">
-                  Galería Espacial · Dibujos para conversar juntos
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {[...profile.savedDrawings].reverse().slice(0, 4).map((art) => {
-                    const em = EMOTION_DEFS.find((e) => e.id === art.mood);
-                    return (
-                      <div key={art.id} className="rounded-xl bg-[#081128] border border-slate-800 p-2 space-y-1.5">
-                        <img
-                          src={art.dataUrl}
-                          alt={art.title}
-                          className="w-full aspect-video object-cover rounded-lg bg-[#070f23]"
-                        />
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-medium text-white truncate">{art.title}</span>
-                          {em && <EmotionMonsterSVG emotion={em.id} size={22} className="shrink-0" />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </section>
-        );
-      })()}
-
-      {/* Real Progress Chart */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-5">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-white">
-            Avance por galaxia
-          </h2>
-          <span className="text-xs text-slate-400 tabular-nums">
-            Hoy: {usageMin} min de uso
-          </span>
-        </div>
-
-        <div className="space-y-4">
-          {GALAXIES.map((type) => {
-            const g = GALAXY_META[type];
-            const sk = profile.skills[type];
-            const pct = Math.round((sk.level / g.maxLevel) * 100);
-            const acc = sk.attempts > 0 ? Math.round((sk.correct / sk.attempts) * 100) : 0;
-            const stepLabel = g.stepLabels[Math.min(g.stepLabels.length - 1, sk.level - 1)];
-            return (
-              <div key={type} className="space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                  <div>
-                    <span className="font-semibold text-white">{g.shortTitle}</span>
-                    <span className="text-slate-400 text-xs ml-2">
-                      Escalón {sk.level}/{g.maxLevel} · {stepLabel}
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-slate-300 tabular-nums">
-                    {acc}% precisión · {sk.tutorCount || 0} tutorías
-                  </span>
-                </div>
-                <div className="h-3 w-full rounded-full bg-slate-950 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${Math.max(6, pct)}%`, backgroundColor: g.accent }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/25 p-3.5">
-            <div className="text-xs text-emerald-300 font-medium">Mayor fortaleza</div>
-            <div className="text-white font-semibold mt-0.5">
-              {GALAXY_META[strongest].shortTitle} ({profile.skills[strongest].mastery}% dominio)
-            </div>
           </div>
-          <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/25 p-3.5">
-            <div className="text-xs text-cyan-300 font-medium">Más tutoría recibida</div>
-            <div className="text-white font-semibold mt-0.5">
-              {profile.skills[needsHelp].tutorCount > 0
-                ? `${GALAXY_META[needsHelp].shortTitle} (${profile.skills[needsHelp].tutorCount} pausas)`
-                : 'Aún sin dificultades registradas'}
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Daily Screen Time Control */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-amber-300" />
-          <h2 className="font-display text-lg font-semibold text-white">
-            Control de tiempo diario
-          </h2>
-        </div>
-        <p className="text-sm text-slate-400">
-          Limita los minutos de aprendizaje y juego por día para evitar exceso de pantalla.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {LIMIT_OPTIONS.map((min) => {
-            const active = settings.dailyLimitMinutes === min;
-            return (
-              <button
-                key={min}
-                onClick={() => {
-                  sfxTap();
-                  onUpdateSettings({ dailyLimitMinutes: min });
-                }}
-                className={`min-h-[44px] px-4 rounded-xl border text-sm font-medium tabular-nums transition ${
-                  active
-                    ? 'border-amber-300 bg-amber-400/20 text-white'
-                    : 'border-slate-700 bg-slate-900/75 text-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {min === 0 ? 'Sin límite' : `${min} min`}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Voice Settings */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Volume2 className="w-5 h-5 text-emerald-300" />
-          <h2 className="font-display text-lg font-semibold text-white">
-            Configuración de voz de Estrellita
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="space-y-1.5 text-sm">
-            <span className="text-slate-300">Voz en español</span>
-            <select
-              value={settings.voiceName}
-              onChange={(e) => onUpdateSettings({ voiceName: e.target.value })}
-              className="w-full min-h-[46px] rounded-xl border border-slate-700 bg-[#070f23] px-3 text-white text-sm"
-            >
-              <option value="">Automática (la más cálida)</option>
-              {voices.map((v) => (
-                <option key={v.name} value={v.name}>
-                  {formatVoiceLabel(v)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="space-y-1.5 text-sm">
-            <div className="flex justify-between">
-              <span className="text-slate-300">Velocidad de habla</span>
-              <span className="font-mono text-cyan-300 tabular-nums">
-                {settings.voiceRate.toFixed(2)}x
+        {/* RIGHT COLUMN: Progreso por Áreas, Controles, Voz y Respaldo */}
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          {/* Progreso por Áreas (4 holographic cards) */}
+          <section className="holo-panel rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-bold text-white">Progreso por Áreas</h2>
+              <span className="text-xs text-cyan-200 tabular-nums">
+                {bridge.todaySessions.length} sesión(es) hoy
               </span>
             </div>
-            <input
-              type="range"
-              min="0.75"
-              max="1.2"
-              step="0.05"
-              value={settings.voiceRate}
-              onChange={(e) => onUpdateSettings({ voiceRate: Number(e.target.value) })}
-              className="w-full accent-cyan-400 h-11"
-            />
-          </label>
-        </div>
 
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() =>
-              speakText(
-                `Hola ${profile.name}, soy Estrellita. ¡Vamos a explorar juntos!`,
-                settings.voiceRate
-              )
-            }
-            className="min-h-[44px] px-4 rounded-xl bg-emerald-400/20 border border-emerald-400/50 text-emerald-200 text-sm font-medium hover:bg-emerald-400/30"
-          >
-            Probar voz
-          </button>
-          <button
-            onClick={() => onUpdateSettings({ sfxEnabled: !settings.sfxEnabled })}
-            className="min-h-[44px] px-4 rounded-xl border border-slate-700 bg-slate-900/75 text-slate-200 text-sm font-medium"
-          >
-            Efectos de sonido: {settings.sfxEnabled ? 'Activados' : 'Silenciados'}
-          </button>
-        </div>
-      </section>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl holo-panel-gold p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-bold text-white">Palabra Viva</span>
+                  <span className="text-xs font-mono text-amber-300 tabular-nums">{faithPct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                  <div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.max(5, faithPct)}%` }} />
+                </div>
+                <div className="text-[11px] text-amber-100/80">
+                  {totalBibleCompleted}/{BIBLE_STORIES.length} historias bíblicas
+                </div>
+              </div>
 
-      {/* Install & Backup Management */}
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-4">
-        <h2 className="font-display text-lg font-semibold text-white">
-          Respaldo e instalación en Android
-        </h2>
-        <div className="flex flex-wrap gap-3">
-          <PWAInstallButton compact />
-          <button
-            onClick={onExportBackup}
-            className="min-h-[44px] px-4 rounded-xl border border-slate-700 bg-slate-900/80 text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:border-emerald-400/50"
-          >
-            <Download className="w-4 h-4 text-emerald-300" /> Exportar JSON
-          </button>
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="min-h-[44px] px-4 rounded-xl border border-slate-700 bg-slate-900/80 text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:border-violet-400/50"
-          >
-            <Upload className="w-4 h-4 text-violet-300" /> Importar JSON
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onImportBackup(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
+              <div className="rounded-2xl holo-panel-music p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-bold text-white">Estudio Sonoro</span>
+                  <span className="text-xs font-mono text-cyan-300 tabular-nums">{musicPct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                  <div className="h-full rounded-full bg-cyan-400" style={{ width: `${Math.max(5, musicPct)}%` }} />
+                </div>
+                <div className="text-[11px] text-cyan-100/80">
+                  Escalón {profile.skills.music?.level || 1} · Ritmo y Campanitas
+                </div>
+              </div>
 
-        <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
-          <span className="text-xs text-slate-400">
-            Eliminar únicamente el perfil de {profile.name}
-          </span>
-          {!confirmDelete ? (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-rose-500/40 text-rose-300 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-rose-500/10"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Eliminar perfil
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
+              <div className="rounded-2xl holo-panel-emerald p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-bold text-white">Mente Curiosa</span>
+                  <span className="text-xs font-mono text-emerald-300 tabular-nums">{curiousPct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                  <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.max(5, curiousPct)}%` }} />
+                </div>
+                <div className="text-[11px] text-emerald-100/80">
+                  Números, lectura y noción del tiempo
+                </div>
+              </div>
+
+              <div className="rounded-2xl holo-panel-violet p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-bold text-white">Perseverancia y Hábitos</span>
+                  <span className="text-xs font-mono text-violet-300 tabular-nums">{gritPct}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                  <div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.max(5, gritPct)}%` }} />
+                </div>
+                <div className="text-[11px] text-violet-100/80">
+                  {profile.gritScore || 0} flores · {profile.streak}d de racha
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl bg-emerald-500/12 border border-emerald-400/35 px-3.5 py-2.5">
+                <div className="text-emerald-300 font-semibold">Mayor fortaleza</div>
+                <div className="text-white font-medium mt-0.5">
+                  {GALAXY_META[strongest].shortTitle} ({profile.skills[strongest].mastery}% dominio)
+                </div>
+              </div>
+              <div className="rounded-xl bg-cyan-500/12 border border-cyan-400/35 px-3.5 py-2.5">
+                <div className="text-cyan-300 font-semibold">Más tutoría recibida</div>
+                <div className="text-white font-medium mt-0.5">
+                  {profile.skills[needsHelp].tutorCount > 0
+                    ? `${GALAXY_META[needsHelp].shortTitle} (${profile.skills[needsHelp].tutorCount} pausas)`
+                    : 'Aún sin dificultades registradas'}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Modo Sensorial Calmo + Control de tiempo diario */}
+          <section className="holo-panel-emerald rounded-3xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-300/20">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 font-display text-base font-bold text-white">
+                  <Feather className="w-4 h-4 text-teal-300" />
+                  Modo Sensorial Calmo (Autismo / TDAH)
+                </div>
+                <p className="text-xs text-slate-300">
+                  Suaviza brillos, apaga animaciones y oculta relojes regresivos.
+                </p>
+              </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(settings.calmMode)}
                 onClick={() => {
-                  onDeleteProfile(profile.id);
-                  onNotify('Perfil eliminado.');
+                  sfxTap();
+                  onUpdateSettings({ calmMode: !settings.calmMode });
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl bg-rose-500 text-white text-xs font-semibold"
+                className={`min-h-[42px] px-5 rounded-full border text-xs font-bold transition shrink-0 ${
+                  settings.calmMode
+                    ? 'holo-btn-emerald'
+                    : 'holo-card-btn text-slate-200'
+                }`}
               >
-                Confirmar
-              </button>
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className="min-h-[40px] px-3 rounded-xl border border-slate-700 text-slate-300 text-xs"
-              >
-                Cancelar
+                {settings.calmMode ? 'Activado' : 'Desactivado'}
               </button>
             </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Clock className="w-4 h-4 text-amber-300" />
+                Tiempo diario permitido
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {LIMIT_OPTIONS.map((min) => {
+                  const active = settings.dailyLimitMinutes === min;
+                  return (
+                    <button
+                      key={min}
+                      type="button"
+                      onClick={() => {
+                        sfxTap();
+                        onUpdateSettings({ dailyLimitMinutes: min });
+                      }}
+                      className={`min-h-[40px] px-4 rounded-xl border text-xs font-semibold tabular-nums transition ${
+                        active ? 'holo-btn-gold' : 'holo-card-btn text-slate-200'
+                      }`}
+                    >
+                      {min === 0 ? 'Sin límite' : `${min} min`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Respaldo, Voz e Instalación */}
+          <section className="holo-panel rounded-3xl p-5 space-y-4">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-white">
+              <Volume2 className="w-4 h-4 text-emerald-300" />
+              Voz de Estrellita y Respaldo
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-300">Voz en español</span>
+                <select
+                  value={settings.voiceName}
+                  onChange={(e) => onUpdateSettings({ voiceName: e.target.value })}
+                  className="w-full min-h-[42px] rounded-xl border border-cyan-300/30 bg-[#07102a]/85 px-3 text-white text-xs"
+                >
+                  <option value="">Automática (la más cálida)</option>
+                  {voices.map((v) => (
+                    <option key={v.name} value={v.name}>
+                      {formatVoiceLabel(v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-300">Velocidad</span>
+                  <span className="font-mono text-cyan-300 tabular-nums">
+                    {settings.voiceRate.toFixed(2)}x
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.75"
+                  max="1.2"
+                  step="0.05"
+                  value={settings.voiceRate}
+                  onChange={(e) => onUpdateSettings({ voiceRate: Number(e.target.value) })}
+                  className="w-full accent-cyan-400 h-10"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  speakText(
+                    `Hola ${profile.name}, soy Estrellita. ¡Vamos a explorar juntos!`,
+                    settings.voiceRate
+                  )
+                }
+                className="min-h-[40px] px-4 rounded-xl holo-btn-emerald text-xs font-semibold"
+              >
+                Probar voz
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ sfxEnabled: !settings.sfxEnabled })}
+                className="min-h-[40px] px-4 rounded-xl holo-card-btn text-slate-200 text-xs font-medium"
+              >
+                Efectos: {settings.sfxEnabled ? 'Activados' : 'Silenciados'}
+              </button>
+              <PWAInstallButton compact />
+              <button
+                type="button"
+                onClick={onExportBackup}
+                className="min-h-[40px] px-4 rounded-xl holo-card-btn text-slate-100 text-xs font-medium inline-flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-300" /> Exportar JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="min-h-[40px] px-4 rounded-xl holo-card-btn text-slate-100 text-xs font-medium inline-flex items-center gap-1.5"
+              >
+                <Upload className="w-3.5 h-3.5 text-violet-300" /> Importar JSON
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) onImportBackup(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
+            <div className="pt-3 border-t border-slate-700/60 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-400">
+                Eliminar únicamente el perfil de {profile.name}
+              </span>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="min-h-[38px] px-3.5 rounded-xl holo-btn-danger text-xs font-medium inline-flex items-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Eliminar perfil
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteProfile(profile.id);
+                      onNotify('Perfil eliminado.');
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-xl bg-rose-500 text-white text-xs font-semibold"
+                  >
+                    Confirmar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="min-h-[38px] px-3 rounded-xl holo-card-btn text-slate-300 text-xs"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* ZDP & Galería Espacial */}
+      {(zdp.skills.length > 0 || (profile.savedDrawings && profile.savedDrawings.length > 0)) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {zdp.skills.length > 0 && (
+            <section className="holo-panel rounded-3xl p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-display text-base font-bold text-cyan-200">
+                  Zona de Desarrollo Próximo (ZDP)
+                </span>
+                <span className="text-slate-300 tabular-nums">{zdp.dueToday.length} por repasar</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {zdp.skills.slice(0, 6).map((sk) => (
+                  <div key={sk.skillKey} className="holo-well rounded-xl px-3 py-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-white truncate">{sk.label}</span>
+                      <span className="font-mono text-cyan-300 tabular-nums shrink-0">
+                        {sk.mastery}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(4, sk.mastery)}%`,
+                          backgroundColor: sk.mastery >= 80 ? '#34d399' : '#22d3ee',
+                        }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-slate-400 tabular-nums">
+                      <span>Repaso: {sk.nextReviewAt}</span>
+                      <span>Recup.: {sk.recoveredCount}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {profile.savedDrawings && profile.savedDrawings.length > 0 && (
+            <section className="holo-panel-violet rounded-3xl p-5 space-y-3">
+              <div className="font-display text-base font-bold text-pink-200">
+                Galería Espacial · Dibujos para conversar
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[...profile.savedDrawings].reverse().slice(0, 6).map((art) => {
+                  const em = EMOTION_DEFS.find((e) => e.id === art.mood);
+                  return (
+                    <div key={art.id} className="holo-well rounded-xl p-2 space-y-1.5">
+                      <img
+                        src={art.dataUrl}
+                        alt={art.title}
+                        className="w-full aspect-video object-cover rounded-lg bg-[#070f23]"
+                      />
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-medium text-white truncate">{art.title}</span>
+                        {em && <EmotionMonsterSVG emotion={em.id} size={22} className="shrink-0" />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
         </div>
-      </section>
+      )}
     </main>
   );
 };

@@ -2,6 +2,7 @@ export type GalaxyType = 'math' | 'reading' | 'time' | 'moral' | 'music';
 export type MissionMode = 'planet' | 'sun' | 'comet';
 export type GameType = 'dash' | 'tetris' | 'mem' | 'race' | 'tiles';
 export type WorldId = 'interior' | 'mind' | 'ethics' | 'world';
+export type SessionMode = 'home' | 'music' | 'sunday';
 export type EmotionKey = 'alegria' | 'calma' | 'tristeza' | 'enojo' | 'miedo' | 'frustracion';
 
 export interface EmotionDef {
@@ -101,6 +102,21 @@ export interface CosmicPetState {
   lastCaredDate: string;
 }
 
+export interface GratitudeEntry {
+  id: string;
+  date: string;
+  text: string;
+  kind: 'visual' | 'voice' | 'text';
+}
+
+export interface BibleReadLog {
+  date: string;
+  storyId: string;
+  title: string;
+  level: 1 | 2 | 3 | 4;
+  verse: string;
+}
+
 export interface ZdpSkillRecord {
   skillKey: string;
   label: string;
@@ -149,7 +165,10 @@ export type AppScreen =
   | 'drawing'
   | 'stories'
   | 'duo'
-  | 'music_tiles';
+  | 'music_tiles'
+  | 'bible'
+  | 'peace'
+  | 'science';
 
 export type AvatarShape =
   | 'astro'
@@ -257,6 +276,11 @@ export interface Profile {
   sessionTelemetry?: SessionTelemetryEntry[]; // Session-level telemetry for Parent Bridge
   savedDrawings?: DrawingEntry[]; // Galería Espacial from Emotional Drawing Diary
   cosmicPet?: CosmicPetState; // Evolving Cosmic Pet state
+  // Christian Formation & Gratitude fields
+  bibleProgress?: Record<string, number>; // highest level completed (0..4) per storyId
+  bibleReadToday?: BibleReadLog;
+  bibleHistory?: BibleReadLog[];
+  gratitudeEntries?: GratitudeEntry[];
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -267,6 +291,7 @@ export interface ParentSettings {
   voiceName: string;
   voiceRate: number; // 0.75..1.25
   sfxEnabled: boolean;
+  calmMode?: boolean; // Modo Sensorial Calmo (Autismo / TDAH)
 }
 
 export interface CatalogItem<T = string> {
@@ -420,14 +445,14 @@ export const GALAXY_META: Record<
     id: 'music',
     title: 'Galaxia Sonora',
     shortTitle: 'Música',
-    subtitle: 'Campanitas de colores, acordes mágicos, tensión y sabores musicales',
+    subtitle: 'Campanitas de colores, acordes celestiales, tensión y sabores musicales',
     planetName: 'Sistema Sinfónico',
     image: '/src/assets/images/galaxy_voice_planet_1798563378830.jpg',
     accent: '#f472b6',
     maxLevel: 4,
     stepLabels: [
       'Planeta Eco de Campanitas (Oído)',
-      'Planeta El Glue Mágico (Acordes)',
+      'Planeta El Glue Celestial (Acordes)',
       'Planeta Tensión y Casa (Sol → Do)',
       'Planeta El Tren de los Sabores (Modos)',
     ],
@@ -661,7 +686,7 @@ export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
       id: 'music_glue',
       galaxy: 'music',
       level: 2,
-      name: 'Planeta El Glue Mágico',
+      name: 'Planeta El Glue Celestial',
       shortName: 'Glue',
       subtitle: 'Une notas amigas con líneas de luz para crear acordes',
       color: '#facc15',
@@ -685,7 +710,7 @@ export const PLANET_CATALOG: Record<GalaxyType, PlanetDef[]> = {
       level: 4,
       name: 'Planeta El Tren de los Sabores',
       shortName: 'Sabores',
-      subtitle: 'Cambia la emoción: Alegre, Mágico, Épico y Misterioso',
+      subtitle: 'Cambia la emoción: Alegre, Celestial, Épico y Misterioso',
       color: '#a855f7',
       moonName: 'Luna de Colores',
       moonKind: 'match-pairs',
@@ -713,7 +738,7 @@ export const AVATAR_CATALOG = {
     { id: 'dino', label: 'Dino-Astronauta', cost: 28, desc: 'Skin especial' },
     { id: 'knight', label: 'Caballero Estelar', cost: 34, desc: 'Skin especial' },
     { id: 'ninja', label: 'Ciber-Ninja', cost: 38, desc: 'Skin especial' },
-    { id: 'wizard', label: 'Mago Galáctico', cost: 45, desc: 'Skin legendaria' },
+    { id: 'wizard', label: 'Guardián de Luz', cost: 45, desc: 'Explorador celestial' },
   ] as CatalogItem<AvatarConfig['shape']>[],
   colors: [
     { id: '#22d3ee', label: 'Cian', cost: 0 },

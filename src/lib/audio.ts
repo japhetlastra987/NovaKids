@@ -237,7 +237,7 @@ export type MusicalModeKey = 'jonico' | 'lidio' | 'mixolidio' | 'eolico';
 // Semitone offsets above C5 (523.25 Hz) so kids hear the exact same melody change emotional flavor
 const MODE_SCALES: Record<MusicalModeKey, number[]> = {
   jonico: [0, 2, 4, 5, 7, 9, 11, 12],     // Alegre (Major)
-  lidio: [0, 2, 4, 6, 7, 9, 11, 12],      // Mágico (#4 dreamy)
+  lidio: [0, 2, 4, 6, 7, 9, 11, 12],      // Celestial (#4 dreamy)
   mixolidio: [0, 2, 4, 5, 7, 9, 10, 12],  // Épico (b7 heroic)
   eolico: [0, 2, 3, 5, 7, 8, 10, 12],     // Misterioso (Minor)
 };

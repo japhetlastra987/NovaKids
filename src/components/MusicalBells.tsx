@@ -114,7 +114,7 @@ export const FreeBellPiano: React.FC<{
   };
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-[#081128]/90 p-3 sm:p-4 space-y-2.5">
+    <div className="rounded-3xl holo-panel-music holo-brackets p-3.5 sm:p-5 space-y-3">
       {!compact && (
         <div className="flex items-center justify-between text-xs px-1">
           <span className="font-bold text-cyan-200 inline-flex items-center gap-1.5">

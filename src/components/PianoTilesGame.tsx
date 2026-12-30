@@ -20,8 +20,17 @@ const SONGS: SongDef[] = [
     subtitle: 'Suave y perfecta para empezar',
     color: '#facc15',
     notes: ['DO', 'DO', 'SOL', 'SOL', 'LA', 'LA', 'SOL', 'FA', 'FA', 'MI', 'MI', 'RE', 'RE', 'DO'],
-    speed: 30,
+    speed: 29,
     spawnGapMs: 920,
+  },
+  {
+    id: 'cristo_me_ama',
+    title: 'Cristo me ama',
+    subtitle: 'Canción tierna y fácil de cantar',
+    color: '#34d399',
+    notes: ['SOL', 'MI', 'MI', 'RE', 'MI', 'SOL', 'SOL', 'LA', 'LA', 'SOL', 'SOL', 'MI', 'RE', 'DO'],
+    speed: 31,
+    spawnGapMs: 880,
   },
   {
     id: 'cumpleanos',
@@ -40,6 +49,24 @@ const SONGS: SongDef[] = [
     notes: ['MI', 'MI', 'FA', 'SOL', 'SOL', 'FA', 'MI', 'RE', 'DO', 'DO', 'RE', 'MI', 'MI', 'RE', 'RE'],
     speed: 36,
     spawnGapMs: 780,
+  },
+  {
+    id: 'alabare',
+    title: 'Alabaré (Coro)',
+    subtitle: 'Ritmo alegre y salto de notas',
+    color: '#fb923c',
+    notes: ['DO', 'MI', 'SOL', 'SOL', 'SOL', 'FA', 'MI', 'RE', 'RE', 'FA', 'LA', 'LA', 'SOL', 'FA', 'MI', 'DO'],
+    speed: 38,
+    spawnGapMs: 730,
+  },
+  {
+    id: 'escalera',
+    title: 'Escalera de 7 Campanitas',
+    subtitle: 'Sube y baja de DO hasta SI',
+    color: '#a855f7',
+    notes: ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI', 'SI', 'LA', 'SOL', 'FA', 'MI', 'RE', 'DO'],
+    speed: 34,
+    spawnGapMs: 800,
   },
 ];
 
@@ -217,7 +244,7 @@ export const PianoTilesGame: React.FC<{
   return (
     <div className="space-y-4">
       {phase === 'menu' && (
-        <div className="rounded-3xl border border-pink-400/35 bg-[#0d1735]/95 p-4 sm:p-5 space-y-4">
+        <div className="rounded-3xl holo-panel-music holo-brackets-gold p-4 sm:p-5 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="w-11 h-11 rounded-2xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-pink-300 shrink-0">
               <Music className="w-6 h-6" />
@@ -274,7 +301,7 @@ export const PianoTilesGame: React.FC<{
       )}
 
       {phase === 'playing' && (
-        <div className="rounded-3xl border border-pink-400/35 bg-[#081128] p-2.5 sm:p-3 space-y-2">
+        <div className="rounded-3xl holo-panel-music holo-brackets-gold p-3 sm:p-4 space-y-2.5">
           <div className="flex items-center justify-between px-1 text-xs font-extrabold">
             <span className="text-amber-300 inline-flex items-center gap-1">
               <Star className="w-4 h-4 fill-amber-300" /> {score} pts

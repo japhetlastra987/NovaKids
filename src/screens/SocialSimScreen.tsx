@@ -71,7 +71,7 @@ export const SocialSimScreen: React.FC<SocialSimScreenProps> = ({
           Nosotros y el Mundo
         </button>
 
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/95 p-5 sm:p-6 space-y-5">
+        <section className="rounded-3xl holo-panel-violet holo-brackets-violet p-5 sm:p-6 space-y-5">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: active.color }}>
               Hábito: {active.habitTag}
@@ -96,7 +96,7 @@ export const SocialSimScreen: React.FC<SocialSimScreenProps> = ({
                       ? opt.assertive
                         ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
                         : 'border-amber-400/60 bg-amber-500/15 text-amber-100'
-                      : 'border-slate-700 bg-[#081128] text-white hover:border-cyan-400/60'
+                      : 'holo-card-btn text-white hover:border-cyan-400/60'
                   }`}
                 >
                   <MessageCircle className="w-5 h-5 shrink-0 mt-0.5 opacity-80" />
@@ -194,7 +194,7 @@ export const SocialSimScreen: React.FC<SocialSimScreenProps> = ({
               className={`rounded-3xl border p-5 text-left flex flex-col justify-between gap-3 transition active:scale-[0.98] ${
                 done
                   ? 'border-emerald-400/40 bg-emerald-500/10'
-                  : 'border-slate-800 bg-[#0d1735]/90 hover:border-rose-300/50'
+                  : 'holo-panel-violet hover:border-rose-300/50'
               }`}
             >
               <div className="flex items-start gap-3">

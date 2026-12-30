@@ -108,7 +108,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
                 setMood(em.id);
               }}
               className={`shrink-0 min-w-[82px] p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition active:scale-95 ${
-                active ? 'border-white scale-105' : 'border-slate-800 bg-[#0d1735]/80'
+                active ? 'border-cyan-300 scale-105' : 'holo-panel'
               }`}
               style={{ backgroundColor: active ? em.bgTint : undefined }}
             >
@@ -121,7 +121,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
         })}
       </div>
 
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-4 sm:p-5 space-y-3">
+      <section className="rounded-3xl holo-panel holo-brackets p-4 sm:p-5 space-y-3">
         <input
           type="text"
           value={title}
@@ -145,7 +145,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
               return (
                 <div
                   key={art.id}
-                  className="rounded-2xl border border-slate-800 bg-[#0d1735]/90 p-2.5 space-y-2"
+                  className="rounded-2xl holo-panel p-2.5 space-y-2"
                 >
                   <img
                     src={art.dataUrl}

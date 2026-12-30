@@ -131,22 +131,23 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
         <button
           onClick={onExit}
           aria-label="Volver a la estación"
-          className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-800 bg-[#0d1735]/90 flex items-center justify-center text-slate-300 hover:text-white"
+          className="holo-circle-btn w-11 h-11 text-cyan-200"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
 
         {phase === 'playing' ? (
-          <div className="flex items-center gap-4 text-sm font-semibold tabular-nums">
-            <span className="text-emerald-300 inline-flex items-center gap-1.5">
+          <div className="holo-pill rounded-full px-5 py-2 flex items-center gap-4 text-sm font-bold tabular-nums">
+            <span className="text-cyan-300 inline-flex items-center gap-1.5">
               <Clock className="w-4 h-4" /> {timeLeft}s
             </span>
+            <span className="h-4 w-px bg-cyan-300/30" aria-hidden="true" />
             <span className="text-amber-300 inline-flex items-center gap-1.5">
               <Star className="w-4 h-4 fill-amber-300" /> {score} pts
             </span>
           </div>
         ) : (
-          <div className="font-display text-lg font-semibold text-white">
+          <div className="font-display text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-amber-200">
             Zona Arcade
           </div>
         )}
@@ -154,12 +155,12 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
         {phase === 'playing' ? (
           <button
             onClick={finishGameNow}
-            className="min-h-[44px] px-3.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs font-semibold inline-flex items-center gap-1.5"
+            className="min-h-[42px] px-4 rounded-xl holo-btn-danger text-xs font-bold inline-flex items-center gap-1.5"
           >
             <Square className="w-3.5 h-3.5 fill-current" /> Salir
           </button>
         ) : (
-          <div className="text-xs font-mono text-emerald-300 tabular-nums">
+          <div className="holo-pill px-3.5 py-1.5 rounded-full text-xs font-mono font-bold text-emerald-300 tabular-nums">
             {Math.max(25, initialSeconds)}s
           </div>
         )}
@@ -167,7 +168,7 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
 
       {/* ROULETTE PHASE */}
       {phase === 'roulette' && (
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-8 flex flex-col items-center text-center anim-pop-in">
+        <section className="holo-panel holo-brackets rounded-3xl p-5 sm:p-8 flex flex-col items-center text-center anim-pop-in">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Gira la ruleta táctil
           </h1>
@@ -277,13 +278,13 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
           )}
 
           {/* Direct quick access for returning players */}
-          <div className="mt-7 pt-5 border-t border-slate-800/80 w-full flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs text-slate-400 mr-1">O elige directo:</span>
+          <div className="mt-7 pt-5 border-t border-cyan-300/20 w-full flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs text-cyan-200 mr-1">O elige directo:</span>
             {GAMES.map((g) => (
               <button
                 key={g.id}
                 onClick={() => startPlaying(g.id)}
-                className="min-h-[40px] px-3.5 rounded-xl border border-slate-700 bg-slate-900/70 text-xs font-medium text-slate-200 hover:border-cyan-400/60"
+                className="min-h-[40px] px-3.5 rounded-xl holo-card-btn text-xs font-semibold text-slate-100"
               >
                 {g.short}
               </button>
@@ -294,9 +295,9 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
 
       {/* PLAYING PHASE */}
       {phase === 'playing' && (
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-3 sm:p-5">
-          <div className="text-center mb-3">
-            <h1 className="font-display text-lg font-semibold text-white">
+        <section className="holo-panel holo-brackets-gold rounded-3xl p-4 sm:p-6">
+          <div className="text-center mb-4">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
               {activeGameMeta.label}
             </h1>
             <p className="text-xs text-slate-400">
@@ -355,7 +356,7 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
 
       {/* DONE PHASE */}
       {phase === 'done' && (
-        <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/92 p-7 text-center anim-pop-in max-w-md mx-auto">
+        <section className="holo-panel-gold holo-brackets-gold rounded-3xl p-7 text-center anim-pop-in max-w-md mx-auto">
           <div className="flex justify-center mb-3">
             <AvatarSVG avatar={profile.avatar} size={108} mood="happy" />
           </div>
@@ -569,7 +570,7 @@ const NeonDashGame: React.FC<{ profile: Profile; onScore: (pts: number) => void 
           e.preventDefault();
           jumpRef.current();
         }}
-        className="w-full rounded-2xl overflow-hidden border-2 border-cyan-400/50 bg-[#060c1f] touch-none cursor-pointer"
+        className="w-full rounded-2xl overflow-hidden holo-panel holo-brackets-gold bg-[#060c1f] touch-none cursor-pointer"
       >
         <canvas ref={canvasRef} className="w-full h-auto block" />
       </div>
@@ -579,7 +580,7 @@ const NeonDashGame: React.FC<{ profile: Profile; onScore: (pts: number) => void 
           e.preventDefault();
           jumpRef.current();
         }}
-        className="w-full min-h-[60px] rounded-2xl bg-cyan-400/20 border border-cyan-400/60 text-cyan-200 font-display font-semibold text-base active:scale-[0.98] touch-none"
+        className="w-full min-h-[60px] rounded-2xl holo-pill border-cyan-300/65 text-white font-display font-bold text-base active:scale-[0.98] touch-none hover:border-cyan-200 transition"
       >
         Tocar para saltar
       </button>
@@ -793,26 +794,28 @@ const GalacticTetrisGame: React.FC<{ profile: Profile; onScore: (pts: number) =>
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="flex items-center justify-center gap-5">
-        <div className="hidden sm:flex flex-col items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-5 w-full">
+        <div className="hidden sm:flex flex-col items-center justify-center gap-3 holo-panel holo-brackets rounded-3xl p-5 min-w-[175px]">
           <AvatarSVG avatar={profile.avatar} size={88} mood="happy" />
           <ShipSVG ship={profile.ship} size={110} />
-          <span className="text-[11px] text-slate-400">Tu piloto y nave</span>
+          <span className="text-xs font-semibold text-cyan-200">Tu piloto y nave</span>
         </div>
-        <canvas
-          ref={canvasRef}
-          className="rounded-2xl border-2 border-violet-400/60 bg-[#060c1f]"
-          style={{ width: 220, height: 308 }}
-        />
+        <div className="holo-panel-violet holo-brackets-violet rounded-3xl p-2">
+          <canvas
+            ref={canvasRef}
+            className="rounded-2xl bg-[#060c1f] block"
+            style={{ width: 220, height: 308 }}
+          />
+        </div>
       </div>
 
       {/* Big ergonomic touch buttons below the board */}
-      <div className="grid grid-cols-4 gap-2.5 w-full max-w-sm">
+      <div className="grid grid-cols-4 gap-2.5 w-full max-w-md">
         <button
           type="button"
           onPointerDown={(e) => { e.preventDefault(); ctrlRef.current.left(); }}
           aria-label="Mover izquierda"
-          className="min-h-[60px] rounded-2xl bg-slate-800 border border-slate-600 text-white flex items-center justify-center active:scale-95 touch-none"
+          className="min-h-[60px] rounded-2xl holo-card-btn text-white flex items-center justify-center active:scale-95 touch-none"
         >
           <ArrowLeft className="w-6 h-6" />
         </button>
@@ -820,7 +823,7 @@ const GalacticTetrisGame: React.FC<{ profile: Profile; onScore: (pts: number) =>
           type="button"
           onPointerDown={(e) => { e.preventDefault(); ctrlRef.current.rotate(); }}
           aria-label="Rotar pieza"
-          className="min-h-[60px] rounded-2xl bg-violet-500/25 border border-violet-400/70 text-violet-200 flex items-center justify-center active:scale-95 touch-none"
+          className="min-h-[60px] rounded-2xl holo-btn-violet flex items-center justify-center active:scale-95 touch-none"
         >
           <RotateCw className="w-6 h-6" />
         </button>
@@ -828,7 +831,7 @@ const GalacticTetrisGame: React.FC<{ profile: Profile; onScore: (pts: number) =>
           type="button"
           onPointerDown={(e) => { e.preventDefault(); ctrlRef.current.right(); }}
           aria-label="Mover derecha"
-          className="min-h-[60px] rounded-2xl bg-slate-800 border border-slate-600 text-white flex items-center justify-center active:scale-95 touch-none"
+          className="min-h-[60px] rounded-2xl holo-card-btn text-white flex items-center justify-center active:scale-95 touch-none"
         >
           <ArrowRight className="w-6 h-6" />
         </button>
@@ -836,7 +839,7 @@ const GalacticTetrisGame: React.FC<{ profile: Profile; onScore: (pts: number) =>
           type="button"
           onPointerDown={(e) => { e.preventDefault(); ctrlRef.current.down(); }}
           aria-label="Bajar rápido"
-          className="min-h-[60px] rounded-2xl bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 flex items-center justify-center active:scale-95 touch-none"
+          className="min-h-[60px] rounded-2xl holo-pill border-cyan-300/65 text-cyan-200 flex items-center justify-center active:scale-95 touch-none"
         >
           <ArrowDown className="w-6 h-6" />
         </button>
@@ -945,35 +948,37 @@ const SpaceMemoryGame: React.FC<{ profile: Profile; onScore: (pts: number) => vo
   };
 
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-md mx-auto">
-      {deck.map((item, idx) => {
-        const isUp = flipped.includes(idx) || matched.includes(item.pairKey);
-        const isDone = matched.includes(item.pairKey);
-        return (
-          <button
-            key={item.uid}
-            type="button"
-            onClick={() => flipCard(idx)}
-            aria-label={isUp ? item.label : 'Carta oculta'}
-            className="mem-perspective aspect-square w-full active:scale-95 transition-transform"
-          >
-            <div className={`mem-inner ${isUp ? 'is-flipped' : ''}`}>
-              <div className="mem-face rounded-2xl border border-slate-700 bg-[#172554] flex items-center justify-center">
-                <Star className="w-6 h-6 text-cyan-400/50" />
+    <div className="holo-well rounded-3xl p-4 sm:p-5 border border-cyan-300/30 max-w-lg mx-auto">
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        {deck.map((item, idx) => {
+          const isUp = flipped.includes(idx) || matched.includes(item.pairKey);
+          const isDone = matched.includes(item.pairKey);
+          return (
+            <button
+              key={item.uid}
+              type="button"
+              onClick={() => flipCard(idx)}
+              aria-label={isUp ? item.label : 'Carta oculta'}
+              className="mem-perspective aspect-square w-full active:scale-95 transition-transform"
+            >
+              <div className={`mem-inner ${isUp ? 'is-flipped' : ''}`}>
+                <div className="mem-face rounded-2xl border border-cyan-300/45 bg-gradient-to-br from-[#122b5e] to-[#0a183b] shadow-[inset_0_0_16px_rgba(34,211,238,0.18)] flex items-center justify-center">
+                  <Star className="w-7 h-7 text-cyan-300/80 drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]" />
+                </div>
+                <div
+                  className={`mem-face mem-back rounded-2xl border-2 flex items-center justify-center p-1 ${
+                    isDone
+                      ? 'border-emerald-300 bg-emerald-500/20 shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]'
+                      : 'border-amber-300/80 bg-[#08132e] shadow-[0_0_16px_-4px_rgba(251,191,36,0.45)]'
+                  }`}
+                >
+                  {renderSymbol(item.pairKey)}
+                </div>
               </div>
-              <div
-                className={`mem-face mem-back rounded-2xl border flex items-center justify-center p-1 ${
-                  isDone
-                    ? 'border-emerald-400 bg-emerald-500/15'
-                    : 'border-cyan-400 bg-[#091229]'
-                }`}
-              >
-                {renderSymbol(item.pairKey)}
-              </div>
-            </div>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -1543,19 +1548,19 @@ const LunarRaceGame: React.FC<{
   return (
     <div className="flex flex-col items-center gap-3">
       {/* Compact live race bar */}
-      <div className="w-full max-w-[400px] flex items-center justify-between gap-2 text-xs px-1">
+      <div className="w-full max-w-[440px] holo-pill rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
         <span className="font-display text-sm font-bold text-white tabular-nums">
           Posición: {position}.º / 4
         </span>
-        <span className="font-mono text-cyan-300 tabular-nums">{speedKmh} km/h</span>
+        <span className="font-mono text-cyan-300 font-bold tabular-nums">{speedKmh} km/h</span>
         <button
           type="button"
           onClick={openQuickBoost}
           disabled={boostCooldown > 0}
-          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1 transition ${
             boostCooldown > 0
-              ? 'border-slate-700 text-slate-500 bg-slate-900/50'
-              : 'border-amber-300/70 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30'
+              ? 'border-slate-700 text-slate-400 bg-slate-900/50'
+              : 'holo-btn-gold'
           }`}
         >
           <Zap className="w-3.5 h-3.5" />
@@ -1564,8 +1569,8 @@ const LunarRaceGame: React.FC<{
       </div>
 
       {/* Canvas wrapper */}
-      <div className="relative w-full max-w-[400px] rounded-2xl overflow-hidden border-2 border-amber-400/55 bg-[#060c1f]">
-        <canvas ref={canvasRef} className="w-full h-auto block touch-none" />
+      <div className="relative w-full max-w-[440px] rounded-2xl overflow-hidden holo-panel holo-brackets-gold bg-[#060c1f] p-1">
+        <canvas ref={canvasRef} className="w-full h-auto block touch-none rounded-xl" />
 
         {banner && (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-slate-950/85 border border-amber-300/60 text-xs font-semibold text-amber-200 whitespace-nowrap anim-pop-in">
@@ -1616,7 +1621,7 @@ const LunarRaceGame: React.FC<{
       </div>
 
       {/* Big ergonomic touch controls */}
-      <div className="grid grid-cols-3 gap-2.5 w-full max-w-[400px]">
+      <div className="grid grid-cols-3 gap-2.5 w-full max-w-[440px]">
         <button
           type="button"
           onPointerDown={(e) => { e.preventDefault(); inputRef.current.left = true; }}
@@ -1624,7 +1629,7 @@ const LunarRaceGame: React.FC<{
           onPointerLeave={() => { inputRef.current.left = false; }}
           onPointerCancel={() => { inputRef.current.left = false; }}
           aria-label="Girar izquierda"
-          className="min-h-[64px] rounded-2xl bg-slate-800 border border-slate-600 text-white flex items-center justify-center active:scale-95 touch-none select-none"
+          className="min-h-[62px] rounded-2xl holo-pill text-cyan-100 flex items-center justify-center active:scale-95 touch-none select-none"
         >
           <ArrowLeft className="w-7 h-7" />
         </button>
@@ -1634,7 +1639,7 @@ const LunarRaceGame: React.FC<{
           onPointerDown={(e) => { e.preventDefault(); usePowerRef.current(); }}
           disabled={!heldPower}
           aria-label="Usar poder"
-          className="min-h-[64px] rounded-2xl border font-semibold text-xs flex flex-col items-center justify-center gap-0.5 active:scale-95 touch-none select-none transition disabled:opacity-45"
+          className="min-h-[62px] rounded-2xl border font-semibold text-xs flex flex-col items-center justify-center gap-0.5 active:scale-95 touch-none select-none transition disabled:opacity-55"
           style={
             heldPower
               ? {
@@ -1643,9 +1648,9 @@ const LunarRaceGame: React.FC<{
                   color: '#ffffff',
                 }
               : {
-                  backgroundColor: '#0f172a',
-                  borderColor: '#334155',
-                  color: '#94a3b8',
+                  backgroundColor: 'rgba(10, 20, 44, 0.78)',
+                  borderColor: 'rgba(148, 163, 184, 0.3)',
+                  color: '#cbd5e1',
                 }
           }
         >
@@ -1662,7 +1667,7 @@ const LunarRaceGame: React.FC<{
           onPointerLeave={() => { inputRef.current.right = false; }}
           onPointerCancel={() => { inputRef.current.right = false; }}
           aria-label="Girar derecha"
-          className="min-h-[64px] rounded-2xl bg-slate-800 border border-slate-600 text-white flex items-center justify-center active:scale-95 touch-none select-none"
+          className="min-h-[62px] rounded-2xl holo-pill text-cyan-100 flex items-center justify-center active:scale-95 touch-none select-none"
         >
           <ArrowRight className="w-7 h-7" />
         </button>

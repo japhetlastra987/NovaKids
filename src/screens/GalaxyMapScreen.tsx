@@ -100,13 +100,13 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
             sfxTap();
             onBack();
           }}
-          className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+          className="min-h-[44px] px-4 rounded-full holo-pill inline-flex items-center gap-2 text-sm font-medium text-cyan-100 hover:border-cyan-300 transition"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 text-cyan-300" />
           Galaxias
         </button>
-        <div className="text-right tabular-nums">
-          <div className="text-[11px] text-slate-400">Progreso del sistema</div>
+        <div className="holo-pill rounded-2xl px-4 py-1.5 text-right tabular-nums">
+          <div className="text-[10px] text-cyan-200">Progreso del sistema</div>
           <div className="font-display text-lg font-bold" style={{ color: meta.accent }}>
             {masteredCount}/{planets.length} · {avgPct}%
           </div>
@@ -114,8 +114,10 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
       </div>
 
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">{meta.title}</h1>
-        <p className="text-sm text-slate-400 mt-0.5">{meta.subtitle}</p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-amber-200">
+          {meta.title}
+        </h1>
+        <p className="text-sm text-slate-300 mt-0.5">{meta.subtitle}</p>
       </div>
 
       <CompanionGuide
@@ -187,7 +189,7 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
       )}
 
       {/* Interactive Orbital Solar System Stage */}
-      <section className="rounded-3xl border border-slate-800/90 bg-[#0d1735]/90 p-3 sm:p-5 overflow-hidden">
+      <section className={`${galaxy === 'music' ? 'holo-panel-music holo-brackets' : galaxy === 'moral' ? 'holo-panel-gold holo-brackets-gold' : 'holo-panel holo-brackets'} rounded-3xl p-4 sm:p-6 overflow-hidden`}>
         <div className="relative w-full max-w-[460px] h-[300px] sm:h-[320px] mx-auto select-none">
           {/* Dashed orbital ellipse */}
           <svg viewBox="0 0 340 290" className="w-full h-full pointer-events-none" aria-hidden="true">
@@ -312,10 +314,10 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
             return (
               <div
                 key={pl.id}
-                className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
+                className={`rounded-2xl p-4 flex flex-col justify-between gap-3 ${
                   mastered
-                    ? 'border-amber-400/40 bg-amber-400/10'
-                    : 'border-slate-800 bg-[#0d1735]/90'
+                    ? 'holo-panel-gold'
+                    : 'holo-panel'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -358,7 +360,7 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
                       sfxTap();
                       onStartMission(galaxy, pl.id, 'planet');
                     }}
-                    className="flex-1 min-h-[44px] px-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-50"
+                    className="flex-1 min-h-[44px] px-3 rounded-xl holo-btn-cyan font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     {mastered ? 'Repasar' : 'Explorar'}

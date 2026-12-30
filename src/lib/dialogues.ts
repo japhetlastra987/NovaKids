@@ -19,8 +19,8 @@ export function estrellitaGreeting(name: string): string {
   return pickVaried('greet', [
     `¡Hola, ${name}! Qué alegría verte hoy.`,
     `¡Ya llegaste, ${name}! Vamos a jugar juntos.`,
-    `¡Hola, amigo ${name}! ¿A dónde volamos hoy?`,
-    `¡Qué gusto saludarte, ${name}! Tu nave te estaba esperando.`,
+    `¡Qué emoción saludarte, ${name}! ¿A dónde volamos hoy?`,
+    `¡Qué gusto tenerte aquí, ${name}! Tu nave te estaba esperando.`,
   ]);
 }
 
@@ -28,7 +28,7 @@ export function estrellitaAvatarTap(name: string): string {
   return pickVaried('tap', [
     `¡Choca esos cinco, ${name}!`,
     `¡Qué sonrisa tan bonita, ${name}!`,
-    `¡Listo para jugar contigo, ${name}!`,
+    `¡Qué alegría jugar contigo, ${name}!`,
     `¡Me encanta volar contigo, ${name}!`,
   ]);
 }
@@ -39,7 +39,7 @@ export function estrellitaCorrect(name: string, isFast: boolean): string {
       `¡Guau, ${name}! ¡Qué rápido lo hiciste!`,
       `¡Súper bien, ${name}! ¡Eso fue genial!`,
       `¡Bravo, ${name}! ¡Vas volando!`,
-      `¡Qué listo eres, ${name}!`,
+      `¡Qué mente tan brillante tienes, ${name}!`,
     ]);
   }
   return pickVaried('ok', [
@@ -53,13 +53,13 @@ export function estrellitaCorrect(name: string, isFast: boolean): string {
 export function estrellitaGolden(name: string): string {
   return pickVaried('golden', [
     `¡Yupi, ${name}! ¡Ahora tus estrellas valen el doble!`,
-    `¡Qué racha tan padre, ${name}! ¡Brillas muchísimo!`,
+    `¡Qué racha tan increíble, ${name}! ¡Brillas muchísimo!`,
   ]);
 }
 
 export function estrellitaTutorIntro(name: string): string {
   return pickVaried('tutor', [
-    `Tranquilo, ${name}. Lo miramos juntos, sin prisa.`,
+    `Con calma, ${name}. Lo miramos juntos, sin prisa.`,
     `No pasa nada, ${name}. Vamos a probar otra vez.`,
     `Qué bueno que lo intentaste, ${name}. Mira esta pista.`,
   ]);

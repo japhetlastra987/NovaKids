@@ -104,34 +104,80 @@ export function cancelSpeech() {
   }
 }
 
+const SIMPLE_FRACTIONS: Record<string, string> = {
+  '1/2': 'un medio',
+  '1/3': 'un tercio',
+  '2/3': 'dos tercios',
+  '1/4': 'un cuarto',
+  '2/4': 'dos cuartos',
+  '3/4': 'tres cuartos',
+  '1/5': 'un quinto',
+  '2/5': 'dos quintos',
+  '3/5': 'tres quintos',
+  '4/5': 'cuatro quintos',
+  '1/6': 'un sexto',
+  '2/6': 'dos sextos',
+  '3/6': 'tres sextos',
+  '4/6': 'cuatro sextos',
+  '5/6': 'cinco sextos',
+  '1/8': 'un octavo',
+  '2/8': 'dos octavos',
+  '3/8': 'tres octavos',
+  '4/8': 'cuatro octavos',
+  '5/8': 'cinco octavos',
+  '6/8': 'seis octavos',
+  '7/8': 'siete octavos',
+};
+
 function cleanSpeechText(raw: string): string {
   return raw
     .replace(/<[^>]*>/g, ' ')
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    // Strip emojis, pictographs, dingbats, ZWJ, and variation selectors
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{FE0E}\u{FE0F}\u{200D}]/gu, '')
+    // Replace decorative symbols/bullets/arrows with natural spoken cues or spaces
+    .replace(/[★☆✦✧♪♫🎵🎶✨💡🔒⭐🚀❤️🧡💛💚💙💜🤍🕊️]/gu, ' ')
+    .replace(/\s*[→➜➔]\s*/g, ', luego ')
+    .replace(/\s*[←]\s*/g, ' ')
+    .replace(/[·•▪▫►▸]/g, ', ')
+    // Normalize smart quotes and dashes for smooth breathing pauses
+    .replace(/[“”«»]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s*[—–]\s*/g, ', ')
+    // Pronounce simple fractions naturally in Spanish
+    .replace(/\b(\d+)\s*\/\s*(\d+)\b/g, (match, n, d) => SIMPLE_FRACTIONS[`${n}/${d}`] ?? `${n} de ${d}`)
+    // Pronounce math operators cleanly
     .replace(/\s*×\s*/g, ' por ')
     .replace(/\s*÷\s*/g, ' entre ')
     .replace(/\s*−\s*/g, ' menos ')
     .replace(/\s*\+\s*/g, ' más ')
     .replace(/\s*=\s*\?\s*/g, ' es igual a ')
-    .replace(/___/g, 'espacio en blanco')
-    .replace(/\s+/g, ' ')
+    .replace(/\s*=\s*/g, ' igual a ')
+    // Blank placeholders
+    .replace(/_{2,}/g, ' espacio ')
+    // Collapse stray spaces right after opening marks or before closing marks
+    .replace(/¿\s+/g, '¿')
+    .replace(/¡\s+/g, '¡')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/([!?])\1+/g, '$1')
+    .replace(/\s*\.{3,}\s*/g, '... ')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
 /**
- * Splits text into natural phrases preserving punctuation so intonation
- * stays expressive, with real 250ms–300ms breathing pauses between clauses.
+ * Splits text into natural phrases preserving Spanish opening marks (¿ ¡)
+ * attached to their clause so intonation matches questions & exclamations cleanly.
  */
 function splitIntoPhrases(text: string): string[] {
   const parts = text
-    .split(/(?<=[.,;:!?¿¡—])\s+/)
+    .split(/(?<=[.!?…])\s+|(?<=[;:])\s+/)
     .map((p) => p.trim())
-    .filter((p) => p.length > 0 && !/^[¿¡]+$/.test(p));
+    .filter((p) => p.length > 0 && !/^[¿¡.,;:]+$/.test(p));
   if (parts.length === 0) return [text];
 
   const result: string[] = [];
   for (const part of parts) {
-    if (part.length > 62 && part.includes(',')) {
+    if (part.length > 68 && part.includes(',')) {
       result.push(
         ...part
           .split(/(?<=,)\s+/)
@@ -146,18 +192,22 @@ function splitIntoPhrases(text: string): string[] {
 }
 
 /**
- * Dynamic human-like prosody pitch between 1.02 and 1.12 depending on clause mood.
+ * Dynamic human-like prosody pitch aligned to Spanish sentence melody.
  */
 function getPhrasePitch(phrase: string, idx: number): number {
-  if (phrase.includes('¿') || phrase.endsWith('?')) return 1.11;
-  if (phrase.includes('¡') || phrase.endsWith('!')) return 1.09;
-  if (phrase.endsWith(',')) return 1.05;
-  return idx % 2 === 0 ? 1.04 : 1.02;
+  if (phrase.includes('¿') || phrase.endsWith('?')) return 1.1;
+  if (phrase.includes('¡') || phrase.endsWith('!')) return 1.07;
+  if (phrase.endsWith(',')) return 1.04;
+  if (phrase.endsWith('...')) return 1.01;
+  return idx % 2 === 0 ? 1.03 : 1.0;
 }
 
 function getPauseMs(phrase: string): number {
-  if (phrase.endsWith('?') || phrase.endsWith('!')) return 290;
-  return 250;
+  if (phrase.endsWith('?')) return 340;
+  if (phrase.endsWith('!')) return 300;
+  if (phrase.endsWith('...')) return 360;
+  if (phrase.endsWith(',')) return 190;
+  return 260;
 }
 
 function base64ToBlobUrl(b64: string, mime = 'audio/mp3'): string {
@@ -265,15 +315,31 @@ async function tryFetchNeuralAudio(text: string, rate: number): Promise<string |
   return null;
 }
 
-function speakLocalProsody(clean: string, rate: number, gen: number) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+function speakLocalProsody(
+  clean: string,
+  rate: number,
+  gen: number,
+  onDone?: () => void
+) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onDone?.();
+    return;
+  }
   const phrases = splitIntoPhrases(clean);
   const chosen = getPreferredVoice();
   let index = 0;
 
+  const finishAll = () => {
+    if (gen !== speakGeneration) return;
+    onDone?.();
+  };
+
   const speakNext = () => {
     if (gen !== speakGeneration) return;
-    if (index >= phrases.length) return;
+    if (index >= phrases.length) {
+      finishAll();
+      return;
+    }
     const chunk = phrases[index];
     const pitch = getPhrasePitch(chunk, index);
     const pauseMs = getPauseMs(chunk);
@@ -290,6 +356,8 @@ function speakLocalProsody(clean: string, rate: number, gen: number) {
         if (gen !== speakGeneration) return;
         if (index < phrases.length) {
           queueTimer = window.setTimeout(speakNext, pauseMs);
+        } else {
+          finishAll();
         }
       };
 
@@ -297,19 +365,28 @@ function speakLocalProsody(clean: string, rate: number, gen: number) {
       u.onerror = finish;
       window.speechSynthesis.speak(u);
     } catch {
-      // Ignore synthesis errors on restricted devices
+      finishAll();
     }
   };
 
   speakNext();
 }
 
-export function speakText(raw: string, overrideRate?: number) {
-  if (typeof window === 'undefined') return;
-  if (!currentSettings.voiceEnabled) return;
+export function speakText(raw: string, overrideRate?: number, onDone?: () => void) {
+  if (typeof window === 'undefined') {
+    onDone?.();
+    return;
+  }
+  if (!currentSettings.voiceEnabled) {
+    onDone?.();
+    return;
+  }
 
   const clean = cleanSpeechText(raw);
-  if (!clean) return;
+  if (!clean) {
+    onDone?.();
+    return;
+  }
 
   cancelSpeech();
   const gen = speakGeneration;
@@ -330,21 +407,53 @@ export function speakText(raw: string, overrideRate?: number) {
           activeAudioEl = audio;
           audio.onended = () => {
             if (activeAudioEl === audio) activeAudioEl = null;
+            if (gen === speakGeneration) onDone?.();
+          };
+          audio.onerror = () => {
+            if (activeAudioEl === audio) activeAudioEl = null;
+            speakLocalProsody(clean, rate, gen, onDone);
           };
           audio.play().catch(() => {
-            speakLocalProsody(clean, rate, gen);
+            speakLocalProsody(clean, rate, gen, onDone);
           });
           return;
         } catch {
           // Fall back silently
         }
       }
-      speakLocalProsody(clean, rate, gen);
+      speakLocalProsody(clean, rate, gen, onDone);
     });
     return;
   }
 
-  speakLocalProsody(clean, rate, gen);
+  speakLocalProsody(clean, rate, gen, onDone);
+}
+
+/**
+ * Promise-based narration used by the strict 4-phase neuro-inclusive flow.
+ * Always resolves even if voice is muted, unavailable, or stalls on Android WebView.
+ */
+export function speakTextAsync(raw: string, overrideRate?: number): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    if (typeof window === 'undefined' || !currentSettings.voiceEnabled) {
+      // Gentle silent reading delay when voice is muted so kids still see framing
+      window.setTimeout(done, 1400);
+      return;
+    }
+    const clean = cleanSpeechText(raw);
+    const maxWaitMs = Math.max(2200, Math.min(12000, clean.length * 85 + 1600));
+    const safetyTimer = window.setTimeout(done, maxWaitMs);
+    speakText(raw, overrideRate, () => {
+      window.clearTimeout(safetyTimer);
+      done();
+    });
+  });
 }
 
 export function subscribeVoicesChanged(cb: (voices: SpeechSynthesisVoice[]) => void): () => void {

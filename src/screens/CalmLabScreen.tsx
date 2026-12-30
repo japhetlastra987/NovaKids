@@ -120,7 +120,7 @@ export const CalmLabScreen: React.FC<CalmLabScreenProps> = ({
         compact
       />
 
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+      <section className="rounded-3xl holo-panel-emerald holo-brackets-emerald p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
         <div className="md:col-span-4 flex flex-col items-center">
           <div className={breathed ? 'anim-float' : ''}>
             <AvatarSVG avatar={profile.avatar} size={118} mood={breathed ? 'happy' : 'normal'} />
@@ -130,7 +130,7 @@ export const CalmLabScreen: React.FC<CalmLabScreenProps> = ({
           </span>
         </div>
 
-        <div className="md:col-span-8 rounded-2xl bg-[#081128] border border-slate-800/80 p-3">
+        <div className="md:col-span-8 rounded-2xl holo-well p-3">
           <BreathingStar cycles={3} childName={profile.name} onComplete={handleBreathComplete} />
         </div>
       </section>
@@ -151,7 +151,7 @@ export const CalmLabScreen: React.FC<CalmLabScreenProps> = ({
                 className={`min-h-[84px] rounded-2xl border p-4 text-left flex items-start gap-3 transition active:scale-[0.98] ${
                   done
                     ? 'border-emerald-400/45 bg-emerald-500/10'
-                    : 'border-slate-800 bg-[#0d1735]/85 hover:border-slate-600'
+                    : 'holo-panel hover:border-emerald-300/50'
                 }`}
               >
                 <div

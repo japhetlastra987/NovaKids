@@ -87,7 +87,7 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
         compact
       />
 
-      <section className="rounded-3xl border border-slate-800 bg-[#0d1735]/90 p-5 sm:p-6 space-y-5">
+      <section className="rounded-3xl holo-panel-violet holo-brackets-violet p-5 sm:p-6 space-y-5">
         {/* Illustrated emotion monster characters */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
           {EMOTION_DEFS.map((em) => {
@@ -124,7 +124,7 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
         </div>
 
         {/* Growing glowing heart intensity picker */}
-        <div className="rounded-2xl bg-[#081128] border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
+        <div className="rounded-2xl holo-well p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
           <div className="shrink-0">
             <AvatarSVG
               avatar={profile.avatar}
