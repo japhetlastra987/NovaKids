@@ -137,7 +137,7 @@ export const StoryStudioScreen: React.FC<StoryStudioScreenProps> = ({
         return {
           ...p,
           ...act,
-          stars: p.stars + 4,
+          stars: p.stars + 1,
           curiosityCount: (p.curiosityCount || 0) + 1,
           discoveryNodes: appendDiscovery(p, 'Grabó un cuento con su voz', 'idea'),
         };

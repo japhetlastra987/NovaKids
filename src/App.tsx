@@ -1,24 +1,48 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { AppScreen, GALAXY_META, GalaxyType, MissionMode, ParentSettings, Profile, SessionMode } from './types';
+import {
+  AGE_STAGE_META,
+  AppScreen,
+  GALAXY_META,
+  GalaxyType,
+  MissionMode,
+  ParentSettings,
+  Profile,
+  SessionMode,
+} from './types';
 import {
   checkAndUnlockBadges,
   createDefaultProfile,
   ensureProfile,
   exportProfilesBackup,
+  getEffectiveArcadeDailySeconds,
+  getEffectiveDailyGoal,
+  incrementDailyMission,
+  isArcadeGoalMet,
   loadProfiles,
   loadSettings,
   parseProfilesBackup,
+  recordEmotion,
   saveProfiles,
   saveSettings,
+  syncDailyFuel,
+  todayKey,
   touchDailyStreak,
 } from './lib/storage';
 import { setSfxEnabled, sfxOk } from './lib/audio';
-import { cancelSpeech, speakText, subscribeVoicesChanged, syncSpeechSettings } from './lib/speech';
+import {
+  cancelSpeech,
+  speakText,
+  subscribeVoicesChanged,
+  syncAgeStageForSpeech,
+  syncSpeechSettings,
+} from './lib/speech';
 import { estrellitaGreeting } from './lib/dialogues';
 import { TopHud } from './components/TopHud';
 import { BottomNav } from './components/BottomNav';
 import { ChestReward, GalacticChestModal } from './components/GalacticChestModal';
+import { FuelCabinModal } from './components/FuelCabinModal';
+import { DailyMoodCheckModal } from './components/DailyMoodCheckModal';
 import { ProfilesScreen } from './screens/ProfilesScreen';
 import { HubScreen } from './screens/HubScreen';
 import { GalaxyMapScreen } from './screens/GalaxyMapScreen';
@@ -56,7 +80,7 @@ export default function App() {
   const [missionLevelOverride, setMissionLevelOverride] = useState<number | undefined>(undefined);
   const [missionOutcome, setMissionOutcome] = useState<MissionOutcome | null>(null);
   const [chestTopicLabel, setChestTopicLabel] = useState<string | null>(null);
-  const [arcadeSeconds, setArcadeSeconds] = useState(35);
+  const [fuelModalMode, setFuelModalMode] = useState<'locked' | 'exhausted' | null>(null);
   const [raceBonus, setRaceBonus] = useState(false);
   const [sessionMode, setSessionMode] = useState<SessionMode>('home');
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
@@ -86,6 +110,36 @@ export default function App() {
   }, [settings]);
 
   useEffect(() => subscribeVoicesChanged(setVoices), []);
+
+  // Adapt speech pacing automatically to active explorer's ageStage (3-12 years)
+  useEffect(() => {
+    syncAgeStageForSpeech(activeProfile?.ageStage || 'primaria_baja');
+  }, [activeProfile?.ageStage]);
+
+  // Sync daily fuel & reset if calendar day rolls over while app stays open
+  useEffect(() => {
+    const syncAll = () => {
+      setProfiles((prev) => {
+        let changed = false;
+        const next = prev.map((p) => {
+          const synced = syncDailyFuel(p, settings);
+          if (synced !== p) changed = true;
+          return synced;
+        });
+        return changed ? next : prev;
+      });
+    };
+    syncAll();
+    const id = window.setInterval(syncAll, 30000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncAll();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [settings]);
 
   useEffect(() => {
     if (!activeId || screen === 'profiles') return;
@@ -127,7 +181,7 @@ export default function App() {
   );
 
   const handleSelectProfile = (p: Profile) => {
-    const updated = touchDailyStreak(p);
+    const updated = touchDailyStreak(p, settings);
     setProfiles((prev) => prev.map((x) => (x.id === p.id ? updated : x)));
     setActiveId(p.id);
     setScreen('hub');
@@ -141,7 +195,7 @@ export default function App() {
       handleSelectProfile(existing);
       return;
     }
-    const created = createDefaultProfile(name);
+    const created = syncDailyFuel(createDefaultProfile(name), settings);
     setProfiles((prev) => [...prev, created]);
     setActiveId(created.id);
     setScreen('hub');
@@ -238,13 +292,22 @@ export default function App() {
     setMissionOutcome(outcome);
     if (outcome.won) {
       updateActiveProfile((p) => {
-        const touched = touchDailyStreak(p);
+        const wasUnlocked = isArcadeGoalMet(p, settings);
+        const touched = touchDailyStreak(p, settings);
+        const fueled = incrementDailyMission(touched, settings);
+        const nowUnlocked = isArcadeGoalMet(fueled, settings);
+        if (!wasUnlocked && nowUnlocked) {
+          window.setTimeout(
+            () => notify('¡Meta diaria cumplida! Modo Arcade desbloqueado.', 'ok'),
+            450
+          );
+        }
         return {
-          ...touched,
-          stars: touched.stars + outcome.starsEarned,
-          missionsCompleted: (touched.missionsCompleted || 0) + 1,
-          goldenRuns: (touched.goldenRuns || 0) + (outcome.goldenAchieved ? 1 : 0),
-          rescuesCompleted: (touched.rescuesCompleted || 0) + (outcome.fromRescue ? 1 : 0),
+          ...fueled,
+          stars: fueled.stars + outcome.starsEarned,
+          missionsCompleted: (fueled.missionsCompleted || 0) + 1,
+          goldenRuns: (fueled.goldenRuns || 0) + (outcome.goldenAchieved ? 1 : 0),
+          rescuesCompleted: (fueled.rescuesCompleted || 0) + (outcome.fromRescue ? 1 : 0),
         };
       });
     }
@@ -256,6 +319,68 @@ export default function App() {
   const dailyLimitReached = dailyLimitSec !== null && usedSec >= dailyLimitSec;
   const remainingMinutes =
     dailyLimitSec !== null ? Math.max(0, Math.ceil((dailyLimitSec - usedSec) / 60)) : null;
+
+  const todayStr = todayKey();
+  const arcadeDailyGoal = activeProfile
+    ? getEffectiveDailyGoal(activeProfile, settings)
+    : settings.dailyGoalRequired ?? 3;
+  const arcadeDailyDone =
+    activeProfile && activeProfile.lastStudyDate === todayStr
+      ? activeProfile.dailyMissionsCompleted || 0
+      : 0;
+  const arcadeGoalMet = activeProfile ? isArcadeGoalMet(activeProfile, settings) : false;
+  const arcadeSecondsRemaining = activeProfile
+    ? activeProfile.lastStudyDate === todayStr
+      ? activeProfile.arcadeSecondsRemaining ?? getEffectiveArcadeDailySeconds(settings)
+      : getEffectiveArcadeDailySeconds(settings)
+    : getEffectiveArcadeDailySeconds(settings);
+
+  const needsDailyMoodCheck =
+    activeProfile !== null &&
+    screen !== 'profiles' &&
+    activeProfile.lastMoodCheckDate !== todayStr;
+
+  const handleOpenArcade = useCallback(() => {
+    if (!activeProfile) return;
+    if (dailyLimitReached) {
+      notify('Límite diario alcanzado.', 'warn');
+      return;
+    }
+    const fresh = syncDailyFuel(activeProfile, settings);
+    if (fresh !== activeProfile) {
+      setProfiles((prev) => prev.map((p) => (p.id === activeProfile.id ? fresh : p)));
+    }
+    const goalMetNow = isArcadeGoalMet(fresh, settings);
+    const secsNow = fresh.arcadeSecondsRemaining ?? getEffectiveArcadeDailySeconds(settings);
+    if (!goalMetNow) {
+      cancelSpeech();
+      setFuelModalMode('locked');
+      return;
+    }
+    if (secsNow <= 0) {
+      cancelSpeech();
+      setFuelModalMode('exhausted');
+      return;
+    }
+    cancelSpeech();
+    setScreen('arcade');
+  }, [activeProfile, dailyLimitReached, notify, settings]);
+
+  const handleConsumeArcadeSecond = useCallback(() => {
+    if (!activeId) return;
+    setProfiles((prev) =>
+      prev.map((p) => {
+        if (p.id !== activeId) return p;
+        const synced = syncDailyFuel(p, settings);
+        const cur = synced.arcadeSecondsRemaining ?? getEffectiveArcadeDailySeconds(settings);
+        if (cur <= 0) return synced;
+        return {
+          ...synced,
+          arcadeSecondsRemaining: Math.max(0, cur - 1),
+        };
+      })
+    );
+  }, [activeId, settings]);
 
   const showChrome =
     activeProfile !== null &&
@@ -305,6 +430,10 @@ export default function App() {
           }}
           onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
           onToggleVoice={() => setSettings((s) => ({ ...s, voiceEnabled: !s.voiceEnabled }))}
+          onOpenEmotions={() => {
+            cancelSpeech();
+            setScreen('emotions');
+          }}
           onSwitchProfile={() => {
             cancelSpeech();
             setScreen('profiles');
@@ -326,6 +455,10 @@ export default function App() {
           sessionMode={sessionMode}
           dailyLimitReached={dailyLimitReached}
           remainingMinutes={remainingMinutes}
+          arcadeUnlocked={arcadeGoalMet}
+          arcadeDailyDone={arcadeDailyDone}
+          arcadeDailyGoal={arcadeDailyGoal}
+          arcadeSecondsRemaining={arcadeSecondsRemaining}
           onOpenGalaxy={handleOpenGalaxy}
           onOpenScreen={(next) => {
             cancelSpeech();
@@ -333,14 +466,7 @@ export default function App() {
           }}
           onOpenHangar={() => setScreen('hangar')}
           onOpenConstellations={() => setScreen('constellations')}
-          onOpenArcade={() => {
-            if (dailyLimitReached) {
-              notify('Límite diario alcanzado.', 'warn');
-              return;
-            }
-            setArcadeSeconds(40);
-            setScreen('arcade');
-          }}
+          onOpenArcade={handleOpenArcade}
         />
       ) : screen === 'emotions' ? (
         <EmotionLabScreen
@@ -409,14 +535,14 @@ export default function App() {
         <ScienceScreen
           profile={activeProfile}
           onBack={() => setScreen('hub')}
-          onRewardStars={(stars, factTitle) => {
+          onRewardStars={(_stars, factTitle) => {
             updateActiveProfile((p) => ({
               ...p,
-              stars: p.stars + stars,
+              stars: p.stars + 1,
               curiosityCount: (p.curiosityCount || 0) + 1,
               discoveryNodes: appendDiscovery(p, `Ciencia real: ${factTitle}`, 'discovery'),
             }));
-            notify(`¡Ganaste +${stars} estrellas de ciencia!`, 'ok');
+            notify('¡Ganaste +1 estrella de ciencia!', 'ok');
           }}
         />
       ) : screen === 'galaxy' ? (
@@ -444,13 +570,13 @@ export default function App() {
             Volver a Galaxia Sonora
           </button>
           <PianoTilesGame
-            onScore={(_pts, starsEarned) => {
+            onScore={(_pts, _starsEarned) => {
               updateActiveProfile((p) => ({
                 ...p,
-                stars: p.stars + starsEarned,
+                stars: p.stars + 1,
                 discoveryNodes: appendDiscovery(p, 'Tocó Piano Tiles: Campanitas Estelares', 'discovery'),
               }));
-              notify(`¡Ganaste +${starsEarned} estrellas musicales!`, 'ok');
+              notify('¡Ganaste +1 estrella musical!', 'ok');
             }}
           />
         </main>
@@ -478,19 +604,22 @@ export default function App() {
           profile={activeProfile}
           missionType={missionType}
           outcome={missionOutcome}
+          arcadeUnlocked={arcadeGoalMet}
+          arcadeDailyDone={arcadeDailyDone}
+          arcadeDailyGoal={arcadeDailyGoal}
+          arcadeSecondsRemaining={arcadeSecondsRemaining}
           onCompleteOfflineMission={(title) => {
             updateActiveProfile((p) => ({
               ...p,
-              stars: p.stars + 3,
+              stars: p.stars + 1,
               offlineMissionsDone: (p.offlineMissionsDone || 0) + 1,
               perseveranceCount: (p.perseveranceCount || 0) + 1,
               discoveryNodes: appendDiscovery(p, `Reto real: ${title}`, 'offline'),
             }));
           }}
-          onGoArcade={(secs, gotRaceBonus) => {
-            setArcadeSeconds(secs);
+          onGoArcade={(_secs, gotRaceBonus) => {
             setRaceBonus(gotRaceBonus);
-            setScreen('arcade');
+            handleOpenArcade();
           }}
           onRetry={() => handleStartMission(missionType, missionPlanetId, missionMode, missionLevelOverride)}
           onGoHub={() => setScreen('galaxy')}
@@ -506,8 +635,10 @@ export default function App() {
       ) : screen === 'arcade' ? (
         <ArcadeScreen
           profile={activeProfile}
-          initialSeconds={arcadeSeconds}
+          secondsRemaining={arcadeSecondsRemaining}
+          dailyGoalMet={arcadeGoalMet}
           raceBonus={raceBonus}
+          onConsumeSecond={handleConsumeArcadeSecond}
           onAddStars={(stars) => updateActiveProfile((p) => ({ ...p, stars: p.stars + stars }))}
           onExit={() => setScreen('hub')}
         />
@@ -517,6 +648,57 @@ export default function App() {
           settings={settings}
           voices={voices}
           onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
+          onSetAgeStage={(stage) => {
+            updateActiveProfile((p) => ({ ...p, ageStage: stage }));
+            syncAgeStageForSpeech(stage);
+            notify(`Etapa ajustada a ${AGE_STAGE_META[stage].label} (${AGE_STAGE_META[stage].range}).`);
+          }}
+          onSetDailyGoal={(goal) => {
+            setSettings((s) => ({ ...s, dailyGoalRequired: goal }));
+            setProfiles((prev) =>
+              prev.map((p) => ({
+                ...p,
+                dailyGoalRequired: goal,
+              }))
+            );
+            notify(`Meta diaria ajustada a ${goal} misiones.`);
+          }}
+          onSetArcadeDailyMinutes={(minutes) => {
+            setSettings((s) => ({ ...s, arcadeDailyMinutes: minutes }));
+            updateActiveProfile((p) => {
+              const synced = syncDailyFuel(p, { ...settings, arcadeDailyMinutes: minutes });
+              // Only update today's remaining time if Arcade hasn't been unlocked/consumed yet
+              if (!isArcadeGoalMet(synced, settings)) {
+                return { ...synced, arcadeSecondsRemaining: minutes * 60 };
+              }
+              return synced;
+            });
+            notify(`Premio Arcade diario ajustado a ${minutes} min.`);
+          }}
+          onGrantArcadeBonus={(extraSeconds) => {
+            updateActiveProfile((p) => {
+              const synced = syncDailyFuel(p, settings);
+              const nextSec = Math.max(0, synced.arcadeSecondsRemaining ?? 0) + extraSeconds;
+              return {
+                ...synced,
+                arcadeSecondsRemaining: nextSec,
+              };
+            });
+            notify(`¡Bono de +${Math.round(extraSeconds / 60)} min agregado para hoy!`);
+          }}
+          onUnlockArcadeToday={() => {
+            updateActiveProfile((p) => {
+              const synced = syncDailyFuel(p, settings);
+              const curSec = synced.arcadeSecondsRemaining ?? 0;
+              const minReward = curSec > 0 ? curSec : getEffectiveArcadeDailySeconds(settings);
+              return {
+                ...synced,
+                arcadeUnlockedTodayByParent: true,
+                arcadeSecondsRemaining: minReward,
+              };
+            });
+            notify('¡Modo Arcade desbloqueado por hoy!');
+          }}
           onExportBackup={handleExport}
           onImportBackup={handleImport}
           onDeleteProfile={handleDeleteProfile}
@@ -556,6 +738,40 @@ export default function App() {
           topicLabel={chestTopicLabel}
           onClaim={handleClaimChest}
           onClose={() => setChestTopicLabel(null)}
+        />
+      )}
+
+      {fuelModalMode && activeProfile && (
+        <FuelCabinModal
+          profile={activeProfile}
+          mode={fuelModalMode}
+          completed={arcadeDailyDone}
+          goal={arcadeDailyGoal}
+          secondsRemaining={arcadeSecondsRemaining}
+          onGoGalaxy={(g) => {
+            setFuelModalMode(null);
+            handleOpenGalaxy(g);
+          }}
+          onGoBible={() => {
+            setFuelModalMode(null);
+            cancelSpeech();
+            setScreen('bible');
+          }}
+          onClose={() => setFuelModalMode(null)}
+        />
+      )}
+
+      {needsDailyMoodCheck && activeProfile && (
+        <DailyMoodCheckModal
+          profile={activeProfile}
+          onSelectEmotion={(em) => {
+            updateActiveProfile((p) => recordEmotion(p, em.id, 'checkin'));
+            sfxOk();
+            speakText(
+              `Gracias por contarme que te sientes ${em.label.toLowerCase()}, ${activeProfile.name}. ¡Estoy contigo hoy!`
+            );
+            notify(`Emoción de hoy registrada: ${em.label}.`, 'ok');
+          }}
         />
       )}
 

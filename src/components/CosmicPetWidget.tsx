@@ -178,7 +178,7 @@ export const CosmicPetCareCard: React.FC<{
         };
         return {
           ...p,
-          stars: p.stars + 2,
+          stars: p.stars + 1,
           cosmicPet: {
             ...cur,
             xp: cur.xp + 10,
@@ -247,7 +247,7 @@ export const CosmicPetCareCard: React.FC<{
           }}
         >
           <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
-          Alimentar y cuidar (+2 estrellas)
+          Alimentar y cuidar (+1 estrella)
         </button>
       ) : (
         <div className="rounded-xl bg-[#071129]/90 border border-violet-400/40 p-3 space-y-2.5 anim-pop-in">

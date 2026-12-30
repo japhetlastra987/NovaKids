@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Check, Lock, Rocket, Star, User } from 'lucide-react';
-import { AVATAR_CATALOG, AvatarConfig, Profile, SHIP_CATALOG, ShipConfig } from '../types';
+import { Check, Lock, Rocket, Sparkles, Star, User } from 'lucide-react';
+import { AVATAR_CATALOG, AvatarConfig, Profile, SHIP_CATALOG, ShipConfig, SkinRarity } from '../types';
 import { AvatarSVG, HoloPedestal, ShipSVG, getTrailColors } from '../components/VectorArt';
 import { CosmicPetCareCard } from '../components/CosmicPetWidget';
+import { SpaceSkinSVG } from '../components/SkinArt';
+import { RARITY_META, SPACE_SKINS_CATALOG, SpaceSkinDef, getSkinById } from '../lib/skinsCatalog';
 import { sfxBad, sfxOk, sfxTap } from '../lib/audio';
 
 interface HangarScreenProps {
@@ -16,7 +18,77 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
   onUpdateProfile,
   onNotify,
 }) => {
-  const [tab, setTab] = useState<'avatar' | 'ship'>('avatar');
+  const [tab, setTab] = useState<'skins' | 'avatar' | 'ship'>('skins');
+  const [rarityFilter, setRarityFilter] = useState<'all' | SkinRarity>('all');
+
+  const unlockedSkinSet = new Set(profile.unlockedSkins || []);
+  const equippedSkin = getSkinById(profile.equippedSkinId);
+
+  const visibleSkins =
+    rarityFilter === 'all'
+      ? SPACE_SKINS_CATALOG
+      : SPACE_SKINS_CATALOG.filter((s) => s.rarity === rarityFilter);
+
+  const handlePickSkin = (skin: SpaceSkinDef) => {
+    const unlocked = unlockedSkinSet.has(skin.id);
+    if (!unlocked) {
+      if (profile.stars < skin.cost) {
+        sfxBad();
+        const faltan = skin.cost - profile.stars;
+        onNotify(
+          `Aún te faltan ${faltan} ${faltan === 1 ? 'estrella' : 'estrellas'}. ¡Sigue cumpliendo misiones!`,
+          'warn'
+        );
+        return;
+      }
+      sfxOk();
+      onUpdateProfile((p) => ({
+        ...p,
+        stars: Math.max(0, p.stars - skin.cost),
+        unlockedSkins: Array.from(new Set([...(p.unlockedSkins || []), skin.id])),
+        equippedSkinId: skin.id,
+        avatar: {
+          ...p.avatar,
+          ...(skin.avatarShape ? { shape: skin.avatarShape } : {}),
+          ...(skin.avatarColor ? { color: skin.avatarColor } : {}),
+          ...(skin.avatarVisor ? { visor: skin.avatarVisor } : {}),
+          ...(skin.avatarAcc ? { acc: skin.avatarAcc } : {}),
+          ...(skin.avatarPet ? { pet: skin.avatarPet } : {}),
+          ...(skin.avatarTrail ? { trail: skin.avatarTrail } : {}),
+        },
+        ship: {
+          ...p.ship,
+          ...(skin.shipHullColor ? { hullColor: skin.shipHullColor } : {}),
+          ...(skin.shipWings ? { wingStyle: skin.shipWings } : {}),
+          ...(skin.shipEngine ? { engineLevel: skin.shipEngine } : {}),
+        },
+      }));
+      onNotify(`¡Skin ${RARITY_META[skin.rarity].shortLabel} desbloqueada: ${skin.name}!`, 'ok');
+      return;
+    }
+
+    sfxTap();
+    onUpdateProfile((p) => ({
+      ...p,
+      equippedSkinId: skin.id,
+      avatar: {
+        ...p.avatar,
+        ...(skin.avatarShape ? { shape: skin.avatarShape } : {}),
+        ...(skin.avatarColor ? { color: skin.avatarColor } : {}),
+        ...(skin.avatarVisor ? { visor: skin.avatarVisor } : {}),
+        ...(skin.avatarAcc ? { acc: skin.avatarAcc } : {}),
+        ...(skin.avatarPet ? { pet: skin.avatarPet } : {}),
+        ...(skin.avatarTrail ? { trail: skin.avatarTrail } : {}),
+      },
+      ship: {
+        ...p.ship,
+        ...(skin.shipHullColor ? { hullColor: skin.shipHullColor } : {}),
+        ...(skin.shipWings ? { wingStyle: skin.shipWings } : {}),
+        ...(skin.shipEngine ? { engineLevel: skin.shipEngine } : {}),
+      },
+    }));
+    onNotify(`Skin equipada: ${skin.name}`, 'ok');
+  };
 
   const pickAvatarPart = <K extends keyof AvatarConfig>(
     key: K,
@@ -95,14 +167,28 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
         </div>
 
         {/* Luminous capsule segmented control */}
-        <div className="inline-flex p-1 rounded-2xl bg-[#081430]/85 border border-sky-300/25 self-start backdrop-blur-md">
+        <div className="inline-flex flex-wrap p-1 rounded-2xl bg-[#081430]/85 border border-sky-300/25 self-start backdrop-blur-md gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setTab('skins');
+            }}
+            className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+              tab === 'skins'
+                ? 'bg-amber-400/25 border border-amber-300/75 text-white'
+                : 'border border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-300" /> 30 Skins
+          </button>
           <button
             type="button"
             onClick={() => {
               sfxTap();
               setTab('avatar');
             }}
-            className={`min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+            className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
               tab === 'avatar'
                 ? 'bg-cyan-400/25 border border-cyan-300/75 text-white'
                 : 'border border-transparent text-slate-300 hover:text-white'
@@ -116,7 +202,7 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
               sfxTap();
               setTab('ship');
             }}
-            className={`min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+            className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
               tab === 'ship'
                 ? 'bg-cyan-400/25 border border-cyan-300/75 text-white'
                 : 'border border-transparent text-slate-300 hover:text-white'
@@ -131,33 +217,47 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
         {/* ==================== LEFT: PLATAFORMA DEL AVATAR ==================== */}
         <section className="lg:col-span-4 holo-panel holo-brackets rounded-3xl p-5 flex flex-col items-center text-center lg:sticky lg:top-24">
           <div className="text-xs font-bold uppercase tracking-wider text-cyan-200 mb-2">
-            {tab === 'avatar' ? 'Plataforma del Avatar' : 'Plataforma de la Nave'}
+            {tab === 'skins'
+              ? equippedSkin
+                ? `Equipada · ${RARITY_META[equippedSkin.rarity].shortLabel}`
+                : 'Colección Espacial'
+              : tab === 'avatar'
+                ? 'Plataforma del Avatar'
+                : 'Plataforma de la Nave'}
           </div>
 
           <div className="flex flex-col items-center my-1">
             <div className="relative z-10 anim-float -mb-7">
-              {tab === 'avatar' ? (
-                <AvatarSVG avatar={profile.avatar} size={172} mood="happy" />
-              ) : (
+              {tab === 'skins' && equippedSkin ? (
+                <SpaceSkinSVG skin={equippedSkin} size={172} />
+              ) : tab === 'ship' ? (
                 <ShipSVG ship={profile.ship} size={200} />
+              ) : (
+                <AvatarSVG avatar={profile.avatar} size={172} mood="happy" />
               )}
             </div>
-            <HoloPedestal color={profile.avatar.color || '#22d3ee'} size={186} />
+            <HoloPedestal color={equippedSkin?.primary || profile.avatar.color || '#22d3ee'} size={186} />
           </div>
 
           <div className="font-display text-2xl font-bold text-white mt-1">
-            {tab === 'avatar' ? profile.name : `Nave Estelar · Motor ${profile.ship.engineLevel}`}
+            {tab === 'skins' && equippedSkin
+              ? equippedSkin.name
+              : tab === 'ship'
+                ? `Nave Estelar · Motor ${profile.ship.engineLevel}`
+                : profile.name}
           </div>
 
           <div className="mt-2 px-3.5 py-1.5 rounded-full border border-amber-300/40 bg-amber-400/12 text-sm font-semibold text-amber-200 inline-flex items-center gap-1.5 tabular-nums">
             <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
-            <span>{profile.stars} estrellas disponibles</span>
+            <span>{profile.stars} {profile.stars === 1 ? 'estrella ahorrada' : 'estrellas ahorradas'}</span>
           </div>
 
           <p className="mt-3 text-xs text-slate-300/90 max-w-xs leading-relaxed">
-            {tab === 'avatar'
-              ? 'Tus skins y estelas aparecen en Carreras Lunares, Geometry Dash, Tetris y Memorama.'
-              : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
+            {tab === 'skins'
+              ? `Tienes ${unlockedSkinSet.size} de 30 skins. Cada misión completa otorga 1 estrella: ahorra con constancia para alcanzar los Épicos y Legendarios.`
+              : tab === 'avatar'
+                ? 'Tus skins y estelas aparecen en Carreras Lunares, Geometry Dash, Tetris y Memorama.'
+                : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
           </p>
 
           <div className="w-full mt-4 text-left">
@@ -167,7 +267,137 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
 
         {/* ==================== RIGHT: CUSTOMIZATION CONTROLS ==================== */}
         <section className="lg:col-span-8 space-y-4">
-          {tab === 'avatar' ? (
+          {tab === 'skins' ? (
+            <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">
+                    Catálogo de 30 Skins Espaciales
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    Naves, trajes, cascos y mascotas con 4 niveles de rareza
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-bold text-emerald-300 tabular-nums">
+                  {unlockedSkinSet.size}/30
+                </span>
+              </div>
+
+              {/* Rarity filter chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {(['all', 'basico', 'avanzado', 'epico', 'legendario'] as const).map((r) => {
+                  const active = rarityFilter === r;
+                  const label =
+                    r === 'all'
+                      ? 'Todos (30)'
+                      : `${RARITY_META[r].label} (${SPACE_SKINS_CATALOG.filter((s) => s.rarity === r).length}) · ${RARITY_META[r].priceRange}`;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        sfxTap();
+                        setRarityFilter(r);
+                      }}
+                      className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition ${
+                        active
+                          ? 'border-cyan-300 bg-cyan-400/22 text-white'
+                          : 'border-sky-300/20 bg-[#08132e]/80 text-slate-300 hover:border-cyan-300/45'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 30 Skins Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                {visibleSkins.map((skin) => {
+                  const unlocked = unlockedSkinSet.has(skin.id);
+                  const active = profile.equippedSkinId === skin.id;
+                  const meta = RARITY_META[skin.rarity];
+                  const pct = Math.min(100, Math.round((profile.stars / Math.max(1, skin.cost)) * 100));
+                  const canAfford = profile.stars >= skin.cost;
+
+                  return (
+                    <button
+                      key={skin.id}
+                      type="button"
+                      onClick={() => handlePickSkin(skin)}
+                      className={`rounded-2xl border p-3 text-left flex flex-col gap-2.5 transition active:scale-[0.98] ${
+                        active
+                          ? 'border-amber-300 bg-amber-400/16 shadow-[0_0_24px_rgba(250,204,21,0.22)]'
+                          : unlocked
+                            ? `${meta.borderClass} bg-[#0a1a3d]/82 hover:bg-[#102552]/90`
+                            : 'border-slate-700/80 bg-[#071026]/80 hover:border-sky-300/45'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-16 h-16 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-center shrink-0">
+                          <SpaceSkinSVG skin={skin} size={58} />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span
+                              className={`px-1.5 py-0.5 rounded-md border text-[9px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
+                            >
+                              {meta.shortLabel}
+                            </span>
+                            <span className="text-[10px] text-slate-400 capitalize">
+                              {skin.kind}
+                            </span>
+                          </div>
+                          <div className="font-display text-sm font-bold text-white leading-tight">
+                            {skin.name}
+                          </div>
+                          <p className="text-[11px] text-slate-300/85 leading-snug line-clamp-2">
+                            {skin.desc}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto pt-1.5 border-t border-white/10 space-y-1">
+                        {active ? (
+                          <div className="text-xs font-bold text-amber-200 inline-flex items-center gap-1">
+                            <Check className="w-3.5 h-3.5" /> Equipada
+                          </div>
+                        ) : unlocked ? (
+                          <div className="text-xs font-semibold text-emerald-300">
+                            Desbloqueada · Toca para equipar
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+                              <span
+                                className={`inline-flex items-center gap-1 ${
+                                  canAfford ? 'text-emerald-300' : 'text-amber-300'
+                                }`}
+                              >
+                                <Lock className="w-3 h-3" /> {skin.cost} estrellas
+                              </span>
+                              <span className="text-[10px] text-slate-400">
+                                {canAfford ? '¡Listo!' : `Faltan ${skin.cost - profile.stars}`}
+                              </span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-slate-950 overflow-hidden">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${Math.max(4, pct)}%`,
+                                  backgroundColor: canAfford ? '#34d399' : meta.glowColor,
+                                }}
+                              />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : tab === 'avatar' ? (
             <>
               {/* 1. Skins y personajes (3x3 Grid) */}
               <div className="holo-panel rounded-3xl p-4 sm:p-5">

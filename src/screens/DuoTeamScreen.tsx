@@ -55,7 +55,7 @@ export const DuoTeamScreen: React.FC<DuoTeamScreenProps> = ({
         return {
           ...p,
           ...act,
-          stars: p.stars + 4,
+          stars: p.stars + 1,
           synergyPoints: (p.synergyPoints || 0) + 5,
           discoveryNodes: appendDiscovery(p, 'Ganó un reto cooperativo en Modo Dúo', 'synergy'),
         };

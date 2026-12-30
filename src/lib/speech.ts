@@ -1,8 +1,10 @@
-import { ParentSettings } from '../types';
+import { AGE_STAGE_META, AgeStage, ParentSettings } from '../types';
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let queueTimer: number | null = null;
 let speakGeneration = 0;
+let activeSpeechId = 0;
+let activeAgeStage: AgeStage = 'primaria_baja';
 let activeAudioEl: HTMLAudioElement | null = null;
 
 // In-memory cache of Neural TTS audio Blob URLs so repeated phrases play instantly
@@ -13,6 +15,21 @@ let currentSettings: Pick<ParentSettings, 'voiceEnabled' | 'voiceName' | 'voiceR
   voiceName: '',
   voiceRate: 0.94,
 };
+
+export function syncAgeStageForSpeech(stage?: AgeStage) {
+  activeAgeStage = stage || 'primaria_baja';
+}
+
+export function getEffectiveSpeechRate(overrideRate?: number): number {
+  if (typeof overrideRate === 'number' && Number.isFinite(overrideRate)) {
+    return overrideRate;
+  }
+  const ageRate = AGE_STAGE_META[activeAgeStage]?.speechRate ?? 0.94;
+  // Blend gently with user-chosen voiceRate if adjusted away from default 0.94
+  const userRate = currentSettings.voiceRate ?? 0.94;
+  if (Math.abs(userRate - 0.94) < 0.01) return ageRate;
+  return Math.max(0.75, Math.min(1.22, Number(((ageRate + userRate) / 2).toFixed(2))));
+}
 
 /**
  * Prioritizes warm, neural Latin American Spanish voices.
@@ -83,12 +100,15 @@ export function syncSpeechSettings(
 
 export function cancelSpeech() {
   speakGeneration++;
+  activeSpeechId++;
   if (queueTimer !== null) {
     window.clearTimeout(queueTimer);
     queueTimer = null;
   }
   if (activeAudioEl) {
     try {
+      activeAudioEl.onended = null;
+      activeAudioEl.onerror = null;
       activeAudioEl.pause();
       activeAudioEl.currentTime = 0;
     } catch {
@@ -318,11 +338,11 @@ async function tryFetchNeuralAudio(text: string, rate: number): Promise<string |
 function speakLocalProsody(
   clean: string,
   rate: number,
-  gen: number,
+  speechId: number,
   onDone?: () => void
 ) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    onDone?.();
+    if (speechId === activeSpeechId) onDone?.();
     return;
   }
   const phrases = splitIntoPhrases(clean);
@@ -330,12 +350,12 @@ function speakLocalProsody(
   let index = 0;
 
   const finishAll = () => {
-    if (gen !== speakGeneration) return;
+    if (speechId !== activeSpeechId) return;
     onDone?.();
   };
 
   const speakNext = () => {
-    if (gen !== speakGeneration) return;
+    if (speechId !== activeSpeechId) return;
     if (index >= phrases.length) {
       finishAll();
       return;
@@ -353,7 +373,7 @@ function speakLocalProsody(
       if (chosen) u.voice = chosen;
 
       const finish = () => {
-        if (gen !== speakGeneration) return;
+        if (speechId !== activeSpeechId) return;
         if (index < phrases.length) {
           queueTimer = window.setTimeout(speakNext, pauseMs);
         } else {
@@ -373,6 +393,9 @@ function speakLocalProsody(
 }
 
 export function speakText(raw: string, overrideRate?: number, onDone?: () => void) {
+  // Always cancel any ongoing or queued utterance immediately before starting a new one
+  cancelSpeech();
+
   if (typeof window === 'undefined') {
     onDone?.();
     return;
@@ -388,9 +411,9 @@ export function speakText(raw: string, overrideRate?: number, onDone?: () => voi
     return;
   }
 
-  cancelSpeech();
-  const gen = speakGeneration;
-  const rate = overrideRate ?? currentSettings.voiceRate ?? 0.94;
+  const mySpeechId = activeSpeechId;
+  const myGen = speakGeneration;
+  const rate = getEffectiveSpeechRate(overrideRate);
 
   const hasNeuralConfig = Boolean(
     (import.meta.env.VITE_TTS_ENDPOINT as string | undefined)?.trim() ||
@@ -400,33 +423,33 @@ export function speakText(raw: string, overrideRate?: number, onDone?: () => voi
 
   if (hasNeuralConfig) {
     tryFetchNeuralAudio(clean, rate).then((url) => {
-      if (gen !== speakGeneration) return;
+      if (mySpeechId !== activeSpeechId || myGen !== speakGeneration) return;
       if (url) {
         try {
           const audio = new Audio(url);
           activeAudioEl = audio;
           audio.onended = () => {
             if (activeAudioEl === audio) activeAudioEl = null;
-            if (gen === speakGeneration) onDone?.();
+            if (mySpeechId === activeSpeechId) onDone?.();
           };
           audio.onerror = () => {
             if (activeAudioEl === audio) activeAudioEl = null;
-            speakLocalProsody(clean, rate, gen, onDone);
+            if (mySpeechId === activeSpeechId) speakLocalProsody(clean, rate, mySpeechId, onDone);
           };
           audio.play().catch(() => {
-            speakLocalProsody(clean, rate, gen, onDone);
+            if (mySpeechId === activeSpeechId) speakLocalProsody(clean, rate, mySpeechId, onDone);
           });
           return;
         } catch {
           // Fall back silently
         }
       }
-      speakLocalProsody(clean, rate, gen, onDone);
+      speakLocalProsody(clean, rate, mySpeechId, onDone);
     });
     return;
   }
 
-  speakLocalProsody(clean, rate, gen, onDone);
+  speakLocalProsody(clean, rate, mySpeechId, onDone);
 }
 
 /**

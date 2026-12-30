@@ -90,7 +90,7 @@ export const PeaceCornerScreen: React.FC<PeaceCornerScreenProps> = ({
       return {
         ...p,
         ...act,
-        stars: p.stars + 2,
+        stars: p.stars + 1,
         synergyPoints: (p.synergyPoints || 0) + 2,
         gratitudeEntries: [...(p.gratitudeEntries || []).slice(-39), entry],
         discoveryNodes: appendDiscovery(p, `Dio gracias por: ${clean}`, 'discovery'),

@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Heart,
   Lightbulb,
+  Lock,
   Music,
   Palette,
   Piano,
@@ -35,7 +36,7 @@ import {
 } from '../components/VectorArt';
 import { CosmicPetSVG, getPetStage } from '../components/CosmicPetWidget';
 import { CompanionGuide, CompanionMood } from '../components/CompanionGuide';
-import { getRank, todayKey } from '../lib/storage';
+import { formatMmSs, getRank, todayKey } from '../lib/storage';
 import { sfxTap } from '../lib/audio';
 import { speakText } from '../lib/speech';
 import { estrellitaAvatarTap } from '../lib/dialogues';
@@ -47,6 +48,10 @@ interface HubScreenProps {
   sessionMode: SessionMode;
   dailyLimitReached: boolean;
   remainingMinutes: number | null;
+  arcadeUnlocked: boolean;
+  arcadeDailyDone: number;
+  arcadeDailyGoal: number;
+  arcadeSecondsRemaining: number;
   onOpenGalaxy: (type: GalaxyType) => void;
   onOpenScreen: (screen: AppScreen) => void;
   onOpenHangar: () => void;
@@ -59,6 +64,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   sessionMode,
   dailyLimitReached,
   remainingMinutes,
+  arcadeUnlocked,
+  arcadeDailyDone,
+  arcadeDailyGoal,
+  arcadeSecondsRemaining,
   onOpenGalaxy,
   onOpenScreen,
   onOpenHangar,
@@ -293,10 +302,29 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     sfxTap();
                     onOpenArcade();
                   }}
-                  className="holo-card-btn min-h-[40px] px-2 rounded-xl text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5"
+                  className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                    arcadeUnlocked && arcadeSecondsRemaining > 0
+                      ? 'holo-card-btn text-emerald-100 border border-emerald-300/45'
+                      : 'holo-card-btn text-amber-100 border border-amber-300/35'
+                  }`}
                 >
-                  <Gamepad2 className="w-3.5 h-3.5 text-violet-300 shrink-0" />
-                  Zona Arcade
+                  {arcadeUnlocked && arcadeSecondsRemaining > 0 ? (
+                    <>
+                      <Gamepad2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                      <span className="tabular-nums truncate">
+                        {formatMmSs(arcadeSecondsRemaining)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <span className="tabular-nums truncate">
+                        {arcadeSecondsRemaining <= 0 && arcadeUnlocked
+                          ? 'Descanso'
+                          : `${arcadeDailyDone}/${arcadeDailyGoal}`}
+                      </span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -685,10 +713,27 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       sfxTap();
                       onOpenArcade();
                     }}
-                    className="w-full min-h-[40px] px-3 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-left text-xs font-semibold text-violet-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
+                    className={`w-full min-h-[40px] px-3 rounded-xl border text-left text-xs font-semibold inline-flex items-center justify-between gap-2 transition active:scale-[0.98] ${
+                      arcadeUnlocked && arcadeSecondsRemaining > 0
+                        ? 'border-emerald-300/45 bg-emerald-500/14 hover:bg-emerald-500/24 text-emerald-50'
+                        : 'border-amber-300/35 bg-amber-500/12 hover:bg-amber-500/20 text-amber-50'
+                    }`}
                   >
-                    <Gamepad2 className="w-3.5 h-3.5 text-violet-300 shrink-0" />
-                    <span className="truncate">Zona Arcade</span>
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      {arcadeUnlocked && arcadeSecondsRemaining > 0 ? (
+                        <Gamepad2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      )}
+                      <span className="truncate">Zona Arcade</span>
+                    </span>
+                    <span className="text-[11px] font-mono tabular-nums shrink-0 opacity-90">
+                      {arcadeUnlocked && arcadeSecondsRemaining > 0
+                        ? `${formatMmSs(arcadeSecondsRemaining)}`
+                        : arcadeSecondsRemaining <= 0 && arcadeUnlocked
+                          ? '00:00'
+                          : `${arcadeDailyDone}/${arcadeDailyGoal}`}
+                    </span>
                   </button>
                   <button
                     type="button"

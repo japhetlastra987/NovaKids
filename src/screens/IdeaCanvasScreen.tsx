@@ -119,14 +119,14 @@ export const IdeaCanvasScreen: React.FC<IdeaCanvasScreenProps> = ({
 
     sfxOk();
     speakText(`¡Qué gran idea, ${profile.name}! Guardé "${title}" en tu Árbol de Descubrimientos.`);
-    setSavedMsg('¡Guardada en tu Árbol de Descubrimientos! +4 estrellas');
+    setSavedMsg('¡Guardada en tu Árbol de Descubrimientos! +1 estrella');
 
     onUpdateProfile((p) => {
       const act = appendTodayActivity(p, `Laboratorio de Ideas: ${title}`);
       return {
         ...p,
         ...act,
-        stars: p.stars + 4,
+        stars: p.stars + 1,
         ideasCreated: (p.ideasCreated || 0) + 1,
         perseveranceCount: (p.perseveranceCount || 0) + 1,
         savedIdeas: [

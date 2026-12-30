@@ -1,14 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, Lock, Play, Star, Volume2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  HeartHandshake,
+  HelpCircle,
+  ScrollText,
+  Star,
+  Volume2,
+} from 'lucide-react';
 import { BibleReadLog, Profile } from '../types';
 import { BIBLE_STORIES, BibleStoryDef } from '../lib/bibleContent';
 import { BibleSceneSVG } from '../components/BibleScenes';
-import { AnticipationBar } from '../components/MiniLessonModal';
-import { CompanionGuide } from '../components/CompanionGuide';
-import { HoldToTalk } from '../components/HoldToTalk';
 import { sfxGold, sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
-import { cancelSpeech, speakText, speakTextAsync } from '../lib/speech';
-import { appendDiscovery, appendTodayActivity, todayKey } from '../lib/storage';
+import { cancelSpeech, speakText } from '../lib/speech';
+import { appendDiscovery, appendTodayActivity, incrementDailyMission, todayKey } from '../lib/storage';
 
 interface BibleStoriesScreenProps {
   profile: Profile;
@@ -16,12 +23,7 @@ interface BibleStoriesScreenProps {
   onBack: () => void;
 }
 
-const LEVEL_NAMES: Record<1 | 2 | 3 | 4, string> = {
-  1: 'Palabras clave y voz',
-  2: 'Oraciones con emoción',
-  3: 'Capítulo y comprensión',
-  4: 'Relato y tiempos verbales',
-};
+type ReaderStage = 'scene1' | 'scene2' | 'scene3' | 'verse' | 'quiz' | 'done';
 
 export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   profile,
@@ -29,77 +31,138 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   onBack,
 }) => {
   const [selectedStory, setSelectedStory] = useState<BibleStoryDef | null>(null);
-  const [level, setLevel] = useState<1 | 2 | 3 | 4>(1);
-  // Strict sequential reader phase: framing -> ready -> reading
-  const [phase, setPhase] = useState<'framing' | 'ready' | 'reading' | 'done'>('framing');
-  const [voiceChecks, setVoiceChecks] = useState(0);
-  const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
-  const [tfDone, setTfDone] = useState(false);
+  const [stage, setStage] = useState<ReaderStage>('scene1');
+  const [qIdx, setQIdx] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [awarded, setAwarded] = useState(false);
 
   const progressMap = profile.bibleProgress || {};
 
-  const openStory = (story: BibleStoryDef, chosenLevel: 1 | 2 | 3 | 4) => {
+  const openStory = (story: BibleStoryDef) => {
+    cancelSpeech();
     sfxTap();
     setSelectedStory(story);
-    setLevel(chosenLevel);
-    setPhase('framing');
-    setVoiceChecks(0);
-    setQuizFeedback(null);
-    setTfDone(false);
+    setStage('scene1');
+    setQIdx(0);
+    setSelectedOpt(null);
+    setFeedback(null);
+    setAwarded(false);
   };
 
+  // Optional warm narration — NEVER blocks navigation or answering!
   useEffect(() => {
-    if (!selectedStory || phase !== 'framing') return;
-    let alive = true;
-    const run = async () => {
-      await speakTextAsync(
-        `Hoy leeremos: ${selectedStory.title}. Nivel ${level}: ${LEVEL_NAMES[level]}. Escucha con calma.`,
-        0.9
-      );
-      if (!alive) return;
-      setPhase('ready');
-    };
-    run();
+    if (!selectedStory) return;
+    if (stage === 'scene1') {
+      speakText(`${selectedStory.title}. ${selectedStory.scenes[0].title}. ${selectedStory.scenes[0].text}`);
+    } else if (stage === 'scene2') {
+      speakText(`${selectedStory.scenes[1].title}. ${selectedStory.scenes[1].text}`);
+    } else if (stage === 'scene3') {
+      speakText(`${selectedStory.scenes[2].title}. ${selectedStory.scenes[2].text}`);
+    } else if (stage === 'verse') {
+      speakText(`Versículo para memorizar, en ${selectedStory.verseRef}: ${selectedStory.shortVerse}`);
+    } else if (stage === 'quiz') {
+      const q = selectedStory.discernmentQuestions[qIdx];
+      if (q) speakText(q.question);
+    }
     return () => {
-      alive = false;
       cancelSpeech();
     };
-  }, [selectedStory, level, phase]);
+  }, [selectedStory, stage, qIdx]);
 
-  const completeChapter = () => {
-    if (!selectedStory) return;
+  const finishStory = () => {
+    if (!selectedStory || awarded) return;
+    setAwarded(true);
+    setStage('done');
     sfxGold();
-    setPhase('done');
     const today = todayKey();
     const log: BibleReadLog = {
       date: today,
       storyId: selectedStory.id,
       title: selectedStory.title,
-      level,
+      level: 3,
       verse: `${selectedStory.shortVerse} (${selectedStory.verseRef})`,
     };
     onUpdateProfile((p) => {
-      const prevMax = p.bibleProgress?.[selectedStory.id] || 0;
-      const act = appendTodayActivity(p, `Historia bíblica: ${selectedStory.title} (Nivel ${level})`);
+      const fueled = incrementDailyMission(p);
+      const act = appendTodayActivity(fueled, `Historia bíblica: ${selectedStory.title}`);
       return {
-        ...p,
+        ...fueled,
         ...act,
-        stars: p.stars + 4,
+        // Strictly 1 single star per completed story
+        stars: fueled.stars + 1,
         bibleProgress: {
-          ...(p.bibleProgress || {}),
-          [selectedStory.id]: Math.max(prevMax, level),
+          ...(fueled.bibleProgress || {}),
+          [selectedStory.id]: Math.max(fueled.bibleProgress?.[selectedStory.id] || 0, 1),
         },
         bibleReadToday: log,
-        bibleHistory: [...(p.bibleHistory || []).slice(-39), log],
-        discoveryNodes: appendDiscovery(p, `Leyó ${selectedStory.title} (Nivel ${level})`, 'discovery'),
+        bibleHistory: [...(fueled.bibleHistory || []).slice(-39), log],
+        discoveryNodes: appendDiscovery(fueled, `Leyó ${selectedStory.title}`, 'discovery'),
       };
     });
-    speakText(`¡Qué hermoso, ${profile.name}! Desbloqueaste más de esta historia y ganaste cuatro estrellas.`, 0.92);
+    speakText(
+      `¡Excelente, ${profile.name}! Completaste ${selectedStory.title} y ganaste una estrella de esfuerzo. Ahora lleva el reto práctico a tu familia.`
+    );
   };
 
   if (selectedStory) {
-    const activeStep: 1 | 2 | 3 | 4 =
-      phase === 'framing' ? 1 : phase === 'ready' ? 3 : 4;
+    const sceneIdx: 0 | 1 | 2 | -1 =
+      stage === 'scene1' ? 0 : stage === 'scene2' ? 1 : stage === 'scene3' ? 2 : -1;
+    const currentScene = sceneIdx === -1 ? null : selectedStory.scenes[sceneIdx];
+    const stepOrder: ReaderStage[] = ['scene1', 'scene2', 'scene3', 'verse', 'quiz', 'done'];
+    const stepNumber = stepOrder.indexOf(stage) + 1;
+    const currentQ = selectedStory.discernmentQuestions[qIdx];
+
+    const goNextScene = () => {
+      cancelSpeech();
+      sfxTap();
+      if (stage === 'scene1') setStage('scene2');
+      else if (stage === 'scene2') setStage('scene3');
+      else if (stage === 'scene3') setStage('verse');
+      else if (stage === 'verse') {
+        setQIdx(0);
+        setSelectedOpt(null);
+        setFeedback(null);
+        setStage('quiz');
+      }
+    };
+
+    const goPrevScene = () => {
+      cancelSpeech();
+      sfxTap();
+      if (stage === 'scene2') setStage('scene1');
+      else if (stage === 'scene3') setStage('scene2');
+      else if (stage === 'verse') setStage('scene3');
+      else if (stage === 'quiz') setStage('verse');
+    };
+
+    const handleAnswer = (opt: string) => {
+      if (!currentQ) return;
+      cancelSpeech();
+      setSelectedOpt(opt);
+      if (opt === currentQ.answer) {
+        sfxOk();
+        setFeedback({ ok: true, text: currentQ.explanation });
+      } else {
+        sfxSoftHint();
+        setFeedback({
+          ok: false,
+          text: 'Piénsalo con calma y recuerda lo que enseñó la historia. Puedes intentarlo otra vez.',
+        });
+      }
+    };
+
+    const handleNextQuestion = () => {
+      cancelSpeech();
+      sfxTap();
+      if (qIdx + 1 < selectedStory.discernmentQuestions.length) {
+        setQIdx(qIdx + 1);
+        setSelectedOpt(null);
+        setFeedback(null);
+      } else {
+        finishStory();
+      }
+    };
 
     return (
       <main className="relative z-10 mx-auto max-w-3xl px-4 pt-4 pb-24 space-y-4">
@@ -112,14 +175,26 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             }}
             className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
           >
-            <ArrowLeft className="w-4 h-4" /> Historias
+            <ArrowLeft className="w-4 h-4" /> Palabra Viva
           </button>
-          <span className="text-xs font-semibold text-amber-300">
-            Nivel {level} de 4
+          <span className="text-xs font-semibold text-amber-300 tabular-nums">
+            Paso {Math.min(stepNumber, 5)} de 5
           </span>
         </div>
 
-        <AnticipationBar activeStep={activeStep} />
+        {/* Clean visual progress bar */}
+        <div className="grid grid-cols-5 gap-1.5">
+          {['Escena 1', 'Escena 2', 'Escena 3', 'Versículo', 'Discernir'].map((lbl, idx) => (
+            <div key={lbl} className="space-y-1">
+              <div
+                className={`h-1.5 rounded-full transition-colors ${
+                  idx < stepNumber ? 'bg-amber-300' : 'bg-slate-800'
+                }`}
+              />
+              <div className="text-[10px] text-center text-slate-400 truncate">{lbl}</div>
+            </div>
+          ))}
+        </div>
 
         <section className="rounded-3xl holo-panel-gold holo-brackets-gold p-5 sm:p-6 space-y-5">
           <BibleSceneSVG scene={selectedStory.scene} />
@@ -129,235 +204,208 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
                 {selectedStory.title}
               </h1>
-              <p className="text-xs text-amber-200/90 mt-1">
-                "{selectedStory.shortVerse}" · {selectedStory.verseRef}
-              </p>
+              <p className="text-xs text-amber-200/90 mt-1">{selectedStory.verseRef}</p>
             </div>
-            {phase === 'reading' && (
+            {stage !== 'done' && (
               <button
                 type="button"
                 onClick={() => {
-                  const text =
-                    level === 1
-                      ? selectedStory.level1Keywords.map((k) => `${k.word}: ${k.meaning}`).join('. ')
-                      : level === 2
-                        ? selectedStory.level2Sentences.join(' ')
-                        : level === 3
-                          ? selectedStory.level3Text
-                          : selectedStory.level4Text;
-                  speakText(text, 0.9);
+                  const text = currentScene
+                    ? `${currentScene.title}. ${currentScene.text}`
+                    : stage === 'verse'
+                      ? `${selectedStory.shortVerse}. ${selectedStory.verseRef}`
+                      : currentQ?.question || '';
+                  speakText(text);
                 }}
-                aria-label="Escuchar historia"
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-700 bg-slate-900 text-cyan-300 flex items-center justify-center shrink-0"
+                aria-label="Escuchar de nuevo"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-300/35 bg-[#07102a] text-cyan-300 flex items-center justify-center shrink-0 hover:border-cyan-300 transition"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             )}
           </div>
 
-          {phase === 'framing' && (
-            <CompanionGuide
-              mood="welcome"
-              message={`Hola ${profile.name}. Vamos a leer "${selectedStory.title}" en Nivel ${level}. Escucha primero.`}
-              size={64}
-            />
+          {/* SCENES 1, 2, 3 */}
+          {currentScene && (
+            <div className="space-y-4">
+              <div className="holo-well rounded-2xl border border-amber-300/25 p-5 space-y-2">
+                <div className="text-xs font-bold text-amber-300">
+                  {currentScene.stage}
+                </div>
+                <h2 className="font-display text-xl font-bold text-white">
+                  {currentScene.title}
+                </h2>
+                <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+                  {currentScene.text}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                {stage !== 'scene1' ? (
+                  <button
+                    type="button"
+                    onClick={goPrevScene}
+                    className="min-h-[48px] px-4 rounded-2xl holo-card-btn text-slate-200 text-sm font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-4 h-4" /> Anterior
+                  </button>
+                ) : (
+                  <div />
+                )}
+                <button
+                  type="button"
+                  onClick={goNextScene}
+                  className="min-h-[50px] px-6 rounded-2xl holo-btn-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2"
+                >
+                  {stage === 'scene3' ? 'Ver versículo' : 'Siguiente escena'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           )}
 
-          {phase === 'ready' && (
-            <button
-              type="button"
-              onClick={() => {
-                sfxTap();
-                setPhase('reading');
-              }}
-              className="w-full min-h-[60px] rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-bold text-lg inline-flex items-center justify-center gap-2 transition active:scale-[0.98]"
-            >
-              <Play className="w-5 h-5 fill-slate-950" />
-              Ahora te toca a ti
-            </button>
+          {/* MEMORY VERSE */}
+          {stage === 'verse' && (
+            <div className="space-y-4">
+              <div className="holo-well rounded-2xl border border-cyan-300/35 p-6 text-center space-y-3">
+                <ScrollText className="w-8 h-8 text-amber-300 mx-auto" />
+                <div className="text-xs font-bold text-cyan-200 uppercase tracking-wide">
+                  Versículo para memorizar
+                </div>
+                <blockquote className="font-display text-lg sm:text-2xl font-bold text-white leading-snug">
+                  “{selectedStory.shortVerse}”
+                </blockquote>
+                <div className="text-sm font-semibold text-amber-300">
+                  {selectedStory.verseRef}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={goPrevScene}
+                  className="min-h-[48px] px-4 rounded-2xl holo-card-btn text-slate-200 text-sm font-semibold inline-flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Volver
+                </button>
+                <button
+                  type="button"
+                  onClick={goNextScene}
+                  className="min-h-[50px] px-6 rounded-2xl holo-btn-emerald font-display font-bold text-sm sm:text-base inline-flex items-center gap-2"
+                >
+                  Ir a las 3 preguntas
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           )}
 
-          {phase === 'reading' && (
-            <div className="space-y-5">
-              {/* LEVEL 1: Illustrated Keywords + Microphone */}
-              {level === 1 && (
-                <>
-                  <p className="text-sm font-semibold text-cyan-200">
-                    Lee y pronuncia estas palabras clave:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {selectedStory.level1Keywords.map((kw) => (
-                      <button
-                        key={kw.word}
-                        type="button"
-                        onClick={() => {
-                          sfxTap();
-                          speakText(`${kw.word}. ${kw.meaning}`, 0.9);
-                        }}
-                        className="rounded-2xl border border-slate-700 bg-[#081128] p-4 text-center hover:border-cyan-400 transition"
-                      >
-                        <div className="font-display text-xl font-bold text-white">{kw.word}</div>
-                        <div className="text-xs text-slate-300 mt-1">{kw.meaning}</div>
-                      </button>
-                    ))}
-                  </div>
-                  <HoldToTalk
-                    onListenExample={() =>
-                      speakText(selectedStory.level1Keywords.map((k) => k.word).join(', '), 0.88)
-                    }
-                    onComplete={() => {
-                      const next = voiceChecks + 1;
-                      setVoiceChecks(next);
-                      sfxOk();
-                      completeChapter();
-                    }}
-                  />
-                </>
+          {/* 3 DISCERNMENT QUESTIONS */}
+          {stage === 'quiz' && currentQ && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs font-semibold text-cyan-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-cyan-300" />
+                  Comprensión y discernimiento
+                </span>
+                <span className="tabular-nums">
+                  Pregunta {qIdx + 1} de {selectedStory.discernmentQuestions.length}
+                </span>
+              </div>
+
+              <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                {currentQ.question}
+              </p>
+
+              <div className="space-y-2.5">
+                {currentQ.options.map((opt) => {
+                  const isPicked = selectedOpt === opt;
+                  const isRight = opt === currentQ.answer;
+                  const showOk = feedback?.ok && isRight;
+                  const showWrong = feedback && !feedback.ok && isPicked;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      disabled={Boolean(feedback?.ok)}
+                      onClick={() => handleAnswer(opt)}
+                      className={`w-full min-h-[52px] px-4 py-3 rounded-2xl border text-left text-sm leading-snug transition ${
+                        showOk
+                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 font-semibold'
+                          : showWrong
+                            ? 'border-rose-400/70 bg-rose-500/15 text-rose-100'
+                            : 'border-slate-700 bg-[#081128] text-slate-100 hover:border-cyan-300/70'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {feedback && (
+                <div
+                  className={`rounded-2xl border px-4 py-3 text-sm ${
+                    feedback.ok
+                      ? 'border-emerald-400/45 bg-emerald-500/12 text-emerald-100'
+                      : 'border-amber-400/45 bg-amber-500/12 text-amber-100'
+                  }`}
+                >
+                  {feedback.text}
+                </div>
               )}
 
-              {/* LEVEL 2: Short Dramatic Sentences */}
-              {level === 2 && (
-                <>
-                  <p className="text-sm font-semibold text-cyan-200">
-                    Lee estas frases con emoción (¡! y ¿?):
-                  </p>
-                  <div className="space-y-2.5">
-                    {selectedStory.level2Sentences.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => speakText(s, 0.9)}
-                        className="w-full text-left rounded-2xl border border-slate-700 bg-[#081128] px-4 py-3.5 text-base font-medium text-white hover:border-amber-300/60"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                  <HoldToTalk
-                    onListenExample={() => speakText(selectedStory.level2Sentences.join(' '), 0.9)}
-                    onComplete={completeChapter}
-                  />
-                </>
-              )}
-
-              {/* LEVEL 3: Narrative Chapter + V/F & Comprehension */}
-              {level === 3 && (
-                <>
-                  <div className="rounded-2xl holo-well border border-amber-300/25 p-5 text-base text-slate-100 leading-relaxed">
-                    {selectedStory.level3Text}
-                  </div>
-                  {!tfDone ? (
-                    <div className="space-y-3">
-                      <p className="text-sm font-semibold text-amber-200">
-                        ¿Verdadero o Falso?: {selectedStory.level3TF}
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        {(['Verdadero', 'Falso'] as const).map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                              if (opt === selectedStory.level3TFAnswer) {
-                                sfxOk();
-                                setTfDone(true);
-                                setQuizFeedback(null);
-                              } else {
-                                sfxSoftHint();
-                                setQuizFeedback('Relee el texto con calma e intenta de nuevo.');
-                              }
-                            }}
-                            className="min-h-[54px] rounded-2xl border border-slate-700 bg-slate-900 text-white font-semibold hover:border-emerald-400"
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <p className="text-sm font-semibold text-cyan-200">
-                        {selectedStory.level3Question}
-                      </p>
-                      <div className="space-y-2">
-                        {selectedStory.level3Options.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                              if (opt === selectedStory.level3Answer) {
-                                completeChapter();
-                              } else {
-                                sfxSoftHint();
-                                setQuizFeedback('Intenta otra opción mirando la escena.');
-                              }
-                            }}
-                            className="w-full min-h-[50px] px-4 rounded-2xl border border-slate-700 bg-slate-900 text-left text-sm text-white hover:border-cyan-400"
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {quizFeedback && (
-                    <p className="text-xs text-amber-300 font-medium">{quizFeedback}</p>
-                  )}
-                </>
-              )}
-
-              {/* LEVEL 4: Complete Story + Verb Tense */}
-              {level === 4 && (
-                <>
-                  <div className="rounded-2xl holo-well border border-amber-300/25 p-5 text-base text-slate-100 leading-relaxed">
-                    {selectedStory.level4Text}
-                  </div>
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-violet-200">
-                      Identifica el tiempo: {selectedStory.level4TensePrompt}
-                    </p>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {(['Ayer', 'Hoy', 'Mañana'] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => {
-                            if (t === selectedStory.level4TenseAnswer) {
-                              completeChapter();
-                            } else {
-                              sfxSoftHint();
-                              setQuizFeedback(selectedStory.level4TenseExplain);
-                            }
-                          }}
-                          className="min-h-[54px] rounded-2xl border border-violet-400/40 bg-violet-500/15 text-white font-display font-bold hover:border-violet-300"
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                    {quizFeedback && (
-                      <p className="text-xs text-amber-300 font-medium">{quizFeedback}</p>
-                    )}
-                  </div>
-                </>
+              {feedback?.ok && (
+                <button
+                  type="button"
+                  onClick={handleNextQuestion}
+                  className="w-full min-h-[52px] rounded-2xl holo-btn-cyan font-display font-bold text-base inline-flex items-center justify-center gap-2"
+                >
+                  {qIdx + 1 < selectedStory.discernmentQuestions.length
+                    ? 'Siguiente pregunta'
+                    : 'Ver Reto Práctico del Día'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               )}
             </div>
           )}
 
-          {phase === 'done' && (
-            <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-5 text-center space-y-3">
-              <CheckCircle2 className="w-9 h-9 text-emerald-300 mx-auto" />
-              <div className="font-display text-xl font-bold text-white">
-                ¡Capítulo completado!
+          {/* DONE + DAILY CHALLENGE */}
+          {stage === 'done' && (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-5 text-center space-y-2.5">
+                <CheckCircle2 className="w-9 h-9 text-emerald-300 mx-auto" />
+                <div className="font-display text-xl font-bold text-white">
+                  ¡Historia completada!
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-300">
+                  <Star className="w-4 h-4 fill-amber-300" />
+                  +1 estrella de esfuerzo
+                </div>
+                <p className="text-xs text-slate-200 max-w-md mx-auto">
+                  “{selectedStory.shortVerse}” — {selectedStory.verseRef}
+                </p>
               </div>
-              <p className="text-sm text-emerald-100">
-                Ganaste +4 estrellas. Para platicar en familia: {selectedStory.familyQuestion}
-              </p>
+
+              <div className="holo-well rounded-2xl border border-amber-300/35 p-5 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
+                  <HeartHandshake className="w-5 h-5" />
+                  Reto Práctico del Día (para vivir en familia)
+                </div>
+                <p className="text-sm text-white leading-relaxed">
+                  {selectedStory.dailyChallenge}
+                </p>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setSelectedStory(null)}
-                className="min-h-[48px] px-6 rounded-2xl bg-emerald-400 text-slate-950 font-semibold text-sm"
+                onClick={() => {
+                  cancelSpeech();
+                  setSelectedStory(null);
+                }}
+                className="w-full min-h-[50px] rounded-2xl holo-btn-emerald font-display font-bold text-sm"
               >
-                Volver a las historias
+                Volver a Palabra Viva
               </button>
             </div>
           )}
@@ -367,11 +415,12 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   }
 
   return (
-    <main className="relative z-10 mx-auto max-w-4xl px-4 pt-4 pb-24 space-y-5">
+    <main className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-24 space-y-5">
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
+            cancelSpeech();
             sfxTap();
             onBack();
           }}
@@ -380,7 +429,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
           <ArrowLeft className="w-4 h-4" /> Galaxias
         </button>
         <span className="text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5">
-          <BookOpen className="w-4 h-4" /> Lectura Bíblica
+          <BookOpen className="w-4 h-4" /> Palabra Viva ({BIBLE_STORIES.length} historias)
         </span>
       </div>
 
@@ -388,60 +437,42 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
           Historias Bíblicas Ilustradas
         </h1>
-        <p className="text-sm text-slate-400 mt-0.5">
-          Cada historia crece contigo: de palabras clave hasta relatos completos.
+        <p className="text-sm text-slate-300 mt-1">
+          3 escenas fieles a la Escritura, versículo para memorizar, discernimiento y reto práctico diario.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {BIBLE_STORIES.map((story) => {
-          const doneLvl = progressMap[story.id] || 0;
+          const completed = (progressMap[story.id] || 0) > 0;
           return (
-            <div
+            <button
               key={story.id}
-              className="rounded-3xl holo-panel-gold p-4 space-y-3"
+              type="button"
+              onClick={() => openStory(story)}
+              className="group rounded-3xl holo-panel-gold p-4 text-left space-y-3 flex flex-col justify-between transition hover:-translate-y-0.5 hover:border-amber-300/80"
             >
-              <BibleSceneSVG scene={story.scene} />
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-white">{story.title}</h2>
-                <span className="text-xs text-amber-300 font-semibold tabular-nums">
-                  {doneLvl}/4
+              <div className="space-y-3">
+                <BibleSceneSVG scene={story.scene} />
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                    {story.title}
+                  </h2>
+                  {completed && (
+                    <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 mt-1" />
+                  )}
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                  “{story.shortVerse}” · {story.verseRef}
+                </p>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-amber-300/15 text-xs font-semibold">
+                <span className={completed ? 'text-emerald-300' : 'text-amber-200'}>
+                  {completed ? 'Completada · Repasar' : 'Leer (3 escenas · +1 ★)'}
                 </span>
+                <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-0.5 transition" />
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                "{story.shortVerse}" · {story.verseRef}
-              </p>
-
-              <div className="grid grid-cols-4 gap-1.5 pt-1">
-                {([1, 2, 3, 4] as const).map((lvl) => {
-                  const unlocked = lvl === 1 || doneLvl >= lvl - 1;
-                  const completed = doneLvl >= lvl;
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      disabled={!unlocked}
-                      onClick={() => openStory(story, lvl)}
-                      className={`min-h-[44px] rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 transition ${
-                        completed
-                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                          : unlocked
-                            ? 'border-cyan-400/50 bg-cyan-500/15 text-white hover:bg-cyan-500/25'
-                            : 'border-slate-800 bg-slate-900/60 text-slate-600 cursor-not-allowed'
-                      }`}
-                      title={LEVEL_NAMES[lvl]}
-                    >
-                      {completed ? (
-                        <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-                      ) : unlocked ? null : (
-                        <Lock className="w-3 h-3" />
-                      )}
-                      N{lvl}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            </button>
           );
         })}
       </div>

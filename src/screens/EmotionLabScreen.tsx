@@ -39,7 +39,7 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
       return {
         ...withEm,
         ...act,
-        stars: withEm.stars + 3,
+        stars: withEm.stars + 1,
         planetProgress: {
           ...withEm.planetProgress,
           int_emotions: Math.min(100, Math.max(withEm.planetProgress.int_emotions || 0, 50) + 50),
@@ -80,7 +80,7 @@ export const EmotionLabScreen: React.FC<EmotionLabScreenProps> = ({
           saved
             ? selected.needsCalm
               ? `Vamos a respirar juntos, ${profile.name}.`
-              : `¡Qué bien contármelo, ${profile.name}! +3 estrellas.`
+              : `¡Qué bien contármelo, ${profile.name}! +1 estrella.`
             : selected.bodyCue
         }
         size={58}

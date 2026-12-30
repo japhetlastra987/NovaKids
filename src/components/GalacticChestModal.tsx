@@ -63,7 +63,7 @@ export const GalacticChestModal: React.FC<GalacticChestModalProps> = ({
       const pick = lockedTrails[Math.floor(Math.random() * lockedTrails.length)];
       return { kind: 'trail', id: pick.id, label: `Estela: ${pick.label}` };
     }
-    return { kind: 'stars', amount: 25, label: '+25 estrellas doradas' };
+    return { kind: 'stars', amount: 1, label: '+1 estrella dorada' };
   }, [profile]);
 
   const handleOpen = () => {
@@ -72,7 +72,7 @@ export const GalacticChestModal: React.FC<GalacticChestModalProps> = ({
     sfxGold();
     speakText(
       reward.kind === 'stars'
-        ? `¡Guau, ${profile.name}! Tu Cofre Galáctico trae veinticinco estrellas doradas por dominar ${topicLabel}.`
+        ? `¡Muy bien, ${profile.name}! Tu Cofre Galáctico trae una estrella dorada por dominar ${topicLabel}.`
         : `¡Increíble, ${profile.name}! Abriste un Cofre Galáctico y desbloqueaste ${reward.label}.`
     );
   };

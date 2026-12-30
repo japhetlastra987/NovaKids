@@ -36,7 +36,7 @@ export const ScienceScreen: React.FC<{
       speakText(`¡Muy bien, ${profile.name}! ${active.explanation}`);
       if (!isSolved) {
         setSolvedIds((prev) => [...prev, active.id]);
-        onRewardStars(2, active.title);
+        onRewardStars(1, active.title);
       }
     } else {
       sfxBad();
@@ -89,7 +89,7 @@ export const ScienceScreen: React.FC<{
             </p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" /> +2 estrellas por reto
+            <Sparkles className="w-3.5 h-3.5" /> +1 estrella por reto
           </span>
         </div>
       </div>

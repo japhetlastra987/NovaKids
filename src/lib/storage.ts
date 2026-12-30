@@ -23,6 +23,11 @@ export const LEGACY_PROFILE_KEYS = [
   'astromente_profiles_v1',
 ];
 
+export const DEFAULT_DAILY_GOAL = 3;
+export const DEFAULT_ARCADE_MINUTES = 10;
+export const ARCADE_TIME_UP_MESSAGE =
+  '¡Excelente trabajo hoy, comandante! Tu tiempo de premio terminó. Nos vemos mañana para una nueva aventura de aprendizaje';
+
 export const DEFAULT_SETTINGS: ParentSettings = {
   dailyLimitMinutes: 0, // 0 = sin límite
   voiceEnabled: true,
@@ -30,7 +35,90 @@ export const DEFAULT_SETTINGS: ParentSettings = {
   voiceRate: 0.94,
   sfxEnabled: true,
   calmMode: false,
+  dailyGoalRequired: DEFAULT_DAILY_GOAL,
+  arcadeDailyMinutes: DEFAULT_ARCADE_MINUTES,
 };
+
+export function formatMmSs(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+export function getEffectiveDailyGoal(p: Profile, settings?: ParentSettings): number {
+  const raw = settings?.dailyGoalRequired ?? p.dailyGoalRequired ?? DEFAULT_DAILY_GOAL;
+  return Math.max(1, Math.min(20, Math.round(raw)));
+}
+
+export function getEffectiveArcadeDailySeconds(settings?: ParentSettings): number {
+  const mins = settings?.arcadeDailyMinutes ?? DEFAULT_ARCADE_MINUTES;
+  return Math.max(60, Math.min(120 * 60, Math.round(mins * 60)));
+}
+
+export function isArcadeGoalMet(p: Profile, settings?: ParentSettings): boolean {
+  const today = todayKey();
+  if (p.lastStudyDate !== today) {
+    return false;
+  }
+  if (p.arcadeUnlockedTodayByParent) return true;
+  return (p.dailyMissionsCompleted || 0) >= getEffectiveDailyGoal(p, settings);
+}
+
+/**
+ * Ensures daily fuel fields exist and resets daily progress on a new calendar day.
+ * Never overwrites remaining seconds on the SAME day (preserves 0 if already used up).
+ */
+export function syncDailyFuel(p: Profile, settings?: ParentSettings): Profile {
+  const today = todayKey();
+  const goal = getEffectiveDailyGoal(p, settings);
+  const defaultSec = getEffectiveArcadeDailySeconds(settings);
+
+  if (p.lastStudyDate !== today) {
+    return {
+      ...p,
+      lastStudyDate: today,
+      dailyMissionsCompleted: 0,
+      dailyGoalRequired: goal,
+      arcadeSecondsRemaining: defaultSec,
+      arcadeUnlockedTodayByParent: false,
+    };
+  }
+
+  const missions = Number.isFinite(p.dailyMissionsCompleted)
+    ? Math.max(0, Math.floor(Number(p.dailyMissionsCompleted)))
+    : 0;
+  const remaining = Number.isFinite(p.arcadeSecondsRemaining)
+    ? Math.max(0, Math.floor(Number(p.arcadeSecondsRemaining)))
+    : defaultSec;
+
+  if (
+    p.dailyMissionsCompleted === missions &&
+    p.dailyGoalRequired === goal &&
+    p.arcadeSecondsRemaining === remaining &&
+    typeof p.arcadeUnlockedTodayByParent === 'boolean'
+  ) {
+    return p;
+  }
+
+  return {
+    ...p,
+    lastStudyDate: today,
+    dailyMissionsCompleted: missions,
+    dailyGoalRequired: goal,
+    arcadeSecondsRemaining: remaining,
+    arcadeUnlockedTodayByParent: Boolean(p.arcadeUnlockedTodayByParent),
+  };
+}
+
+export function incrementDailyMission(p: Profile, settings?: ParentSettings): Profile {
+  const synced = syncDailyFuel(p, settings);
+  return {
+    ...synced,
+    lastStudyDate: todayKey(),
+    dailyMissionsCompleted: (synced.dailyMissionsCompleted || 0) + 1,
+  };
+}
 
 export function todayKey(): string {
   return new Date().toLocaleDateString('en-CA');
@@ -48,7 +136,7 @@ export function createDefaultProfile(name: string): Profile {
   return {
     id: `p${Date.now()}${Math.floor(Math.random() * 1000)}`,
     name: cleanName,
-    stars: 6,
+    stars: 0,
     streak: 1,
     bestStreak: 1,
     goldenRuns: 0,
@@ -129,6 +217,15 @@ export function createDefaultProfile(name: string): Profile {
     bibleProgress: {},
     bibleHistory: [],
     gratitudeEntries: [],
+    lastStudyDate: today,
+    dailyMissionsCompleted: 0,
+    dailyGoalRequired: DEFAULT_DAILY_GOAL,
+    arcadeSecondsRemaining: DEFAULT_ARCADE_MINUTES * 60,
+    arcadeUnlockedTodayByParent: false,
+    ageStage: 'primaria_baja',
+    lastMoodCheckDate: undefined,
+    unlockedSkins: [],
+    equippedSkinId: undefined,
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
@@ -263,10 +360,32 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     bibleReadToday: raw.bibleReadToday,
     bibleHistory: Array.isArray(raw.bibleHistory) ? raw.bibleHistory.slice(-40) : [],
     gratitudeEntries: Array.isArray(raw.gratitudeEntries) ? raw.gratitudeEntries.slice(-40) : [],
+    lastStudyDate: typeof raw.lastStudyDate === 'string' && raw.lastStudyDate ? raw.lastStudyDate : today,
+    dailyMissionsCompleted: Number.isFinite(raw.dailyMissionsCompleted)
+      ? Math.max(0, Math.floor(Number(raw.dailyMissionsCompleted)))
+      : 0,
+    dailyGoalRequired: Number.isFinite(raw.dailyGoalRequired)
+      ? Math.max(1, Math.min(20, Math.round(Number(raw.dailyGoalRequired))))
+      : DEFAULT_DAILY_GOAL,
+    arcadeSecondsRemaining: Number.isFinite(raw.arcadeSecondsRemaining)
+      ? Math.max(0, Math.floor(Number(raw.arcadeSecondsRemaining)))
+      : DEFAULT_ARCADE_MINUTES * 60,
+    arcadeUnlockedTodayByParent:
+      raw.lastStudyDate === today ? Boolean(raw.arcadeUnlockedTodayByParent) : false,
+    ageStage:
+      raw.ageStage === 'inicial' || raw.ageStage === 'primaria_baja' || raw.ageStage === 'primaria_alta'
+        ? raw.ageStage
+        : 'primaria_baja',
+    lastMoodCheckDate:
+      typeof raw.lastMoodCheckDate === 'string' && raw.lastMoodCheckDate
+        ? raw.lastMoodCheckDate
+        : raw.dailyEmotion?.date,
+    unlockedSkins: Array.isArray(raw.unlockedSkins) ? Array.from(new Set(raw.unlockedSkins)) : [],
+    equippedSkinId: typeof raw.equippedSkinId === 'string' ? raw.equippedSkinId : undefined,
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 
-  return checkAndUnlockBadges(profile).profile;
+  return checkAndUnlockBadges(syncDailyFuel(profile)).profile;
 }
 
 /**
@@ -376,12 +495,13 @@ export function recordEmotion(p: Profile, emotion: EmotionKey, source: 'checkin'
   return {
     ...p,
     dailyEmotion: { date: today, emotion },
+    lastMoodCheckDate: source === 'checkin' ? today : p.lastMoodCheckDate,
     emotionLog,
     discoveryNodes: appendDiscovery(p, `Registró emoción: ${emotion}`, 'emotion'),
   };
 }
 
-export function touchDailyStreak(p: Profile): Profile {
+export function touchDailyStreak(p: Profile, settings?: ParentSettings): Profile {
   const today = todayKey();
   const next = { ...p, daily: { ...p.daily } };
   if (next.daily.date !== today) {
@@ -391,7 +511,7 @@ export function touchDailyStreak(p: Profile): Profile {
   }
   next.streak = Math.max(1, next.daily.streak);
   next.bestStreak = Math.max(next.bestStreak || 0, next.streak);
-  return checkAndUnlockBadges(next).profile;
+  return checkAndUnlockBadges(syncDailyFuel(next, settings)).profile;
 }
 
 export function checkAndUnlockBadges(p: Profile): { profile: Profile; newlyUnlocked: string[] } {
@@ -459,7 +579,13 @@ export function loadProfiles(): Profile[] {
         (p) =>
           (p.schemaVersion ?? 0) < CURRENT_SCHEMA_VERSION ||
           p.gritScore === undefined ||
-          p.zdpMap === undefined
+          p.zdpMap === undefined ||
+          p.lastStudyDate === undefined ||
+          p.dailyMissionsCompleted === undefined ||
+          p.dailyGoalRequired === undefined ||
+          p.arcadeSecondsRemaining === undefined ||
+          p.ageStage === undefined ||
+          p.unlockedSkins === undefined
       );
 
     if (needsMigration) {
@@ -477,7 +603,8 @@ export function loadProfiles(): Profile[] {
       }
     }
 
-    const migrated = rawList.map((x) => migrateProfile(x));
+    const currentSettings = loadSettings();
+    const migrated = rawList.map((x) => syncDailyFuel(migrateProfile(x), currentSettings));
 
     // Also merge any additional legacy profiles not yet present by name/id
     for (const legacyKey of LEGACY_PROFILE_KEYS) {
@@ -519,7 +646,17 @@ export function loadSettings(): ParentSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      dailyGoalRequired: Number.isFinite(parsed?.dailyGoalRequired)
+        ? Math.max(1, Math.min(20, Math.round(Number(parsed.dailyGoalRequired))))
+        : DEFAULT_DAILY_GOAL,
+      arcadeDailyMinutes: Number.isFinite(parsed?.arcadeDailyMinutes)
+        ? Math.max(1, Math.min(120, Math.round(Number(parsed.arcadeDailyMinutes))))
+        : DEFAULT_ARCADE_MINUTES,
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

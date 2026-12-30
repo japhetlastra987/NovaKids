@@ -73,7 +73,7 @@ export const CalmLabScreen: React.FC<CalmLabScreenProps> = ({
         ...p,
         ...act,
         calmSessions: (p.calmSessions || 0) + 1,
-        stars: p.stars + 4,
+        stars: p.stars + 1,
         planetProgress: {
           ...p.planetProgress,
           int_calm: Math.min(100, (p.planetProgress.int_calm || 0) + 50),
@@ -113,7 +113,7 @@ export const CalmLabScreen: React.FC<CalmLabScreenProps> = ({
         mood={breathed ? 'celebrate' : 'welcome'}
         message={
           breathed
-            ? `¡Lo lograste, ${profile.name}! Tu calma es un superpoder. Sumaste +4 estrellas.`
+            ? `¡Lo lograste, ${profile.name}! Tu calma es un superpoder. Sumaste +1 estrella.`
             : `Sigue el ritmo de la estrella junto a tu avatar, ${profile.name}. No hay ninguna prisa.`
         }
         size={56}

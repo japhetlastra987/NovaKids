@@ -4,28 +4,51 @@ import {
   Clock,
   Download,
   Feather,
+  Fuel,
+  Gift,
   Heart,
   Lock,
   MessageCircleHeart,
   Sparkles,
   Trash2,
+  Unlock,
   Upload,
   Volume2,
 } from 'lucide-react';
-import { EMOTION_DEFS, GALAXY_META, GALAXY_ORDER, ParentSettings, Profile } from '../types';
+import {
+  AGE_STAGE_META,
+  AgeStage,
+  EMOTION_DEFS,
+  GALAXY_META,
+  GALAXY_ORDER,
+  ParentSettings,
+  Profile,
+} from '../types';
 import { AvatarSVG, EmotionMonsterSVG, HoloPedestal } from '../components/VectorArt';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
 import { buildFaberMazlishBridge, getZdpSummary } from '../lib/pedagogyEngine';
 import { BIBLE_STORIES } from '../lib/bibleContent';
-import { todayKey } from '../lib/storage';
+import {
+  DEFAULT_ARCADE_MINUTES,
+  DEFAULT_DAILY_GOAL,
+  formatMmSs,
+  getEffectiveDailyGoal,
+  isArcadeGoalMet,
+  todayKey,
+} from '../lib/storage';
 
 interface ParentsScreenProps {
   profile: Profile;
   settings: ParentSettings;
   voices: SpeechSynthesisVoice[];
   onUpdateSettings: (patch: Partial<ParentSettings>) => void;
+  onSetAgeStage: (stage: AgeStage) => void;
+  onSetDailyGoal: (goal: number) => void;
+  onSetArcadeDailyMinutes: (minutes: number) => void;
+  onGrantArcadeBonus: (extraSeconds: number) => void;
+  onUnlockArcadeToday: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
   onDeleteProfile: (id: string) => void;
@@ -34,12 +57,19 @@ interface ParentsScreenProps {
 
 const GALAXIES = GALAXY_ORDER;
 const LIMIT_OPTIONS = [0, 15, 30, 45, 60];
+const DAILY_GOAL_OPTIONS = [2, 3, 5, 7];
+const ARCADE_MIN_OPTIONS = [5, 10, 15, 20];
 
 export const ParentsScreen: React.FC<ParentsScreenProps> = ({
   profile,
   settings,
   voices,
   onUpdateSettings,
+  onSetAgeStage,
+  onSetDailyGoal,
+  onSetArcadeDailyMinutes,
+  onGrantArcadeBonus,
+  onUnlockArcadeToday,
   onExportBackup,
   onImportBackup,
   onDeleteProfile,
@@ -412,6 +442,39 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
               </button>
             </div>
 
+            <div className="space-y-2.5 pb-3 border-b border-emerald-300/20">
+              <div className="text-sm font-bold text-white">
+                Etapa de edad y dificultad (3 a 12 años)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {(['inicial', 'primaria_baja', 'primaria_alta'] as AgeStage[]).map((stage) => {
+                  const meta = AGE_STAGE_META[stage];
+                  const active = (profile.ageStage || 'primaria_baja') === stage;
+                  return (
+                    <button
+                      key={stage}
+                      type="button"
+                      onClick={() => {
+                        sfxTap();
+                        onSetAgeStage(stage);
+                      }}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        active
+                          ? 'border-cyan-300 bg-cyan-500/20 text-white shadow-[0_0_14px_rgba(34,211,238,0.2)]'
+                          : 'holo-card-btn text-slate-200'
+                      }`}
+                    >
+                      <div className="font-display text-sm font-bold">{meta.label}</div>
+                      <div className="text-[11px] text-cyan-200/90 mt-0.5">{meta.range}</div>
+                      <div className="text-[10px] text-slate-300 leading-snug mt-1">
+                        {meta.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-sm font-bold text-white">
                 <Clock className="w-4 h-4 text-amber-300" />
@@ -437,6 +500,112 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
                   );
                 })}
               </div>
+            </div>
+          </section>
+
+          {/* Recompensa Arcade Diaria (Combustible por Esfuerzo) */}
+          <section className="holo-panel-gold rounded-3xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-white">
+                <Fuel className="w-4 h-4 text-amber-300" />
+                Recompensa Arcade Diaria
+              </div>
+              <span
+                className={`text-xs font-mono font-semibold tabular-nums ${
+                  isArcadeGoalMet(profile, settings) && (profile.arcadeSecondsRemaining ?? 0) > 0
+                    ? 'text-emerald-300'
+                    : 'text-amber-200'
+                }`}
+              >
+                {profile.dailyMissionsCompleted || 0}/{getEffectiveDailyGoal(profile, settings)} misiones ·{' '}
+                {formatMmSs(profile.arcadeSecondsRemaining ?? 0)} min
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-200">
+                Misiones diarias para desbloquear el Arcade
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {DAILY_GOAL_OPTIONS.map((goal) => {
+                  const active = (settings.dailyGoalRequired ?? DEFAULT_DAILY_GOAL) === goal;
+                  return (
+                    <button
+                      key={goal}
+                      type="button"
+                      onClick={() => {
+                        sfxTap();
+                        onSetDailyGoal(goal);
+                      }}
+                      className={`min-h-[40px] px-4 rounded-xl border text-xs font-semibold tabular-nums transition ${
+                        active ? 'holo-btn-gold' : 'holo-card-btn text-slate-200'
+                      }`}
+                    >
+                      {goal} misiones
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-200">
+                Tiempo máximo de premio diario
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {ARCADE_MIN_OPTIONS.map((min) => {
+                  const active = (settings.arcadeDailyMinutes ?? DEFAULT_ARCADE_MINUTES) === min;
+                  return (
+                    <button
+                      key={min}
+                      type="button"
+                      onClick={() => {
+                        sfxTap();
+                        onSetArcadeDailyMinutes(min);
+                      }}
+                      className={`min-h-[40px] px-4 rounded-xl border text-xs font-semibold tabular-nums transition ${
+                        active ? 'holo-btn-emerald' : 'holo-card-btn text-slate-200'
+                      }`}
+                    >
+                      {min} min
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-amber-300/20 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                <Gift className="w-4 h-4 text-amber-300" />
+                Bono Especial de Papá/Mamá
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxOk();
+                    onGrantArcadeBonus(300);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl holo-btn-gold text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  <Gift className="w-4 h-4" />
+                  Dar +5 minutos extra hoy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxOk();
+                    onUnlockArcadeToday();
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl holo-btn-cyan text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  <Unlock className="w-4 h-4" />
+                  Desbloquear Arcade hoy
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-300 leading-snug">
+                El bono y el desbloqueo aplican solo por hoy; mañana el contador vuelve a 0 automáticamente.
+              </p>
             </div>
           </section>
 

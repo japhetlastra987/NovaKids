@@ -39,7 +39,7 @@ export const SocialSimScreen: React.FC<SocialSimScreenProps> = ({
         return {
           ...p,
           ...act,
-          stars: p.stars + 3,
+          stars: p.stars + 1,
           synergyPoints: (p.synergyPoints || 0) + opt.synergy,
           perseveranceCount: (p.perseveranceCount || 0) + 1,
           planetProgress: {
@@ -119,7 +119,7 @@ export const SocialSimScreen: React.FC<SocialSimScreenProps> = ({
                 {picked.assertive ? (
                   <span className="text-sm font-semibold text-emerald-300 inline-flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4" />
-                    +{picked.synergy} puntos de Sinergia · +3 estrellas
+                    +{picked.synergy} puntos de Sinergia · +1 estrella
                   </span>
                 ) : (
                   <span className="text-xs text-amber-200">

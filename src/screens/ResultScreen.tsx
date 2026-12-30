@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Gamepad2, Home, RotateCcw, ShieldCheck, Sparkles, Star, Trophy, Zap } from 'lucide-react';
-import { GalaxyType, Profile } from '../types';
+import { CheckCircle2, Fuel, Gamepad2, Home, Lock, RotateCcw, ShieldCheck, Sparkles, Star, Trophy } from 'lucide-react';
+import { GROWTH_MINDSET_FAIL_MESSAGE, GalaxyType, Profile } from '../types';
 import { MissionOutcome } from './MissionScreen';
 import { AvatarSVG } from '../components/VectorArt';
 import { CompanionGuide } from '../components/CompanionGuide';
 import { speakText } from '../lib/speech';
-import { captainRetry, captainVictory } from '../lib/dialogues';
+import { captainVictory } from '../lib/dialogues';
 import { pickOfflineMission } from '../lib/humanistContent';
 import { sfxOk } from '../lib/audio';
+import { formatMmSs } from '../lib/storage';
 
 interface ResultScreenProps {
   profile: Profile;
   missionType: GalaxyType;
   outcome: MissionOutcome;
+  arcadeUnlocked: boolean;
+  arcadeDailyDone: number;
+  arcadeDailyGoal: number;
+  arcadeSecondsRemaining: number;
   onCompleteOfflineMission?: (title: string) => void;
   onGoArcade: (seconds: number, raceBonus: boolean) => void;
   onRetry: () => void;
@@ -22,6 +27,10 @@ interface ResultScreenProps {
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   profile,
   outcome,
+  arcadeUnlocked,
+  arcadeDailyDone,
+  arcadeDailyGoal,
+  arcadeSecondsRemaining,
   onCompleteOfflineMission,
   onGoArcade,
   onRetry,
@@ -36,7 +45,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     if (outcome.won) {
       speakText(captainVictory(profile.name, outcome.raceBonus));
     } else {
-      speakText(captainRetry(profile.name));
+      speakText(GROWTH_MINDSET_FAIL_MESSAGE);
     }
   }, [outcome.won, outcome.raceBonus, profile.name]);
 
@@ -70,7 +79,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
 
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-          {outcome.won ? `¡Gran trabajo, ${profile.name}!` : '¡Sigue intentándolo!'}
+          {outcome.won ? `¡Gran trabajo, ${profile.name}!` : 'Hoy no lo logramos'}
         </h1>
 
         <div className="text-left">
@@ -79,31 +88,34 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             message={
               outcome.won
                 ? outcome.raceBonus
-                  ? '¡Tu ritmo desbloqueó Turbo Inicial y más poderes en Carreras Lunares!'
-                  : 'Conservaste energía de la nave. Antes o después del Arcade, tienes un reto en el mundo real.'
-                : 'Cada intento hace florecer tu árbol de descubrimientos.'
+                  ? '¡Completaste toda la misión y ganaste 1 estrella de esfuerzo!'
+                  : 'Superaste todos los retos con constancia. ¡1 estrella ganada para tu Hangar!'
+                : GROWTH_MINDSET_FAIL_MESSAGE
             }
             size={52}
             compact
           />
         </div>
 
-        {outcome.won && (
-          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
-            <div>
-              <div className="text-xs text-slate-400">Estrellas</div>
-              <div className="mt-0.5 font-display text-2xl font-bold text-amber-300 inline-flex items-center gap-1 tabular-nums">
-                <Star className="w-5 h-5 fill-amber-300" /> +{outcome.starsEarned}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-slate-400">Batería arcade</div>
-              <div className="mt-0.5 font-display text-2xl font-bold text-emerald-300 inline-flex items-center gap-1 tabular-nums">
-                <Zap className="w-5 h-5" /> {outcome.secondsSaved}s
-              </div>
+        <div className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
+          <div>
+            <div className="text-xs text-slate-400">Estrellas ganadas</div>
+            <div
+              className={`mt-0.5 font-display text-2xl font-bold inline-flex items-center gap-1 tabular-nums ${
+                outcome.won ? 'text-amber-300' : 'text-slate-400'
+              }`}
+            >
+              <Star className={`w-5 h-5 ${outcome.won ? 'fill-amber-300' : ''}`} />{' '}
+              {outcome.won ? '+1' : '0'}
             </div>
           </div>
-        )}
+          <div>
+            <div className="text-xs text-slate-400">Combustible hoy</div>
+            <div className="mt-0.5 font-display text-2xl font-bold text-emerald-300 inline-flex items-center gap-1 tabular-nums">
+              <Fuel className="w-5 h-5" /> {arcadeDailyDone}/{arcadeDailyGoal}
+            </div>
+          </div>
+        </div>
 
         {/* Misión Fuera de Pantalla */}
         {suggestOffline && (
@@ -125,7 +137,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               onClick={() => {
                 sfxOk();
                 setOfflineDone(true);
-                speakText(`¡Súper misión en el mundo real, ${profile.name}! Sumaste +3 estrellas.`);
+                speakText(`¡Súper misión en el mundo real, ${profile.name}! Sumaste +1 estrella.`);
                 onCompleteOfflineMission?.(offlineMission.title);
               }}
               className={`w-full min-h-[44px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
@@ -135,7 +147,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              {offlineDone ? '¡Misión real completada!' : '¡Acepto y ya lo hice! (+3 estrellas)'}
+              {offlineDone ? '¡Misión real completada!' : '¡Acepto y ya lo hice! (+1 estrella)'}
             </button>
           </div>
         )}
@@ -144,10 +156,25 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           {outcome.won ? (
             <button
               onClick={() => onGoArcade(outcome.secondsSaved, outcome.raceBonus)}
-              className="w-full min-h-[54px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-base inline-flex items-center justify-center gap-2 hover:bg-cyan-300 active:scale-[0.98] transition"
+              className={`w-full min-h-[54px] rounded-2xl font-semibold text-base inline-flex items-center justify-center gap-2 active:scale-[0.98] transition ${
+                arcadeUnlocked && arcadeSecondsRemaining > 0
+                  ? 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
+                  : 'bg-amber-300 text-slate-950 hover:bg-amber-200'
+              }`}
             >
-              <Gamepad2 className="w-5 h-5" />
-              Ir a la Zona Arcade
+              {arcadeUnlocked && arcadeSecondsRemaining > 0 ? (
+                <>
+                  <Gamepad2 className="w-5 h-5" />
+                  Ir al Arcade ({formatMmSs(arcadeSecondsRemaining)} min)
+                </>
+              ) : (
+                <>
+                  <Lock className="w-5 h-5" />
+                  {arcadeUnlocked && arcadeSecondsRemaining <= 0
+                    ? 'Tiempo de premio completado hoy'
+                    : `Ver Cabina de Combustible (${arcadeDailyDone}/${arcadeDailyGoal})`}
+                </>
+              )}
             </button>
           ) : (
             <button

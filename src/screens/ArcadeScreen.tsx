@@ -11,15 +11,19 @@ import {
   Square,
   Zap,
 } from 'lucide-react';
-import { GameType, Profile } from '../types';
+import { GROWTH_MINDSET_FAIL_MESSAGE, GameType, Profile } from '../types';
 import { AvatarSVG, ShipSVG, drawAvatarOnCanvas, drawShipOnCanvas, getTrailColors } from '../components/VectorArt';
 import { PianoTilesGame } from '../components/PianoTilesGame';
 import { sfxBad, sfxGold, sfxJump, sfxLineClear, sfxOk, sfxTap, sfxTick } from '../lib/audio';
+import { ARCADE_TIME_UP_MESSAGE, formatMmSs } from '../lib/storage';
+import { speakText } from '../lib/speech';
 
 interface ArcadeScreenProps {
   profile: Profile;
-  initialSeconds: number;
+  secondsRemaining: number;
+  dailyGoalMet: boolean;
   raceBonus?: boolean;
+  onConsumeSecond: () => void;
   onAddStars: (stars: number) => void;
   onExit: () => void;
 }
@@ -34,60 +38,84 @@ const GAMES: Array<{ id: GameType; label: string; short: string; color: string }
 
 export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
   profile,
-  initialSeconds,
+  secondsRemaining,
+  dailyGoalMet,
   raceBonus = false,
+  onConsumeSecond,
   onAddStars,
   onExit,
 }) => {
-  const [phase, setPhase] = useState<'roulette' | 'playing' | 'done'>('roulette');
+  const [phase, setPhase] = useState<'roulette' | 'playing' | 'done'>(() =>
+    dailyGoalMet && secondsRemaining > 0 ? 'roulette' : 'done'
+  );
   const [selectedGame, setSelectedGame] = useState<GameType>('race');
   const [wheelAngle, setWheelAngle] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [spunOnce, setSpunOnce] = useState(false);
   const [timerPaused, setTimerPaused] = useState(false);
+  const [timeExhausted, setTimeExhausted] = useState(secondsRemaining <= 0);
 
-  const [timeLeft, setTimeLeft] = useState(Math.max(25, initialSeconds));
   const [score, setScore] = useState(0);
   const [bonusStars, setBonusStars] = useState(0);
   const dragStartRef = useRef<number | null>(null);
   const scoreRef = useRef(0);
   const timerPausedRef = useRef(false);
+  const secondsRef = useRef(secondsRemaining);
+  const onConsumeSecondRef = useRef(onConsumeSecond);
+  const onAddStarsRef = useRef(onAddStars);
   timerPausedRef.current = timerPaused;
+  secondsRef.current = secondsRemaining;
+  onConsumeSecondRef.current = onConsumeSecond;
+  onAddStarsRef.current = onAddStars;
 
   useEffect(() => {
     scoreRef.current = score;
   }, [score]);
 
-  // Countdown while playing
+  // Persistent countdown while playing — decrements localStorage-backed reward timer
   useEffect(() => {
     if (phase !== 'playing') return;
     const id = window.setInterval(() => {
       if (timerPausedRef.current) return;
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          window.clearInterval(id);
-          const earned = Math.floor(scoreRef.current / 50);
-          setBonusStars(earned);
-          if (earned > 0) onAddStars(earned);
-          sfxOk();
-          setPhase('done');
-          return 0;
-        }
-        return t - 1;
-      });
+      if (secondsRef.current <= 1) {
+        onConsumeSecondRef.current();
+        window.clearInterval(id);
+        setBonusStars(0);
+        setTimeExhausted(true);
+        sfxOk();
+        speakText(ARCADE_TIME_UP_MESSAGE, 0.92);
+        setPhase('done');
+        return;
+      }
+      onConsumeSecondRef.current();
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, onAddStars]);
+  }, [phase]);
+
+  // Guard if parent/storage reduces remaining time to 0 or locks arcade mid-session
+  useEffect(() => {
+    if (phase === 'playing' && (!dailyGoalMet || secondsRemaining <= 0)) {
+      setBonusStars(0);
+      setTimeExhausted(secondsRemaining <= 0);
+      if (secondsRemaining <= 0) {
+        sfxOk();
+        speakText(ARCADE_TIME_UP_MESSAGE, 0.92);
+      }
+      setPhase('done');
+    }
+  }, [dailyGoalMet, secondsRemaining, phase]);
 
   const finishGameNow = () => {
-    const earned = Math.floor(scoreRef.current / 50);
-    setBonusStars(earned);
-    if (earned > 0) onAddStars(earned);
+    setBonusStars(0);
+    setTimeExhausted(secondsRemaining <= 0);
+    if (scoreRef.current <= 0) {
+      speakText(GROWTH_MINDSET_FAIL_MESSAGE, 0.92);
+    }
     setPhase('done');
   };
 
   const spinWheel = () => {
-    if (spinning) return;
+    if (spinning || !dailyGoalMet || secondsRemaining <= 0) return;
     setSpinning(true);
     setSpunOnce(false);
     sfxTap();
@@ -115,14 +143,20 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
   };
 
   const startPlaying = (gameId?: GameType) => {
+    if (!dailyGoalMet || secondsRemaining <= 0) {
+      setTimeExhausted(secondsRemaining <= 0);
+      setPhase('done');
+      return;
+    }
     if (gameId) setSelectedGame(gameId);
     setScore(0);
     scoreRef.current = 0;
-    setTimeLeft(Math.max(25, initialSeconds));
+    setTimeExhausted(false);
     setPhase('playing');
   };
 
   const activeGameMeta = GAMES.find((g) => g.id === selectedGame)!;
+  const formattedReward = formatMmSs(secondsRemaining);
 
   return (
     <main className="relative z-10 min-h-dvh mx-auto max-w-4xl px-4 py-4 pb-10">
@@ -139,7 +173,7 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
         {phase === 'playing' ? (
           <div className="holo-pill rounded-full px-5 py-2 flex items-center gap-4 text-sm font-bold tabular-nums">
             <span className="text-cyan-300 inline-flex items-center gap-1.5">
-              <Clock className="w-4 h-4" /> {timeLeft}s
+              <Clock className="w-4 h-4" /> {formattedReward}
             </span>
             <span className="h-4 w-px bg-cyan-300/30" aria-hidden="true" />
             <span className="text-amber-300 inline-flex items-center gap-1.5">
@@ -161,7 +195,7 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
           </button>
         ) : (
           <div className="holo-pill px-3.5 py-1.5 rounded-full text-xs font-mono font-bold text-emerald-300 tabular-nums">
-            {Math.max(25, initialSeconds)}s
+            {formattedReward} min
           </div>
         )}
       </header>
@@ -173,11 +207,11 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
             Gira la ruleta táctil
           </h1>
           <p className="text-sm text-slate-300 mt-1 max-w-sm">
-            Desliza o toca la rueda para descubrir qué juego te toca con tus{' '}
+            Tienes{' '}
             <strong className="text-emerald-300 tabular-nums">
-              {Math.max(25, initialSeconds)} segundos
-            </strong>
-            .
+              {formattedReward} min de recompensa
+            </strong>{' '}
+            para jugar hoy. ¡Disfrútalos, comandante!
           </p>
 
           {/* Interactive SVG Wheel */}
@@ -360,15 +394,48 @@ export const ArcadeScreen: React.FC<ArcadeScreenProps> = ({
           <div className="flex justify-center mb-3">
             <AvatarSVG avatar={profile.avatar} size={108} mood="happy" />
           </div>
-          <h1 className="font-display text-3xl font-bold text-white">
-            ¡Tiempo terminado!
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            {timeExhausted || secondsRemaining <= 0
+              ? '¡Tiempo de premio terminado!'
+              : !dailyGoalMet
+                ? 'Modo Arcade bloqueado'
+                : score <= 0
+                  ? 'Hoy no lo logramos'
+                  : '¡Buena partida!'}
           </h1>
-          <p className="mt-2 text-sm text-slate-300">
-            Gran partida, {profile.name}. Ganaste{' '}
-            <strong className="text-amber-300 tabular-nums">{score} puntos</strong>
-            {bonusStars > 0 ? ` y +${bonusStars} estrellas extra.` : '.'}
+          <p className="mt-2.5 text-sm text-slate-200 leading-relaxed">
+            {timeExhausted || secondsRemaining <= 0 ? (
+              ARCADE_TIME_UP_MESSAGE
+            ) : !dailyGoalMet ? (
+              'Primero completa tus misiones diarias para cargar el combustible del Arcade.'
+            ) : score <= 0 ? (
+              GROWTH_MINDSET_FAIL_MESSAGE
+            ) : (
+              <>
+                Gran partida, {profile.name}. Lograste{' '}
+                <strong className="text-amber-300 tabular-nums">{score} puntos</strong> en este
+                descanso. Aún te quedan{' '}
+                <strong className="text-emerald-300 tabular-nums">
+                  {formattedReward} min de recompensa
+                </strong>{' '}
+                hoy.
+              </>
+            )}
           </p>
+          {score > 0 && (timeExhausted || secondsRemaining <= 0) && (
+            <div className="mt-3 text-xs text-amber-200 tabular-nums">
+              Puntos de tu última partida: <strong>{score}</strong>
+            </div>
+          )}
           <div className="mt-6 flex flex-col gap-2.5">
+            {dailyGoalMet && secondsRemaining > 0 && (
+              <button
+                onClick={() => setPhase('roulette')}
+                className="w-full min-h-[52px] rounded-2xl bg-emerald-400 text-slate-950 font-semibold text-base hover:bg-emerald-300 transition"
+              >
+                Seguir jugando ({formattedReward} min)
+              </button>
+            )}
             <button
               onClick={onExit}
               className="w-full min-h-[52px] rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-base hover:bg-cyan-300 transition"

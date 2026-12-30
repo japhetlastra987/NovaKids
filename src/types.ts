@@ -4,6 +4,42 @@ export type GameType = 'dash' | 'tetris' | 'mem' | 'race' | 'tiles';
 export type WorldId = 'interior' | 'mind' | 'ethics' | 'world';
 export type SessionMode = 'home' | 'music' | 'sunday';
 export type EmotionKey = 'alegria' | 'calma' | 'tristeza' | 'enojo' | 'miedo' | 'frustracion';
+export type AgeStage = 'inicial' | 'primaria_baja' | 'primaria_alta';
+export type SkinRarity = 'basico' | 'avanzado' | 'epico' | 'legendario';
+export type SkinKind = 'traje' | 'casco' | 'nave' | 'mascota';
+
+export const AGE_STAGE_META: Record<
+  AgeStage,
+  { id: AgeStage; label: string; shortLabel: string; range: string; speechRate: number; desc: string }
+> = {
+  inicial: {
+    id: 'inicial',
+    label: 'Inicial (3–5 años)',
+    shortLabel: '3–5 años',
+    range: '3–5',
+    speechRate: 0.85,
+    desc: 'Retos visuales, conteo, sílabas iniciales y voz pausada.',
+  },
+  primaria_baja: {
+    id: 'primaria_baja',
+    label: 'Primaria Baja (6–8 años)',
+    shortLabel: '6–8 años',
+    range: '6–8',
+    speechRate: 0.94,
+    desc: 'Sumas, restas, multiplicación, comprensión lectora y virtudes.',
+  },
+  primaria_alta: {
+    id: 'primaria_alta',
+    label: 'Primaria Alta (9–12 años)',
+    shortLabel: '9–12 años',
+    range: '9–12',
+    speechRate: 1.04,
+    desc: 'Problemas de varios pasos, lógica, ortografía, acentos y discernimiento.',
+  },
+};
+
+export const GROWTH_MINDSET_FAIL_MESSAGE =
+  'Hoy no lo logramos, comandante. Respira, aprende del error y vuelve a intentarlo; el esfuerzo nos hace más fuertes.';
 
 export interface EmotionDef {
   id: EmotionKey;
@@ -281,6 +317,17 @@ export interface Profile {
   bibleReadToday?: BibleReadLog;
   bibleHistory?: BibleReadLog[];
   gratitudeEntries?: GratitudeEntry[];
+  // Daily effort unlock for Arcade Mode (optional for backward compatibility)
+  lastStudyDate?: string; // YYYY-MM-DD
+  dailyMissionsCompleted?: number;
+  dailyGoalRequired?: number;
+  arcadeSecondsRemaining?: number;
+  arcadeUnlockedTodayByParent?: boolean;
+  // Character formation, Age stage, Single daily mood check & 30-skin collection
+  ageStage?: AgeStage;
+  lastMoodCheckDate?: string; // YYYY-MM-DD
+  unlockedSkins?: string[];
+  equippedSkinId?: string;
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -292,6 +339,8 @@ export interface ParentSettings {
   voiceRate: number; // 0.75..1.25
   sfxEnabled: boolean;
   calmMode?: boolean; // Modo Sensorial Calmo (Autismo / TDAH)
+  dailyGoalRequired?: number; // Misiones diarias para desbloquear Arcade (default 3)
+  arcadeDailyMinutes?: number; // Minutos diarios de premio Arcade (default 10)
 }
 
 export interface CatalogItem<T = string> {

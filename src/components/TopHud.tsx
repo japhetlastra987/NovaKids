@@ -12,10 +12,11 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { ParentSettings, Profile, SessionMode } from '../types';
-import { getRank } from '../lib/storage';
+import { EMOTION_DEFS, ParentSettings, Profile, SessionMode } from '../types';
+import { getRank, todayKey } from '../lib/storage';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxTap } from '../lib/audio';
+import { EmotionMonsterSVG } from './VectorArt';
 
 interface TopHudProps {
   profile: Profile;
@@ -25,6 +26,7 @@ interface TopHudProps {
   onChangeSessionMode: (mode: SessionMode) => void;
   onUpdateSettings: (patch: Partial<ParentSettings>) => void;
   onToggleVoice: () => void;
+  onOpenEmotions?: () => void;
   onSwitchProfile: () => void;
 }
 
@@ -66,10 +68,15 @@ export const TopHud: React.FC<TopHudProps> = ({
   onChangeSessionMode,
   onUpdateSettings,
   onToggleVoice,
+  onOpenEmotions,
   onSwitchProfile,
 }) => {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const rank = getRank(profile.stars);
+  const currentEmotionDef =
+    profile.dailyEmotion?.date === todayKey()
+      ? EMOTION_DEFS.find((e) => e.id === profile.dailyEmotion?.emotion)
+      : undefined;
 
   return (
     <>
@@ -138,18 +145,54 @@ export const TopHud: React.FC<TopHudProps> = ({
             })}
           </div>
 
-          {/* Right: Audio, Voice Settings, Profile & Calm Mode Switch */}
+          {/* Right: Discreet Emotion, Voice Mute/Unmute, Voice Settings, Profile & Calm Mode */}
           <div className="order-2 lg:order-3 flex items-center gap-1 shrink-0">
+            {onOpenEmotions && (
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenEmotions();
+                }}
+                aria-label={
+                  currentEmotionDef
+                    ? `Tu emoción hoy: ${currentEmotionDef.label}. Toca para cambiarla.`
+                    : 'Registrar emoción'
+                }
+                title={
+                  currentEmotionDef
+                    ? `Emoción actual: ${currentEmotionDef.label}`
+                    : 'Actualizar emoción'
+                }
+                className="min-h-[40px] min-w-[40px] px-1.5 flex items-center justify-center rounded-xl border border-slate-700/60 bg-[#0b1938]/75 hover:border-cyan-400/50 transition"
+              >
+                <EmotionMonsterSVG
+                  emotion={currentEmotionDef?.id || 'calma'}
+                  size={24}
+                />
+              </button>
+            )}
             <button
               type="button"
               onClick={onToggleVoice}
               aria-label={settings.voiceEnabled ? 'Silenciar voz' : 'Activar voz'}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-700/60 bg-[#0b1938]/75 text-slate-200 hover:border-cyan-400/50 transition"
+              title={settings.voiceEnabled ? 'Silenciar voz' : 'Activar voz'}
+              className={`min-h-[40px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl border text-[11px] font-semibold transition whitespace-nowrap ${
+                settings.voiceEnabled
+                  ? 'border-cyan-400/45 bg-[#0b1938]/75 text-cyan-100 hover:border-cyan-300'
+                  : 'border-rose-400/45 bg-rose-950/40 text-rose-200 hover:border-rose-300'
+              }`}
             >
               {settings.voiceEnabled ? (
-                <Volume2 className="w-4 h-4 text-cyan-300" />
+                <>
+                  <Volume2 className="w-4 h-4 text-cyan-300 shrink-0" />
+                  <span className="hidden xl:inline">Silenciar Voz</span>
+                </>
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <>
+                  <VolumeX className="w-4 h-4 text-rose-300 shrink-0" />
+                  <span className="hidden xl:inline">Activar Voz</span>
+                </>
               )}
             </button>
             <button

@@ -124,7 +124,7 @@ export const PianoTilesGame: React.FC<{
     sfxGold();
     const total = songRef.current.notes.length;
     const ratio = hitsRef.current / Math.max(1, total);
-    const starsEarned = ratio >= 0.8 ? 5 : ratio >= 0.5 ? 3 : 2;
+    const starsEarned = ratio >= 0.4 ? 1 : 0;
     setPhase('done');
     onScore?.(scoreRef.current, starsEarned);
   };

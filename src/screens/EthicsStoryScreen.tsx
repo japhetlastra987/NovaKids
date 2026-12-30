@@ -47,7 +47,7 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
       return {
         ...p,
         ...act,
-        stars: p.stars + 4,
+        stars: p.stars + 1,
         synergyPoints: (p.synergyPoints || 0) + branch.synergyBonus,
         perseveranceCount: (p.perseveranceCount || 0) + 1,
         planetProgress: {
@@ -176,7 +176,7 @@ export const EthicsStoryScreen: React.FC<EthicsStoryScreenProps> = ({
                 <div className="pt-2 flex flex-col sm:flex-row gap-3 items-center justify-between">
                   <span className="text-sm font-semibold text-emerald-300 inline-flex items-center gap-1.5">
                     <Heart className="w-4 h-4 fill-emerald-300" />
-                    +{branch.synergyBonus} Sinergia · +4 estrellas
+                    +{branch.synergyBonus} Sinergia · +1 estrella
                   </span>
                   <button
                     type="button"

@@ -37,7 +37,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
       return {
         ...withEmotion,
         ...act,
-        stars: withEmotion.stars + 4,
+        stars: withEmotion.stars + 1,
         ideasCreated: (withEmotion.ideasCreated || 0) + 1,
         savedDrawings: [
           ...(withEmotion.savedDrawings || []).slice(-7),
@@ -88,7 +88,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
         mood={savedBanner ? 'celebrate' : 'encourage'}
         message={
           savedBanner
-            ? `¡Guardado en tu Galería Espacial, ${profile.name}! +4 estrellas.`
+            ? `¡Guardado en tu Galería Espacial, ${profile.name}! +1 estrella.`
             : `Pinta tu ${moodDef.label.toLowerCase()} con colores y estampas.`
         }
         size={56}
@@ -130,7 +130,7 @@ export const DrawingDiaryScreen: React.FC<DrawingDiaryScreenProps> = ({
           placeholder="Nombre de tu dibujo (opcional)"
           className="w-full min-h-[48px] rounded-2xl border border-slate-700 bg-[#081128] px-4 text-sm text-white focus:border-cyan-400 focus:outline-none"
         />
-        <DrawingPad saveLabel="Guardar en mi Galería (+4 estrellas)" onSave={handleSave} />
+        <DrawingPad saveLabel="Guardar en mi Galería (+1 estrella)" onSave={handleSave} />
       </section>
 
       {profile.savedDrawings && profile.savedDrawings.length > 0 && (

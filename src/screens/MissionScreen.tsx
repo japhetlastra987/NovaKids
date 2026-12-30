@@ -130,7 +130,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       profile.name,
       profile.readHistory,
       profile.moralHistory,
-      profile.planetProgress
+      profile.planetProgress,
+      [],
+      profile.ageStage || 'primaria_baja'
     );
   });
   const [mode, setMode] = useState<'warmup' | 'golden' | 'tutor'>('warmup');
@@ -229,7 +231,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       profile.name,
       profile.readHistory,
       profile.moralHistory,
-      profile.planetProgress
+      profile.planetProgress,
+      [],
+      profile.ageStage || 'primaria_baja'
     );
     setChallenge(next);
     setCrystalCount(0);
@@ -245,13 +249,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     startedAtRef.current = Date.now();
     doubtFiredRef.current = false;
     speakPrompt(next);
-  }, [missionMode, planetId, profile.moralHistory, profile.name, profile.planetProgress, profile.readHistory, speakPrompt, type]);
+  }, [missionMode, planetId, profile.ageStage, profile.moralHistory, profile.name, profile.planetProgress, profile.readHistory, speakPrompt, type]);
 
-  // Initial voice greeting for Step 1 (Check-in Emocional)
+  // Clean up speech on unmount (no repeated daily emotion check-in here)
   useEffect(() => {
-    speakText(`Hola ${profile.name}, antes de despegar dime: ¿de qué color se siente tu corazón hoy?`);
     return () => cancelSpeech();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Karaoke word highlighter
@@ -280,21 +282,31 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const triggerLossOrRescue = useCallback(
     (reason: string) => {
       if (finishedRef.current) return;
-      // Non-punitive humanist flow: never Game Over! Always gently recharge shields & battery.
-      setRescueUsed(true);
-      setRescue(true);
-      setShields(2);
-      setBattery(Math.max(45, Math.round(maxBat * 0.55)));
-      setMode('tutor');
-      const msg = !rescueUsed
-        ? captainRescueCall(profile.name, reason)
-        : `¡Recargué tus escudos y tu batería, ${profile.name}! Tómate un respiro y sigamos explorando juntos.`;
-      setCaptainMsg(msg);
-      setTutorMessage(msg);
-      sfxRescue();
-      speakText(msg);
+      finishedRef.current = true;
+      cancelSpeech();
+      const avg = responseTimesRef.current.length
+        ? Math.round(
+            (responseTimesRef.current.reduce((a, b) => a + b, 0) /
+              responseTimesRef.current.length) *
+              10
+          ) / 10
+        : 0;
+      const acc = Math.round(
+        (sessionCorrectRef.current / Math.max(1, sessionAttemptsRef.current)) * 100
+      );
+      setCaptainMsg(reason);
+      onFinish({
+        won: false,
+        fromRescue: false,
+        secondsSaved: 0,
+        starsEarned: 0,
+        goldenAchieved: false,
+        raceBonus: false,
+        avgSeconds: avg,
+        accuracy: acc,
+      });
     },
-    [maxBat, profile.name, rescueUsed]
+    [onFinish]
   );
 
   // Battery timer & hesitation tutor trigger (disabled in Modo Sensorial Calmo!)
@@ -453,16 +465,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
 
     let isGoldenNow = mode === 'golden';
-    let bonusStars = missionMode === 'sun' ? 4 : isGoldenNow ? 4 : 2;
-    let batBonus = missionMode === 'comet' ? 8 : isGoldenNow ? 6 : 2;
+    // Effort economy: strictly 0 stars per question; 1 single star ONLY for completing the full mission!
+    const batBonus = missionMode === 'comet' ? 8 : isGoldenNow ? 6 : 2;
     const warmPraise = msg || estrellitaCorrect(profile.name, isFast);
 
     if (nextFast >= 3 && !isGoldenNow) {
       isGoldenNow = true;
       setMode('golden');
       setGoldenAchieved(true);
-      bonusStars = 6;
-      batBonus = missionMode === 'comet' ? 18 : 12;
       sfxGold();
       speakText(estrellitaGolden(profile.name));
     } else {
@@ -470,13 +480,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       speakText(warmPraise);
     }
 
-    setStarsEarned((s) => s + bonusStars);
     setBattery((b) => Math.min(maxBat + 35, b + batBonus));
     recordAttempt(true, elapsed, false);
     setFeedback({
-      text: isGoldenNow
-        ? `¡Racha dorada! +${bonusStars} estrellas`
-        : `${warmPraise} +${bonusStars} estrellas`,
+      text: isGoldenNow ? '¡Excelente racha! Sigue así para ganar tu estrella' : warmPraise,
       good: true,
     });
 
@@ -492,44 +499,28 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         (sessionCorrectRef.current / Math.max(1, sessionAttemptsRef.current)) * 100
       );
 
-      if (rescue && step >= TOTAL_STEPS) {
-        finishedRef.current = true;
-        setPendingOutcome({
-          won: true,
-          fromRescue: true,
-          secondsSaved: Math.max(25, Math.round(battery)),
-          starsEarned: starsEarned + bonusStars + 4,
-          goldenAchieved: goldenAchieved || isGoldenNow,
-          raceBonus: unlockedRaceBonus,
-          avgSeconds: avg,
-          accuracy: acc,
-        });
-        setLoopPhase('social');
-        speakText(`¡Lo lograste! Ahora tenemos una pequeña misión social con ${socialScene.character}.`);
-        return;
-      }
       if (step >= TOTAL_STEPS) {
         finishedRef.current = true;
-        const winBonus = missionMode === 'sun' ? 14 : isGoldenNow ? 12 : 6;
+        setStarsEarned(1);
         const baseSecs = Math.max(25, Math.round(battery + batBonus + (isGoldenNow ? 15 : 0)));
         const secondsSaved = missionMode === 'comet' ? Math.min(180, baseSecs * 2) : baseSecs;
         setPendingOutcome({
           won: true,
           fromRescue: false,
           secondsSaved,
-          starsEarned: starsEarned + bonusStars + winBonus,
+          starsEarned: 1, // Strictly 1 single star per completed mission
           goldenAchieved: goldenAchieved || isGoldenNow,
           raceBonus: unlockedRaceBonus || isGoldenNow || (acc >= 80 && avg <= 11),
           avgSeconds: avg,
           accuracy: acc,
         });
         setLoopPhase('social');
-        speakText(`¡Gran trabajo! Antes de celebrar, ayudemos a ${socialScene.character}.`);
+        speakText(`¡Misión superada! Antes de reclamar tu estrella, ayudemos a ${socialScene.character}.`);
         return;
       }
       setStep((s) => s + 1);
       spawnChallenge();
-    }, 950);
+    }, 850);
   };
 
   const handleWrong = (customMsg?: string) => {
@@ -544,6 +535,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     setUnlockedHintSteps(layer >= 2 ? [0] : []);
     if (layer > maxScaffoldRef.current) maxScaffoldRef.current = layer;
 
+    const nextShields = Math.max(0, shields - 1);
+    setShields(nextShields);
+
     sfxSoftHint();
     setFastStreak(0);
     recordAttempt(false, elapsed, true);
@@ -553,22 +547,19 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       discoveryNodes: appendDiscovery(p, `Perseveró en ${displayTitle}`, 'effort'),
     }));
 
+    // Strict effort & frustration-tolerance economy: losing all 3 shields ends the attempt with 0 stars
+    if (nextShields <= 0) {
+      triggerLossOrRescue('Se agotaron tus 3 escudos.');
+      return;
+    }
+
     const socraticBase = estrellitaSocraticHint(profile.name);
     const msg = customMsg ? `${socraticBase} ${customMsg}` : socraticBase;
     setTutorMessage(msg);
 
-    // 3-Layer Socratic Scaffolding:
-    // Error 1 -> Socratic question
-    // Error 2 -> Step-by-step interactive visual hints
-    // Error 3 -> Soft transition to planet's Didactic Moon
-    if (layer >= 3) {
-      topicMissesRef.current = 0;
-      setScaffoldLayer(0);
-      setShowMiniGame(true);
-      speakText(`Vamos a la Luna Didáctica sin reloj para descubrir la base jugando juntos, ${profile.name}.`);
-    } else if (layer === 2) {
+    if (layer >= 2) {
       setMode('tutor');
-      speakText(`Activé pistas visuales paso a paso para ti, ${profile.name}. Toca cada pista para iluminarla.`);
+      speakText(`Tómate un respiro, ${profile.name}. Revisa la pista y vuelve a intentarlo.`);
     } else {
       setMode('tutor');
       speakText(msg);
@@ -669,7 +660,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             setLoopPhase('challenge');
             startedAtRef.current = Date.now();
           } else {
-            setLoopPhase('checkin');
+            // Skip repeated mood check-in (done strictly once per day at app open!)
+            setLoopPhase('wonder');
+            speakText(`${wonderItem.question}`);
           }
         }}
       />
@@ -979,13 +972,13 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        {/* Learning Support Shields (never punitive Game Over) */}
-        <div className="flex items-center gap-1" aria-label="Apoyo activo de Estrellita">
+        {/* Mission Shields (3 real attempts — losing all ends attempt with 0 stars) */}
+        <div className="flex items-center gap-1" aria-label={`Escudos restantes: ${shields}`}>
           {[0, 1, 2].map((i) => (
             <Shield
               key={i}
               className={`w-6 h-6 transition-transform ${
-                i < Math.max(1, shields) ? 'text-cyan-300 fill-cyan-400/30' : 'text-slate-700 scale-90'
+                i < shields ? 'text-cyan-300 fill-cyan-400/30' : 'text-slate-700 scale-90'
               }`}
             />
           ))}
@@ -1060,7 +1053,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             )}
           </span>
           <span className="text-amber-300 font-semibold tabular-nums inline-flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 fill-amber-300" /> +{starsEarned}
+            <Star className="w-3.5 h-3.5 fill-amber-300" /> {starsEarned > 0 ? '+1' : '0/1'}
           </span>
         </div>
 
@@ -1286,7 +1279,13 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             {/* MATH 2B: MENTAL MATH (fallback) */}
             {challenge.kind === 'math-mental' && (
               <div className="space-y-6">
-                <div className="text-center font-display text-4xl sm:text-5xl font-bold text-white tabular-nums py-4">
+                <div
+                  className={`text-center font-display font-bold text-white tabular-nums py-3 leading-snug ${
+                    challenge.prompt.length > 22
+                      ? 'text-xl sm:text-2xl max-w-xl mx-auto'
+                      : 'text-4xl sm:text-5xl'
+                  }`}
+                >
                   {challenge.prompt}
                 </div>
                 <div className="grid grid-cols-2 gap-3">

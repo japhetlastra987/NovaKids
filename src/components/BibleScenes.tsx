@@ -4,11 +4,14 @@ export type BibleSceneId =
   | 'creation'
   | 'eden'
   | 'noah'
+  | 'joseph'
+  | 'red_sea'
   | 'david'
   | 'daniel'
   | 'samaritan'
   | 'storm'
-  | 'lost_sheep';
+  | 'lost_sheep'
+  | 'armor';
 
 export const BibleSceneSVG: React.FC<{
   scene: BibleSceneId;
@@ -269,6 +272,110 @@ export const BibleSceneSVG: React.FC<{
           <circle cx="272" cy="134" r="7" fill="#f8fafc" opacity="0.9" />
           <circle cx="290" cy="136" r="7" fill="#f8fafc" opacity="0.9" />
           <circle cx="308" cy="132" r="7" fill="#f8fafc" opacity="0.9" />
+        </>
+      )}
+
+      {scene === 'joseph' && (
+        <>
+          <defs>
+            <linearGradient id="jsSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0f766e" />
+              <stop offset="60%" stopColor="#14b8a6" />
+              <stop offset="100%" stopColor="#fde68a" />
+            </linearGradient>
+          </defs>
+          <rect width="360" height="180" fill="url(#jsSky)" />
+          <circle cx="62" cy="48" r="22" fill="#fde047" />
+          {/* Distant golden wheat hills / pyramids */}
+          <polygon points="220,140 264,76 308,140" fill="#d97706" opacity="0.7" />
+          <polygon points="274,140 310,92 346,140" fill="#b45309" opacity="0.8" />
+          <path d="M0,136 Q90,118 180,138 T360,132 L360,180 L0,180 Z" fill="#ca8a04" />
+          {/* Joseph in colorful tunic forgiving his brothers */}
+          <circle cx="142" cy="108" r="11" fill="#fed7aa" />
+          <path d="M126,154 Q142,120 158,154 Z" fill="#3b82f6" />
+          <rect x="132" y="132" width="20" height="6" rx="3" fill="#facc15" />
+          <rect x="130" y="140" width="24" height="6" rx="3" fill="#fb7185" />
+          {/* Reconciled brother */}
+          <circle cx="184" cy="114" r="10" fill="#fed7aa" />
+          <path d="M170,154 Q184,124 198,154 Z" fill="#10b981" />
+          {/* Wheat sheaves representing provision */}
+          <rect x="64" y="120" width="6" height="32" rx="3" fill="#facc15" />
+          <rect x="74" y="114" width="6" height="38" rx="3" fill="#fde047" />
+          <rect x="84" y="122" width="6" height="30" rx="3" fill="#eab308" />
+          {/* Heart of forgiveness */}
+          <path
+            d="M163,88 C163,80 151,80 151,89 C151,97 163,104 163,104 C163,104 175,97 175,89 C175,80 163,80 163,88 Z"
+            fill="#fb7185"
+          />
+        </>
+      )}
+
+      {scene === 'red_sea' && (
+        <>
+          <defs>
+            <linearGradient id="rsSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="55%" stopColor="#0369a1" />
+              <stop offset="100%" stopColor="#7dd3fc" />
+            </linearGradient>
+          </defs>
+          <rect width="360" height="180" fill="url(#rsSky)" />
+          {/* Golden beam illuminating dry path */}
+          <polygon points="180,0 120,180 240,180" fill="#fef08a" opacity="0.22" />
+          {/* Left & right walls of parted sea */}
+          <path d="M0,44 Q72,30 122,74 L126,180 L0,180 Z" fill="#0284c7" />
+          <path d="M0,62 Q64,52 118,92 L122,180 L0,180 Z" fill="#0369a1" />
+          <path d="M360,44 Q288,30 238,74 L234,180 L360,180 Z" fill="#0284c7" />
+          <path d="M360,62 Q296,52 242,92 L238,180 L360,180 Z" fill="#0369a1" />
+          {/* Dry sandy path in the middle */}
+          <polygon points="148,86 212,86 244,180 116,180" fill="#fde68a" />
+          <polygon points="160,86 200,86 226,180 134,180" fill="#fcd34d" opacity="0.55" />
+          {/* Moses holding staff */}
+          <circle cx="176" cy="110" r="9.5" fill="#fed7aa" />
+          <path d="M164,152 Q176,122 188,152 Z" fill="#f8fafc" />
+          <line x1="194" y1="86" x2="194" y2="154" stroke="#78350f" strokeWidth="4" strokeLinecap="round" />
+          {/* Foam crests */}
+          <circle cx="118" cy="76" r="8" fill="#e0f2fe" opacity="0.85" />
+          <circle cx="242" cy="76" r="8" fill="#e0f2fe" opacity="0.85" />
+          <circle cx="180" cy="36" r="10" fill="#fef9c3" opacity="0.9" />
+        </>
+      )}
+
+      {scene === 'armor' && (
+        <>
+          <defs>
+            <linearGradient id="arSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0f172a" />
+              <stop offset="65%" stopColor="#1e3a8a" />
+              <stop offset="100%" stopColor="#3b82f6" />
+            </linearGradient>
+          </defs>
+          <rect width="360" height="180" fill="url(#arSky)" />
+          <circle cx="180" cy="86" r="64" fill="#38bdf8" opacity="0.16" />
+          <circle cx="180" cy="86" r="44" fill="#fde047" opacity="0.16" />
+          {/* Helmet of salvation */}
+          <path d="M158,64 Q180,32 202,64 L198,78 L162,78 Z" fill="#cbd5e1" stroke="#38bdf8" strokeWidth="2.5" />
+          <path d="M174,40 L186,40 L182,26 L178,26 Z" fill="#facc15" />
+          {/* Breastplate of righteousness */}
+          <path d="M152,82 L208,82 L202,136 L158,136 Z" fill="#e2e8f0" stroke="#facc15" strokeWidth="2.5" />
+          {/* Belt of truth */}
+          <rect x="156" y="118" width="48" height="11" rx="3" fill="#b45309" stroke="#fde047" strokeWidth="2" />
+          {/* Shield of faith */}
+          <path d="M88,68 L134,68 L134,108 Q111,134 88,108 Z" fill="#1d4ed8" stroke="#facc15" strokeWidth="3.5" />
+          <line x1="111" y1="78" x2="111" y2="112" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+          <line x1="97" y1="92" x2="125" y2="92" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+          {/* Sword of the Spirit (Word of God) */}
+          <rect x="248" y="48" width="8" height="62" rx="3" fill="#e0f2fe" />
+          <polygon points="248,48 256,48 252,32" fill="#ffffff" />
+          <rect x="236" y="108" width="32" height="7" rx="3" fill="#facc15" />
+          <rect x="248" y="115" width="8" height="18" rx="3" fill="#92400e" />
+          {/* Sparkles */}
+          <circle cx="64" cy="44" r="2.5" fill="#fde047" />
+          <circle cx="294" cy="52" r="2.5" fill="#38bdf8" />
+          <circle cx="288" cy="128" r="2" fill="#fef08a" />
+          {/* Sandals of peace */}
+          <rect x="148" y="148" width="24" height="10" rx="5" fill="#38bdf8" />
+          <rect x="188" y="148" width="24" height="10" rx="5" fill="#38bdf8" />
         </>
       )}
     </svg>

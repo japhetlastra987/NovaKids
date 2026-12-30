@@ -1,4 +1,4 @@
-import { GalaxyType, MissionMode, PLANET_CATALOG } from '../types';
+import { AgeStage, GalaxyType, MissionMode, PLANET_CATALOG } from '../types';
 import { IllustrationKey } from '../components/WordIllustration';
 import { BellNoteId, MusicalModeKey } from './audio';
 
@@ -556,6 +556,60 @@ export const MORAL_DILEMMAS: Array<{
       { text: 'Decir que solo mi idea sirve', good: false, emotionLabel: 'Desánimo', consequence: 'Tu amiga dejó de participar y el proyecto perdió brillo.', feedback: 'Las mejores aventuras se construyen juntos.' },
     ],
   },
+  {
+    value: 'Dominio propio',
+    planetId: 'moral_shield',
+    scene: (n) => `${n} estaba a punto de ganar un reto difícil, pero perdió en el último segundo y siente ganas de gritar y aventar el control.`,
+    options: [
+      { text: 'Respirar hondo tres veces, calmarme y aceptar el error', good: true, emotionLabel: 'Fortaleza', consequence: 'Lograste tranquilizarte y aprendiste qué mejorar para el próximo intento.', feedback: 'Dominar tu reacción te hace mucho más fuerte que ganar un juego.' },
+      { text: 'Gritar fuerte y culpar a los demás', good: false, emotionLabel: 'Enojo', consequence: 'El ambiente se puso tenso y seguiste sintiéndote mal.', feedback: 'El enojo sin control lastima; respirar devuelve la calma.' },
+    ],
+  },
+  {
+    value: 'Valentía',
+    planetId: 'moral_mirror',
+    scene: (n) => `Un grupo se está burlando de un niño tímido en el patio. Nadie dice nada. ¿Qué hace ${n}?`,
+    options: [
+      { text: 'Acercarme con respeto, defenderlo y avisar a un adulto si sigue', good: true, emotionLabel: 'Valentía', consequence: 'El niño dejó de sentirse solo y otros compañeros también apoyaron el respeto.', feedback: 'La valentía protege al débil aunque el grupo presione.' },
+      { text: 'Mirar para otro lado para no meterme en problemas', good: false, emotionLabel: 'Tristeza', consequence: 'Las burlas siguieron y el compañero pasó un día muy difícil.', feedback: 'Guardar silencio frente a la injusticia lastima.' },
+    ],
+  },
+  {
+    value: 'Gratitud',
+    planetId: 'moral_hug',
+    scene: (n) => `En casa prepararon comida con cariño, pero no es el platillo favorito de ${n}.`,
+    options: [
+      { text: 'Agradecer el esfuerzo y probarlo con buena actitud', good: true, emotionLabel: 'Gratitud', consequence: 'Tu familia sonrió al ver tu respeto y gratitud.', feedback: 'Dar gracias incluso en lo pequeño transforma el corazón.' },
+      { text: 'Quejarse en voz alta y rechazar el plato con enojo', good: false, emotionLabel: 'Desánimo', consequence: 'Quien cocinó con cariño se sintió triste y poco valorado.', feedback: 'La gratitud cuida a quienes nos sirven cada día.' },
+    ],
+  },
+  {
+    value: 'Obediencia',
+    planetId: 'moral_shield',
+    scene: (n) => `Papá pidió dejar los juegos al terminar el tiempo, justo cuando ${n} quiere empezar una partida más.`,
+    options: [
+      { text: 'Guardar el juego a la primera y cumplir lo acordado', good: true, emotionLabel: 'Paz', consequence: 'Tus padres confiaron aún más en tu palabra y responsabilidad.', feedback: 'Obedecer a tiempo demuestra madurez y dominio propio.' },
+      { text: 'Ignorar el aviso y seguir jugando a escondidas', good: false, emotionLabel: 'Duda', consequence: 'Se perdió la confianza y hubo consecuencias más largas.', feedback: 'Cumplir tu palabra fortalece el respeto en casa.' },
+    ],
+  },
+  {
+    value: 'Servicio',
+    planetId: 'moral_team',
+    scene: (n) => `${n} ve a su mamá cargando varias bolsas pesadas mientras sus hermanos ven televisión.`,
+    options: [
+      { text: 'Levantarme de inmediato y ayudar a cargar las bolsas', good: true, emotionLabel: 'Alegría', consequence: 'Terminaron rápido y mamá agradeció mucho tu iniciativa.', feedback: 'Servir sin que te lo pidan es amor en acción.' },
+      { text: 'Seguir sentado esperando que alguien más lo haga', good: false, emotionLabel: 'Indiferencia', consequence: 'Mamá se cansó sola y nadie aprovechó la oportunidad de ayudar.', feedback: 'Cada pequeño acto de servicio ilumina el hogar.' },
+    ],
+  },
+  {
+    value: 'Manejo del enojo',
+    planetId: 'moral_hug',
+    scene: (n) => `Un hermano tomó sin permiso los colores de ${n} y rompió una punta.`,
+    options: [
+      { text: 'Calmarme, decir con firmeza cómo me sentí y pedir respeto', good: true, emotionLabel: 'Paz', consequence: 'Tu hermano entendió el límite, pidió perdón y cuidaron juntos los colores.', feedback: 'Hablar firme pero con respeto resuelve mejor que gritar.' },
+      { text: 'Empujar a mi hermano y romper sus cosas en venganza', good: false, emotionLabel: 'Enojo', consequence: 'Terminaron los dos lastimados y con un problema más grande.', feedback: 'La venganza duplica el daño; la calma busca solución.' },
+    ],
+  },
 ];
 
 /* ==================== CHALLENGE GENERATOR (ANTI-REPETITION) ==================== */
@@ -567,7 +621,8 @@ export function generatePlanetChallenge(
   readHistory: number[] = [],
   moralHistory: number[] = [],
   planetProgress: Record<string, number> = {},
-  externalRecentIds: string[] = []
+  externalRecentIds: string[] = [],
+  ageStage: AgeStage = 'primaria_baja'
 ): Challenge {
   const seen = new Set([...recentExerciseIds, ...externalRecentIds]);
   const lastSig = recentExerciseIds[recentExerciseIds.length - 1];
@@ -584,27 +639,107 @@ export function generatePlanetChallenge(
 
   const id = `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-  /* ---------- GALAXIA NUMÉRICA (MONTESSORI + PATRONES PROCEDIMENTALES) ---------- */
+  /* ---------- GALAXIA NUMÉRICA (ESCALADA POR ETAPA 3–12 AÑOS) ---------- */
   if (area === 'math') {
-    // Occasional numeric pattern round across levels so kids build algebraic thinking!
+    // Multi-step math word problems & logic sequences for Primaria Alta (9–12 años)
+    if (ageStage === 'primaria_alta' && Math.random() < 0.45) {
+      const a = randInt(3, 8);
+      const b = randInt(4, 9);
+      const c = randInt(5, 18);
+      const wordProblems: Array<{ sig: string; prompt: string; ans: number; steps: string[] }> = [
+        {
+          sig: `wp1:${a}:${b}:${c}`,
+          prompt: `Una nave lleva ${a} cajas con ${b} cristales cada una. Si usa ${c} cristales, ¿cuántos quedan?`,
+          ans: Math.max(1, a * b - c),
+          steps: [`Multiplica ${a} × ${b} = ${a * b}.`, `Resta ${c}: ${a * b} − ${c} = ${a * b - c}.`, `Quedan ${a * b - c} cristales.`],
+        },
+        {
+          sig: `wp2:${a}:${b}:${c}`,
+          prompt: `En un ahorro diario juntas $${b} por ${a} días y además recibes $${c}. ¿Cuánto ahorras en total?`,
+          ans: a * b + c,
+          steps: [`Multiplica ${a} × ${b} = ${a * b}.`, `Suma $${c}: ${a * b} + ${c} = ${a * b + c}.`, `Total: $${a * b + c}.`],
+        },
+        {
+          sig: `wp3:${a}:${b}`,
+          prompt: `Si repartes ${a * b} semillas por igual en ${a} macetas y siembras 2 más en cada una, ¿cuántas hay por maceta?`,
+          ans: b + 2,
+          steps: [`Divide ${a * b} ÷ ${a} = ${b}.`, `Suma 2 a cada maceta: ${b} + 2 = ${b + 2}.`, `Hay ${b + 2} semillas por maceta.`],
+        },
+        {
+          sig: `wp4:${a}:${b}`,
+          prompt: `Un tren recorre ${b * 5} km cada hora. ¿Cuántos km avanza en ${a} horas?`,
+          ans: b * 5 * a,
+          steps: [`Velocidad: ${b * 5} km/h.`, `Multiplica ${b * 5} × ${a} = ${b * 5 * a}.`, `Avanza ${b * 5 * a} km.`],
+        },
+      ];
+      const validWps = wordProblems.filter((w) => w.ans > 0);
+      const picked = pickFresh(validWps, (w) => w.sig, externalRecentIds);
+      recordExerciseSignature(picked.sig);
+      return {
+        id,
+        area,
+        level: 5,
+        planetId: effectivePlanetId,
+        kind: 'math-mental',
+        prompt: picked.prompt,
+        options: makeNumericOptions(picked.ans, Math.max(8, Math.round(picked.ans * 0.25))),
+        answer: String(picked.ans),
+        tutorHint: 'Lee con calma y resuelve un paso a la vez antes de elegir.',
+        tutorSteps: picked.steps,
+      };
+    }
+
+    // Occasional numeric pattern round scaled by ageStage
     const allowPattern =
       mode === 'sun' ||
       mode === 'comet' ||
+      (ageStage === 'primaria_alta' && Math.random() < 0.35) ||
       (effectivePlanetId === 'math_mul' && Math.random() < 0.32) ||
       (effectivePlanetId === 'math_add' && Math.random() < 0.18);
 
     if (allowPattern) {
-      const steps = mode === 'comet' ? [2, 3, 4, 5, 10] : [2, 3, 5];
+      if (ageStage === 'primaria_alta' && Math.random() < 0.5) {
+        const multSeqs: Array<{ seq: Array<number | '?'>; ans: number; rule: string }> = [
+          { seq: [2, 4, 8, '?', 32], ans: 16, rule: 'Multiplica ×2 en cada salto' },
+          { seq: [3, 6, 12, 24, '?'], ans: 48, rule: 'Multiplica ×2 en cada salto' },
+          { seq: [1, 4, 9, '?', 25], ans: 16, rule: 'Son cuadrados: 1², 2², 3², 4², 5²' },
+          { seq: [100, 91, 82, '?', 64], ans: 73, rule: 'Resta 9 en cada salto' },
+          { seq: [5, 10, 20, '?', 80], ans: 40, rule: 'Se duplica en cada salto' },
+        ];
+        const picked = pickFresh(multSeqs, (s) => `advpat:${s.ans}:${s.seq[0]}`, externalRecentIds);
+        recordExerciseSignature(`advpat:${picked.ans}:${picked.seq[0]}`);
+        return {
+          id,
+          area,
+          level: 5,
+          planetId: effectivePlanetId,
+          kind: 'math-pattern',
+          prompt: 'Descubre la regla lógica y completa la serie',
+          patternSeq: picked.seq,
+          patternRule: picked.rule,
+          options: makeNumericOptions(picked.ans, Math.max(8, Math.round(picked.ans * 0.3))),
+          answer: String(picked.ans),
+          tutorHint: picked.rule,
+          tutorSteps: ['Compara cómo cambia cada par de números.', picked.rule, `La respuesta es ${picked.ans}.`],
+        };
+      }
+
+      const steps =
+        ageStage === 'inicial'
+          ? [1, 2]
+          : mode === 'comet'
+            ? [2, 3, 4, 5, 10]
+            : [2, 3, 5];
       let step = pick(steps);
-      let start = randInt(1, step === 10 ? 20 : 6);
+      let start = randInt(1, step === 10 ? 20 : ageStage === 'inicial' ? 4 : 6);
       let sig = `math-pat:${start}:${step}`;
       for (let t = 0; t < 8 && (seen.has(sig) || sig === lastSig); t++) {
         step = pick(steps);
-        start = randInt(1, step === 10 ? 20 : 9);
+        start = randInt(1, step === 10 ? 20 : ageStage === 'inicial' ? 5 : 9);
         sig = `math-pat:${start}:${step}`;
       }
       recordExerciseSignature(sig);
-      const missingIdx = pick([2, 3, 4]);
+      const missingIdx = pick(ageStage === 'inicial' ? [3, 4] : [2, 3, 4]);
       const full = [0, 1, 2, 3, 4].map((i) => start + i * step);
       const ans = full[missingIdx];
       const seq: Array<number | '?'> = full.map((v, i) => (i === missingIdx ? '?' : v));
@@ -791,6 +926,83 @@ export function generatePlanetChallenge(
 
   /* ---------- GALAXIA DE LAS LETRAS Y LA VOZ ---------- */
   if (area === 'reading') {
+    // Orthography, accents & reading inference for Primaria Alta (9–12 años)
+    if (ageStage === 'primaria_alta' && Math.random() < 0.5) {
+      const spellingPool: Array<{
+        sig: string;
+        text: string;
+        q: string;
+        o: string[];
+        a: string;
+        hint: string;
+      }> = [
+        {
+          sig: 'ort:aguda1',
+          text: 'Las palabras agudas llevan tilde cuando terminan en n, s o vocal.',
+          q: '¿Cuál palabra aguda está escrita correctamente con tilde?',
+          o: ['corazón', 'córazon', 'corazon'],
+          a: 'corazón',
+          hint: 'La fuerza de voz cae al final (-zón) y termina en n.',
+        },
+        {
+          sig: 'ort:esdrujula1',
+          text: 'Las palabras esdrújulas siempre llevan tilde en la antepenúltima sílaba.',
+          q: '¿Cuál opción lleva tilde correcta?',
+          o: ['brújula', 'brujula', 'brujúla'],
+          a: 'brújula',
+          hint: 'Separa en sílabas: brú-ju-la.',
+        },
+        {
+          sig: 'ort:grave1',
+          text: 'Las palabras graves llevan tilde cuando NO terminan en n, s ni vocal.',
+          q: '¿Cuál palabra grave necesita tilde?',
+          o: ['árbol', 'arbol', 'arból'],
+          a: 'árbol',
+          hint: 'Separa ár-bol: termina en l, por eso lleva tilde.',
+        },
+        {
+          sig: 'ort:diacritica1',
+          text: '«Él» lleva tilde cuando reemplaza el nombre de una persona.',
+          q: 'Completa bien: «___ estudió toda la tarde con disciplina.»',
+          o: ['Él', 'El', 'Al'],
+          a: 'Él',
+          hint: 'Se refiere a una persona, por eso «Él» lleva tilde.',
+        },
+        {
+          sig: 'ort:bv1',
+          text: 'Después de «m» siempre se escribe «b» (como en «también» y «sombra»).',
+          q: '¿Cuál palabra está bien escrita?',
+          o: ['responsable', 'responsavle', 'rezponsable'],
+          a: 'responsable',
+          hint: 'Las terminaciones -ble siempre se escriben con b.',
+        },
+        {
+          sig: 'ort:csz1',
+          text: 'El plural de palabras que terminan en «z» cambia la z por «c».',
+          q: '¿Cómo se escribe el plural de «luz»?',
+          o: ['luces', 'luzes', 'luses'],
+          a: 'luces',
+          hint: 'Z → ces: luz → luces, paz → paces.',
+        },
+      ];
+      const sp = pickFresh(spellingPool, (x) => x.sig, externalRecentIds);
+      recordExerciseSignature(sp.sig);
+      return {
+        id,
+        area,
+        level: 4,
+        planetId: effectivePlanetId,
+        kind: 'voice-karaoke',
+        prompt: 'Ortografía y acentos: elige la respuesta correcta',
+        readText: sp.text,
+        question: sp.q,
+        options: shuffle(sp.o),
+        answer: sp.a,
+        tutorHint: sp.hint,
+        tutorSteps: [sp.text, sp.hint, `La forma correcta es "${sp.a}".`],
+      };
+    }
+
     if (effectivePlanetId === 'read_puzzle') {
       const roll = Math.random();
       if (roll < 0.42) {
@@ -1202,9 +1414,10 @@ export function generateChallenge(
   level: number,
   playerName: string,
   readHistory: number[] = [],
-  moralHistory: number[] = []
+  moralHistory: number[] = [],
+  ageStage: AgeStage = 'primaria_baja'
 ): Challenge {
   const planets = PLANET_CATALOG[area];
   const pl = planets[Math.max(0, Math.min(planets.length - 1, level - 1))];
-  return generatePlanetChallenge(area, pl?.id, 'planet', playerName, readHistory, moralHistory);
+  return generatePlanetChallenge(area, pl?.id, 'planet', playerName, readHistory, moralHistory, {}, [], ageStage);
 }
