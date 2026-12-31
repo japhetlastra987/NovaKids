@@ -12,7 +12,90 @@ import {
   ZdpSkillRecord,
 } from '../types';
 
+import { KNOWLEDGE_CARDS } from '../lib/knowledgeCatalog';
+
 export const PROFILES_KEY = 'al_espacio_v2';
+export const CHURCH_QR_CODE = 'ALESPACIO-IGLESIA-FIEL';
+
+/** Strictly valid only on Wednesdays (3) and Sundays (0) */
+export function isChurchDay(date = new Date()): boolean {
+  const day = date.getDay();
+  return day === 0 || day === 3;
+}
+
+export function computeChurchWeeklyStreak(history: string[]): number {
+  if (!history || history.length === 0) return 0;
+  const uniqueWeeks = new Set(
+    history.map((d) => {
+      const dt = new Date(`${d}T12:00:00`);
+      if (Number.isNaN(dt.getTime())) return '';
+      const firstJan = new Date(dt.getFullYear(), 0, 1);
+      const days = Math.floor((dt.getTime() - firstJan.getTime()) / 86400000);
+      const week = Math.ceil((days + firstJan.getDay() + 1) / 7);
+      return `${dt.getFullYear()}-W${week}`;
+    }).filter(Boolean)
+  );
+  return uniqueWeeks.size;
+}
+
+export function recordTopicResult(
+  p: Profile,
+  topicKey: string,
+  label: string,
+  area: GalaxyType,
+  planetId: string | undefined,
+  correct: boolean
+): Profile {
+  const next = { ...(p.weakTopics || {}) };
+  const existing = next[topicKey];
+  if (!correct) {
+    next[topicKey] = {
+      label,
+      area,
+      planetId,
+      misses: (existing?.misses || 0) + 1,
+      streak: 0,
+    };
+  } else if (existing) {
+    const newStreak = (existing.streak || 0) + 1;
+    if (newStreak >= 3) {
+      delete next[topicKey];
+    } else {
+      next[topicKey] = { ...existing, streak: newStreak };
+    }
+  }
+  return { ...p, weakTopics: next };
+}
+
+export function getPriorityWeakTopic(p: Profile) {
+  const entries = Object.entries(p.weakTopics || {});
+  if (entries.length === 0) return null;
+  entries.sort((a, b) => b[1].misses - a[1].misses);
+  const [key, data] = entries[0];
+  return { key, ...data };
+}
+
+export function unlockKnowledgeForMission(
+  p: Profile,
+  galaxy: GalaxyType,
+  planetId?: string
+): Profile {
+  const set = new Set(p.unlockedKnowledgeIds || []);
+  KNOWLEDGE_CARDS.forEach((c) => {
+    if (c.alwaysUnlocked) set.add(c.id);
+    if (planetId && c.triggerPlanetId === planetId) set.add(c.id);
+    if (c.triggerGalaxy === galaxy && !c.triggerPlanetId) set.add(c.id);
+  });
+  return { ...p, unlockedKnowledgeIds: Array.from(set) };
+}
+
+export function unlockKnowledgeForBibleStory(p: Profile, storyId: string): Profile {
+  const set = new Set(p.unlockedKnowledgeIds || []);
+  KNOWLEDGE_CARDS.forEach((c) => {
+    if (c.triggerStoryId === storyId) set.add(c.id);
+  });
+  return { ...p, unlockedKnowledgeIds: Array.from(set) };
+}
 export const SETTINGS_KEY = 'al_espacio_settings_v1';
 export const BACKUP_BEFORE_MIGRATION_KEY = 'backup_before_migration';
 export const LEGACY_PROFILE_KEYS = [
@@ -213,6 +296,16 @@ export function createDefaultProfile(name: string): Profile {
       happiness: 85,
       fedCount: 0,
       lastCaredDate: today,
+      hunger: 80,
+      cleanliness: 85,
+      affection: 85,
+      wisdom: 10,
+      bondPoints: 0,
+      equippedPetSkin: undefined,
+      unlockedPetSkins: [],
+      wisdomVerses: [],
+      wisdomStories: [],
+      careActionsTotal: 0,
     },
     bibleProgress: {},
     bibleHistory: [],
@@ -226,6 +319,12 @@ export function createDefaultProfile(name: string): Profile {
     lastMoodCheckDate: undefined,
     unlockedSkins: [],
     equippedSkinId: undefined,
+    unlockedGarments: [],
+    weakTopics: {},
+    unlockedKnowledgeIds: ['sci_sun', 'bib_adam', 'mus_scale'],
+    lastChurchAttendanceDate: undefined,
+    churchAttendanceHistory: [],
+    churchWeeklyStreak: 0,
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
@@ -354,6 +453,37 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
             : 85,
           fedCount: Number.isFinite(raw.cosmicPet.fedCount) ? Math.max(0, Number(raw.cosmicPet.fedCount)) : 0,
           lastCaredDate: raw.cosmicPet.lastCaredDate || today,
+          hunger: Number.isFinite(raw.cosmicPet.hunger)
+            ? Math.max(0, Math.min(100, Number(raw.cosmicPet.hunger)))
+            : 80,
+          cleanliness: Number.isFinite(raw.cosmicPet.cleanliness)
+            ? Math.max(0, Math.min(100, Number(raw.cosmicPet.cleanliness)))
+            : 85,
+          affection: Number.isFinite(raw.cosmicPet.affection)
+            ? Math.max(0, Math.min(100, Number(raw.cosmicPet.affection)))
+            : 85,
+          wisdom: Number.isFinite(raw.cosmicPet.wisdom)
+            ? Math.max(0, Math.min(100, Number(raw.cosmicPet.wisdom)))
+            : 10,
+          bondPoints: Number.isFinite(raw.cosmicPet.bondPoints)
+            ? Math.max(0, Number(raw.cosmicPet.bondPoints))
+            : 0,
+          equippedPetSkin:
+            typeof raw.cosmicPet.equippedPetSkin === 'string'
+              ? raw.cosmicPet.equippedPetSkin
+              : undefined,
+          unlockedPetSkins: Array.isArray(raw.cosmicPet.unlockedPetSkins)
+            ? Array.from(new Set(raw.cosmicPet.unlockedPetSkins))
+            : [],
+          wisdomVerses: Array.isArray(raw.cosmicPet.wisdomVerses)
+            ? raw.cosmicPet.wisdomVerses.slice(-40)
+            : [],
+          wisdomStories: Array.isArray(raw.cosmicPet.wisdomStories)
+            ? raw.cosmicPet.wisdomStories.slice(-40)
+            : [],
+          careActionsTotal: Number.isFinite(raw.cosmicPet.careActionsTotal)
+            ? Math.max(0, Number(raw.cosmicPet.careActionsTotal))
+            : Number(raw.cosmicPet.fedCount || 0),
         }
       : base.cosmicPet,
     bibleProgress: raw.bibleProgress && typeof raw.bibleProgress === 'object' ? raw.bibleProgress : {},
@@ -373,7 +503,11 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     arcadeUnlockedTodayByParent:
       raw.lastStudyDate === today ? Boolean(raw.arcadeUnlockedTodayByParent) : false,
     ageStage:
-      raw.ageStage === 'inicial' || raw.ageStage === 'primaria_baja' || raw.ageStage === 'primaria_alta'
+      raw.ageStage === 'bebes' ||
+      raw.ageStage === 'inicial' ||
+      raw.ageStage === 'primaria_baja' ||
+      raw.ageStage === 'primaria_alta' ||
+      raw.ageStage === 'adolescentes'
         ? raw.ageStage
         : 'primaria_baja',
     lastMoodCheckDate:
@@ -382,6 +516,23 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
         : raw.dailyEmotion?.date,
     unlockedSkins: Array.isArray(raw.unlockedSkins) ? Array.from(new Set(raw.unlockedSkins)) : [],
     equippedSkinId: typeof raw.equippedSkinId === 'string' ? raw.equippedSkinId : undefined,
+    unlockedGarments: Array.isArray(raw.unlockedGarments)
+      ? Array.from(new Set(raw.unlockedGarments))
+      : [],
+    weakTopics: raw.weakTopics && typeof raw.weakTopics === 'object' ? raw.weakTopics : {},
+    unlockedKnowledgeIds: Array.from(
+      new Set(['sci_sun', 'bib_adam', 'mus_scale', ...(raw.unlockedKnowledgeIds || [])])
+    ),
+    lastChurchAttendanceDate:
+      typeof raw.lastChurchAttendanceDate === 'string' && raw.lastChurchAttendanceDate
+        ? raw.lastChurchAttendanceDate
+        : undefined,
+    churchAttendanceHistory: Array.isArray(raw.churchAttendanceHistory)
+      ? Array.from(new Set(raw.churchAttendanceHistory)).sort()
+      : [],
+    churchWeeklyStreak: computeChurchWeeklyStreak(
+      Array.isArray(raw.churchAttendanceHistory) ? raw.churchAttendanceHistory : []
+    ),
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 
@@ -585,7 +736,11 @@ export function loadProfiles(): Profile[] {
           p.dailyGoalRequired === undefined ||
           p.arcadeSecondsRemaining === undefined ||
           p.ageStage === undefined ||
-          p.unlockedSkins === undefined
+          p.unlockedSkins === undefined ||
+          p.unlockedGarments === undefined ||
+          p.weakTopics === undefined ||
+          p.unlockedKnowledgeIds === undefined ||
+          p.churchAttendanceHistory === undefined
       );
 
     if (needsMigration) {

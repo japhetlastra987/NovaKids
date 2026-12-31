@@ -10,6 +10,7 @@ import {
   sfxBad,
   sfxPop,
   sfxTap,
+  unlockAudioContext,
 } from '../lib/audio';
 import { BellCharacterSVG } from './MusicalBells';
 
@@ -121,11 +122,15 @@ export const EchoBellsGame: React.FC<{
               <button
                 key={b.id}
                 type="button"
-                onClick={() => handleTap(b.id)}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  unlockAudioContext();
+                  handleTap(b.id);
+                }}
                 disabled={playing}
                 aria-label={`Campanita ${b.id}`}
                 style={{ paddingBottom: `${stepPx}px` }}
-                className="flex flex-col items-center justify-end gap-1 transition active:scale-95 focus:outline-none min-h-[48px]"
+                className="flex flex-col items-center justify-end gap-1 transition active:scale-95 focus:outline-none min-h-[48px] touch-manipulation select-none"
               >
                 <BellCharacterSVG note={b.id} size={46} active={active} singing={active} />
                 <span
@@ -278,9 +283,13 @@ export const MagicGlueGame: React.FC<{
             <button
               key={noteId}
               type="button"
-              onClick={() => handleToggle(noteId)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                unlockAudioContext();
+                handleToggle(noteId);
+              }}
               aria-label={`Nota ${noteId}`}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 w-[66px] h-[66px] rounded-full border-3 flex flex-col items-center justify-center font-display font-extrabold text-white transition active:scale-90 ${
+              className={`absolute -translate-x-1/2 -translate-y-1/2 w-[66px] h-[66px] rounded-full border-3 flex flex-col items-center justify-center font-display font-extrabold text-white transition active:scale-90 touch-manipulation select-none ${
                 isPicked ? 'scale-110 ring-4 ring-white/40' : 'hover:scale-105'
               } ${isFriend && !isPicked ? 'animate-pulse' : ''}`}
               style={{
@@ -415,8 +424,12 @@ export const TensionHomeGame: React.FC<{
             <button
               key={noteId}
               type="button"
-              onClick={() => handleResolve(noteId)}
-              className="min-h-[88px] rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 font-display font-extrabold text-white transition active:scale-95"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                unlockAudioContext();
+                handleResolve(noteId);
+              }}
+              className="min-h-[88px] rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 font-display font-extrabold text-white transition active:scale-95 touch-manipulation select-none"
               style={{
                 borderColor: def.lightColor,
                 backgroundColor: `${def.color}28`,

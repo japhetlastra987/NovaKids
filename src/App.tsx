@@ -28,6 +28,7 @@ import {
   syncDailyFuel,
   todayKey,
   touchDailyStreak,
+  unlockKnowledgeForMission,
 } from './lib/storage';
 import { setSfxEnabled, sfxOk } from './lib/audio';
 import {
@@ -36,6 +37,7 @@ import {
   subscribeVoicesChanged,
   syncAgeStageForSpeech,
   syncSpeechSettings,
+  unlockSpeechEngine,
 } from './lib/speech';
 import { estrellitaGreeting } from './lib/dialogues';
 import { TopHud } from './components/TopHud';
@@ -64,6 +66,10 @@ import { DuoTeamScreen } from './screens/DuoTeamScreen';
 import { BibleStoriesScreen } from './screens/BibleStoriesScreen';
 import { PeaceCornerScreen } from './screens/PeaceCornerScreen';
 import { ScienceScreen } from './screens/ScienceScreen';
+import { BitacoraScreen } from './screens/BitacoraScreen';
+import { PetSanctuaryScreen } from './screens/PetSanctuaryScreen';
+import { ChurchAttendanceScreen } from './screens/ChurchAttendanceScreen';
+import { ActiveBreakModal } from './components/ActiveBreakModal';
 import { PianoTilesGame } from './components/PianoTilesGame';
 import { appendDiscovery } from './lib/storage';
 import { VISUAL_ASSETS } from './lib/visualAssets';
@@ -84,6 +90,8 @@ export default function App() {
   const [raceBonus, setRaceBonus] = useState(false);
   const [sessionMode, setSessionMode] = useState<SessionMode>('home');
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+  const [activeStudySec, setActiveStudySec] = useState(0);
+  const [showActiveBreak, setShowActiveBreak] = useState(false);
 
   const activeProfile = profiles.find((p) => p.id === activeId) || null;
 
@@ -111,7 +119,14 @@ export default function App() {
 
   useEffect(() => subscribeVoicesChanged(setVoices), []);
 
-  // Adapt speech pacing automatically to active explorer's ageStage (3-12 years)
+  // Prime Web Speech API on first user gesture so narration works reliably on mobile & desktop
+  useEffect(() => {
+    const unlock = () => unlockSpeechEngine();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+
+  // Adapt speech pacing automatically to active explorer's ageStage (0–13+ años)
   useEffect(() => {
     syncAgeStageForSpeech(activeProfile?.ageStage || 'primaria_baja');
   }, [activeProfile?.ageStage]);
@@ -158,6 +173,7 @@ export default function App() {
             : p
         )
       );
+      setActiveStudySec((s) => s + 10);
     }, 10000);
     return () => window.clearInterval(id);
   }, [activeId, screen]);
@@ -302,16 +318,24 @@ export default function App() {
             450
           );
         }
-        return {
-          ...fueled,
-          stars: fueled.stars + outcome.starsEarned,
-          missionsCompleted: (fueled.missionsCompleted || 0) + 1,
-          goldenRuns: (fueled.goldenRuns || 0) + (outcome.goldenAchieved ? 1 : 0),
-          rescuesCompleted: (fueled.rescuesCompleted || 0) + (outcome.fromRescue ? 1 : 0),
-        };
+        return unlockKnowledgeForMission(
+          {
+            ...fueled,
+            stars: fueled.stars + outcome.starsEarned,
+            missionsCompleted: (fueled.missionsCompleted || 0) + 1,
+            goldenRuns: (fueled.goldenRuns || 0) + (outcome.goldenAchieved ? 1 : 0),
+            rescuesCompleted: (fueled.rescuesCompleted || 0) + (outcome.fromRescue ? 1 : 0),
+          },
+          missionType,
+          missionPlanetId
+        );
       });
     }
     setScreen('result');
+    // Estación de Recarga Física: trigger after 15 continuous active minutes right when mission finishes
+    if (activeStudySec >= 900) {
+      setShowActiveBreak(true);
+    }
   };
 
   const dailyLimitSec = settings.dailyLimitMinutes > 0 ? settings.dailyLimitMinutes * 60 : null;
@@ -401,7 +425,10 @@ export default function App() {
       screen === 'music_tiles' ||
       screen === 'bible' ||
       screen === 'peace' ||
-      screen === 'science');
+      screen === 'science' ||
+      screen === 'bitacora' ||
+      screen === 'pet_sanctuary' ||
+      screen === 'church_qr');
 
   return (
     <div className="cockpit-bg relative min-h-dvh text-slate-100">
@@ -545,6 +572,23 @@ export default function App() {
             notify('¡Ganaste +1 estrella de ciencia!', 'ok');
           }}
         />
+      ) : screen === 'bitacora' ? (
+        <BitacoraScreen profile={activeProfile} onBack={() => setScreen('hub')} />
+      ) : screen === 'pet_sanctuary' ? (
+        <PetSanctuaryScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onOpenBible={() => setScreen('bible')}
+          onBack={() => setScreen('hub')}
+          onNotify={notify}
+        />
+      ) : screen === 'church_qr' ? (
+        <ChurchAttendanceScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => setScreen('hub')}
+          onNotify={notify}
+        />
       ) : screen === 'galaxy' ? (
         <GalaxyMapScreen
           profile={activeProfile}
@@ -628,6 +672,7 @@ export default function App() {
         <HangarScreen
           profile={activeProfile}
           onUpdateProfile={updateActiveProfile}
+          onOpenPetSanctuary={() => setScreen('pet_sanctuary')}
           onNotify={notify}
         />
       ) : screen === 'badges' ? (
@@ -721,7 +766,10 @@ export default function App() {
             screen === 'music_tiles' ||
             screen === 'bible' ||
             screen === 'peace' ||
-            screen === 'science'
+            screen === 'science' ||
+            screen === 'bitacora' ||
+            screen === 'pet_sanctuary' ||
+            screen === 'church_qr'
               ? 'hub'
               : screen
           }
@@ -771,6 +819,16 @@ export default function App() {
               `Gracias por contarme que te sientes ${em.label.toLowerCase()}, ${activeProfile.name}. ¡Estoy contigo hoy!`
             );
             notify(`Emoción de hoy registrada: ${em.label}.`, 'ok');
+          }}
+        />
+      )}
+
+      {showActiveBreak && activeProfile && (
+        <ActiveBreakModal
+          childName={activeProfile.name}
+          onContinue={() => {
+            setShowActiveBreak(false);
+            setActiveStudySec(0);
           }}
         />
       )}

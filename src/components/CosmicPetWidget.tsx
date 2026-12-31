@@ -49,8 +49,57 @@ export const CosmicPetSVG: React.FC<{
   stage: PetStage;
   size?: number;
   jumping?: boolean;
-}> = ({ stage, size = 96, jumping = false }) => {
+  petSkin?: string;
+  bathing?: boolean;
+}> = ({ stage, size = 96, jumping = false, petSkin, bathing = false }) => {
   const uid = useId().replace(/:/g, '');
+
+  const skinOverlay = (
+    <>
+      {petSkin === 'pet_cape' && (
+        <path d="M22,58 L10,94 Q55,104 100,94 L88,58 Z" fill="#ef4444" stroke="#facc15" strokeWidth="2.5" opacity="0.9" />
+      )}
+      {petSkin === 'pet_explorer' && (
+        <g>
+          <rect x="28" y="76" width="54" height="16" rx="7" fill="#10b981" stroke="#fef9c3" strokeWidth="2" />
+          <polygon points="44,76 55,88 66,76" fill="#facc15" />
+        </g>
+      )}
+      {petSkin === 'pet_scarf' && (
+        <g>
+          <path d="M28,74 Q55,86 82,74" fill="none" stroke="#f472b6" strokeWidth="9" strokeLinecap="round" />
+          <path d="M68,78 L78,96 L65,94 Z" fill="#ec4899" stroke="#fef08a" strokeWidth="1.2" />
+        </g>
+      )}
+      {petSkin === 'pet_collar' && (
+        <g>
+          <path d="M30,77 Q55,88 80,77" fill="none" stroke="#facc15" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="55" cy="86" r="5.5" fill="#38bdf8" stroke="#fef08a" strokeWidth="1.8" />
+        </g>
+      )}
+      {petSkin === 'pet_helmet' && (
+        <circle cx="55" cy="56" r="39" fill="#bae6fd" fillOpacity="0.18" stroke="#e0f2fe" strokeWidth="3" />
+      )}
+      {petSkin === 'pet_crown' && (
+        <polygon
+          points="36,34 40,14 55,25 70,14 74,34"
+          fill="#fde047"
+          stroke="#ffffff"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      )}
+      {bathing && (
+        <g>
+          <circle cx="22" cy="36" r="9" fill="#bae6fd" fillOpacity="0.55" stroke="#ffffff" strokeWidth="1.6" />
+          <circle cx="88" cy="34" r="11" fill="#e0f2fe" fillOpacity="0.55" stroke="#ffffff" strokeWidth="1.6" />
+          <circle cx="30" cy="84" r="7" fill="#bae6fd" fillOpacity="0.6" stroke="#ffffff" strokeWidth="1.4" />
+          <circle cx="84" cy="80" r="8" fill="#e0f2fe" fillOpacity="0.58" stroke="#ffffff" strokeWidth="1.4" />
+          <circle cx="56" cy="20" r="6" fill="#ffffff" fillOpacity="0.65" />
+        </g>
+      )}
+    </>
+  );
 
   if (stage === 'egg') {
     return (
@@ -62,12 +111,15 @@ export const CosmicPetSVG: React.FC<{
             <stop offset="100%" stopColor="#1d4ed8" />
           </radialGradient>
         </defs>
+        {petSkin === 'pet_cape' && (
+          <path d="M26,56 L12,96 Q55,104 98,96 L84,56 Z" fill="#ef4444" stroke="#facc15" strokeWidth="2.5" />
+        )}
         <ellipse cx="55" cy="60" rx="29" ry="36" fill={`url(#pet-egg-${uid})`} stroke="#e0f2fe" strokeWidth="2.5" />
-        {/* Cracks & star glow */}
         <path d="M36,52 L48,60 L43,72 L56,64 L66,73 L64,58 L76,52" fill="none" stroke="#fde047" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
           <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite" />
         </path>
         <circle cx="44" cy="40" r="5" fill="#ffffff" opacity="0.45" />
+        {skinOverlay}
       </svg>
     );
   }
@@ -82,25 +134,24 @@ export const CosmicPetSVG: React.FC<{
             <stop offset="100%" stopColor="#0284c7" />
           </radialGradient>
         </defs>
-        {/* Little glowing ears */}
+        {petSkin === 'pet_cape' && (
+          <path d="M22,58 L10,94 Q55,104 100,94 L88,58 Z" fill="#ef4444" stroke="#facc15" strokeWidth="2.5" />
+        )}
         <polygon points="34,42 26,18 48,34" fill="#fde047" />
         <polygon points="76,42 84,18 62,34" fill="#fde047" />
-        {/* Soft baby star body */}
         <ellipse cx="55" cy="62" rx="30" ry="27" fill={`url(#pet-baby-${uid})`} stroke="#e0f2fe" strokeWidth="2.5" />
-        {/* Big cute eyes */}
         <circle cx="43" cy="58" r="6" fill="#0f172a" />
         <circle cx="41" cy="56" r="2.2" fill="#ffffff" />
         <circle cx="67" cy="58" r="6" fill="#0f172a" />
         <circle cx="65" cy="56" r="2.2" fill="#ffffff" />
-        {/* Rosy cheeks & smile */}
         <ellipse cx="35" cy="67" rx="5" ry="3" fill="#fb7185" opacity="0.6" />
         <ellipse cx="75" cy="67" rx="5" ry="3" fill="#fb7185" opacity="0.6" />
         <path d="M47,69 Q55,76 63,69" fill="none" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" />
+        {skinOverlay}
       </svg>
     );
   }
 
-  // Guardian Stage
   return (
     <svg width={size} height={size} viewBox="0 0 110 110" className={jumping ? 'anim-jump' : 'anim-float'} aria-hidden="true">
       <defs>
@@ -110,21 +161,20 @@ export const CosmicPetSVG: React.FC<{
           <stop offset="100%" stopColor="#4c1d95" />
         </radialGradient>
       </defs>
-      {/* Majestic golden wings */}
+      {petSkin === 'pet_cape' && (
+        <path d="M22,58 L10,94 Q55,104 100,94 L88,58 Z" fill="#ef4444" stroke="#facc15" strokeWidth="2.5" />
+      )}
       <path d="M26,56 Q4,30 14,18 Q28,30 34,48 Z" fill="#fde047" stroke="#fef9c3" strokeWidth="1.5" />
       <path d="M84,56 Q106,30 96,18 Q82,30 76,48 Z" fill="#fde047" stroke="#fef9c3" strokeWidth="1.5" />
-      {/* Halo crown */}
       <ellipse cx="55" cy="22" rx="18" ry="5" fill="none" stroke="#fde047" strokeWidth="3" />
-      {/* Guardian body */}
       <ellipse cx="55" cy="62" rx="31" ry="29" fill={`url(#pet-guard-${uid})`} stroke="#fde047" strokeWidth="2.8" />
-      {/* Star gem chest */}
       <path d="M55,74 L58,80 L64,81 L59,85 L60,91 L55,88 L50,91 L51,85 L46,81 L52,80 Z" fill="#fef08a" />
-      {/* Wise joyful eyes */}
       <circle cx="43" cy="56" r="5.5" fill="#0f172a" />
       <circle cx="41.5" cy="54.5" r="2" fill="#ffffff" />
       <circle cx="67" cy="56" r="5.5" fill="#0f172a" />
       <circle cx="65.5" cy="54.5" r="2" fill="#ffffff" />
       <path d="M46,66 Q55,73 64,66" fill="none" stroke="#fef9c3" strokeWidth="3" strokeLinecap="round" />
+      {skinOverlay}
     </svg>
   );
 };

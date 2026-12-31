@@ -545,3 +545,63 @@ html.calm-sensory .animate-spin {
 html.calm-sensory * {
   box-shadow: none !important;
 }
+
+/* ==================== ESCENAS BÍBLICAS ANIMADAS ==================== */
+@keyframes sceneTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+@keyframes sceneRayGlow {
+  0%, 100% { opacity: 0.16; }
+  50% { opacity: 0.34; }
+}
+
+@keyframes sceneDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(8px); }
+}
+
+@keyframes sceneWave {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-10px); }
+}
+
+@keyframes sceneBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes sceneRain {
+  0% { transform: translateY(-10px); opacity: 0.15; }
+  50% { opacity: 0.55; }
+  100% { transform: translateY(14px); opacity: 0.15; }
+}
+
+.scene-twinkle { transform-box: fill-box; transform-origin: center; animation: sceneTwinkle 3.2s ease-in-out infinite; }
+.scene-ray { animation: sceneRayGlow 4.4s ease-in-out infinite; }
+.scene-drift { animation: sceneDrift 9s ease-in-out infinite; }
+.scene-wave { animation: sceneWave 5.2s ease-in-out infinite; }
+.scene-bob { animation: sceneBob 3.8s ease-in-out infinite; }
+.scene-rain { animation: sceneRain 2.1s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-twinkle,
+  .scene-ray,
+  .scene-drift,
+  .scene-wave,
+  .scene-bob,
+  .scene-rain {
+    animation: none !important;
+  }
+}
+
+html.calm-sensory .scene-twinkle,
+html.calm-sensory .scene-ray,
+html.calm-sensory .scene-drift,
+html.calm-sensory .scene-wave,
+html.calm-sensory .scene-bob,
+html.calm-sensory .scene-rain {
+  animation: none !important;
+}
+

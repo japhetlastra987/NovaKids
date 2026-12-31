@@ -1,28 +1,67 @@
 import React, { useState } from 'react';
-import { Check, Lock, Rocket, Sparkles, Star, User } from 'lucide-react';
+import { Check, Heart, Lock, Rocket, Shirt, Sparkles, Star, User } from 'lucide-react';
 import { AVATAR_CATALOG, AvatarConfig, Profile, SHIP_CATALOG, ShipConfig, SkinRarity } from '../types';
 import { AvatarSVG, HoloPedestal, ShipSVG, getTrailColors } from '../components/VectorArt';
 import { CosmicPetCareCard } from '../components/CosmicPetWidget';
 import { SpaceSkinSVG } from '../components/SkinArt';
 import { RARITY_META, SPACE_SKINS_CATALOG, SpaceSkinDef, getSkinById } from '../lib/skinsCatalog';
+import {
+  EXTENDED_COLORS,
+  GARMENT_CATALOG,
+  GARMENT_SLOT_META,
+  GarmentDef,
+  GarmentSlot,
+  HAIR_COLORS,
+  SKIN_TONE_COLORS,
+} from '../lib/wardrobeCatalog';
 import { sfxBad, sfxOk, sfxTap } from '../lib/audio';
 
 interface HangarScreenProps {
   profile: Profile;
   onUpdateProfile: (updater: (p: Profile) => Profile) => void;
+  onOpenPetSanctuary?: () => void;
   onNotify: (msg: string, tone?: 'ok' | 'warn') => void;
 }
 
 export const HangarScreen: React.FC<HangarScreenProps> = ({
   profile,
   onUpdateProfile,
+  onOpenPetSanctuary,
   onNotify,
 }) => {
-  const [tab, setTab] = useState<'skins' | 'avatar' | 'ship'>('skins');
+  const [tab, setTab] = useState<'skins' | 'vestidor' | 'avatar' | 'ship'>('skins');
   const [rarityFilter, setRarityFilter] = useState<'all' | SkinRarity>('all');
+  const [garmentSlot, setGarmentSlot] = useState<GarmentSlot>('hat');
 
   const unlockedSkinSet = new Set(profile.unlockedSkins || []);
+  const unlockedGarmentSet = new Set(profile.unlockedGarments || []);
   const equippedSkin = getSkinById(profile.equippedSkinId);
+
+  const handlePickGarment = (g: GarmentDef) => {
+    const unlocked = unlockedGarmentSet.has(g.id);
+    const currentInSlot = profile.avatar[g.slot];
+    if (!unlocked) {
+      if (profile.stars < g.cost) {
+        sfxBad();
+        onNotify(`Te faltan ${g.cost - profile.stars} estrellas para "${g.label}".`, 'warn');
+        return;
+      }
+      sfxOk();
+      onUpdateProfile((p) => ({
+        ...p,
+        stars: Math.max(0, p.stars - g.cost),
+        unlockedGarments: Array.from(new Set([...(p.unlockedGarments || []), g.id])),
+        avatar: { ...p.avatar, [g.slot]: g.id },
+      }));
+      onNotify(`¡Prenda desbloqueada y equipada: ${g.label}!`, 'ok');
+      return;
+    }
+    sfxTap();
+    onUpdateProfile((p) => ({
+      ...p,
+      avatar: { ...p.avatar, [g.slot]: currentInSlot === g.id ? undefined : g.id },
+    }));
+  };
 
   const visibleSkins =
     rarityFilter === 'all'
@@ -186,6 +225,20 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
             type="button"
             onClick={() => {
               sfxTap();
+              setTab('vestidor');
+            }}
+            className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+              tab === 'vestidor'
+                ? 'bg-pink-400/25 border border-pink-300/75 text-white'
+                : 'border border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            <Shirt className="w-4 h-4 text-pink-300" /> Vestidor
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
               setTab('avatar');
             }}
             className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
@@ -227,13 +280,16 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
           </div>
 
           <div className="flex flex-col items-center my-1">
-            <div className="relative z-10 anim-float -mb-7">
-              {tab === 'skins' && equippedSkin ? (
-                <SpaceSkinSVG skin={equippedSkin} size={172} />
-              ) : tab === 'ship' ? (
+            <div className="relative z-10 anim-float -mb-7 flex items-end gap-2">
+              {tab === 'ship' ? (
                 <ShipSVG ship={profile.ship} size={200} />
               ) : (
                 <AvatarSVG avatar={profile.avatar} size={172} mood="happy" />
+              )}
+              {tab === 'skins' && equippedSkin && (
+                <div className="w-16 h-16 rounded-2xl border border-amber-300/50 bg-[#08132d]/85 p-1 flex items-center justify-center mb-6">
+                  <SpaceSkinSVG skin={equippedSkin} size={52} />
+                </div>
               )}
             </div>
             <HoloPedestal color={equippedSkin?.primary || profile.avatar.color || '#22d3ee'} size={186} />
@@ -255,10 +311,25 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
           <p className="mt-3 text-xs text-slate-300/90 max-w-xs leading-relaxed">
             {tab === 'skins'
               ? `Tienes ${unlockedSkinSet.size} de 30 skins. Cada misión completa otorga 1 estrella: ahorra con constancia para alcanzar los Épicos y Legendarios.`
-              : tab === 'avatar'
-                ? 'Tus skins y estelas aparecen en Carreras Lunares, Geometry Dash, Tetris y Memorama.'
-                : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
+              : tab === 'vestidor'
+                ? 'Combina 16+ colores, sombreros, gafas, camisetas y pantalones encima de tu skin favorita.'
+                : tab === 'avatar'
+                  ? 'Tus skins y estelas aparecen en Carreras Lunares, Geometry Dash, Tetris y Memorama.'
+                  : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
           </p>
+
+          {onOpenPetSanctuary && (
+            <button
+              type="button"
+              onClick={() => {
+                sfxTap();
+                onOpenPetSanctuary();
+              }}
+              className="mt-3 w-full min-h-[44px] rounded-xl holo-btn-cyan text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            >
+              <Heart className="w-4 h-4" /> Abrir Santuario de Mascotas
+            </button>
+          )}
 
           <div className="w-full mt-4 text-left">
             <CosmicPetCareCard profile={profile} onUpdateProfile={onUpdateProfile} />
@@ -395,6 +466,166 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          ) : tab === 'vestidor' ? (
+            <div className="space-y-4">
+              {/* 18-Color Palette for Suit */}
+              <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-3">
+                <h2 className="font-display text-base font-bold text-white">
+                  1. Paleta de traje ({EXTENDED_COLORS.length} colores)
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {EXTENDED_COLORS.map((col) => {
+                    const active = profile.avatar.color === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        onClick={() => pickAvatarPart('color', col.id, 0)}
+                        title={col.label}
+                        className={`w-9 h-9 rounded-full border-2 transition active:scale-90 ${
+                          active ? 'border-white scale-110 ring-2 ring-cyan-300' : 'border-white/25'
+                        }`}
+                        style={{ backgroundColor: col.id }}
+                        aria-label={`Color de traje ${col.label}`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Accent / Hair / Skin Tone */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="holo-panel rounded-2xl p-4 space-y-2.5">
+                  <h3 className="font-display text-sm font-bold text-white">Detalles</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EXTENDED_COLORS.slice(0, 12).map((col) => {
+                      const active = profile.avatar.accentColor === col.id;
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          onClick={() => pickAvatarPart('accentColor', col.id, 0)}
+                          className={`w-7 h-7 rounded-full border-2 ${active ? 'border-white scale-110' : 'border-white/20'}`}
+                          style={{ backgroundColor: col.id }}
+                          aria-label={`Detalle ${col.label}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="holo-panel rounded-2xl p-4 space-y-2.5">
+                  <h3 className="font-display text-sm font-bold text-white">Cabello</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HAIR_COLORS.map((col) => {
+                      const active = profile.avatar.hairColor === col.id;
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          onClick={() => pickAvatarPart('hairColor', col.id, 0)}
+                          className={`w-7 h-7 rounded-full border-2 ${active ? 'border-white scale-110' : 'border-white/20'}`}
+                          style={{ backgroundColor: col.id }}
+                          aria-label={`Cabello ${col.label}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="holo-panel rounded-2xl p-4 space-y-2.5">
+                  <h3 className="font-display text-sm font-bold text-white">Tono de piel</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SKIN_TONE_COLORS.map((col) => {
+                      const active = profile.avatar.skinTone === col.id;
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          onClick={() => pickAvatarPart('skinTone', col.id, 0)}
+                          className={`w-7 h-7 rounded-full border-2 ${active ? 'border-white scale-110' : 'border-white/20'}`}
+                          style={{ backgroundColor: col.id }}
+                          aria-label={`Piel ${col.label}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Independent Combinable Garments (15–85★) */}
+              <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-base font-bold text-white">
+                    2. Prendas combinables (15–85★)
+                  </h2>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['hat', 'glasses', 'shirt', 'pants'] as GarmentSlot[]).map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => {
+                          sfxTap();
+                          setGarmentSlot(slot);
+                        }}
+                        className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold transition ${
+                          garmentSlot === slot
+                            ? 'border-pink-300 bg-pink-400/22 text-white'
+                            : 'border-sky-300/20 bg-[#08132e]/80 text-slate-300'
+                        }`}
+                      >
+                        {GARMENT_SLOT_META[slot].shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {GARMENT_CATALOG.filter((g) => g.slot === garmentSlot).map((g) => {
+                    const unlocked = unlockedGarmentSet.has(g.id);
+                    const active = profile.avatar[g.slot] === g.id;
+                    const canAfford = profile.stars >= g.cost;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => handlePickGarment(g)}
+                        className={`rounded-2xl border p-3 text-left flex items-center gap-3 transition active:scale-[0.98] ${
+                          active
+                            ? 'border-pink-300 bg-pink-400/18'
+                            : unlocked
+                              ? 'border-emerald-300/40 bg-[#0a1a3d]/80'
+                              : 'border-slate-700 bg-[#071026]/80 hover:border-cyan-300/45'
+                        }`}
+                      >
+                        <div className="w-16 h-16 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-center shrink-0">
+                          <AvatarSVG avatar={{ ...profile.avatar, [g.slot]: g.id, pet: 'none' }} size={56} />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="font-display text-sm font-bold text-white leading-tight">
+                            {g.label}
+                          </div>
+                          <div className="text-[11px] text-slate-300">{g.desc}</div>
+                          {active ? (
+                            <span className="text-xs font-bold text-pink-200 inline-flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Puesta (toca para quitar)
+                            </span>
+                          ) : unlocked ? (
+                            <span className="text-xs font-semibold text-emerald-300">Desbloqueada</span>
+                          ) : (
+                            <span
+                              className={`text-xs font-bold inline-flex items-center gap-1 tabular-nums ${
+                                canAfford ? 'text-emerald-300' : 'text-amber-300'
+                              }`}
+                            >
+                              <Lock className="w-3 h-3" /> {g.cost} estrellas
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : tab === 'avatar' ? (

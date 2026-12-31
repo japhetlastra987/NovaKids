@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Bell,
+  BookMarked,
   BookOpen,
   Clock,
   Compass,
@@ -14,6 +15,7 @@ import {
   Music,
   Palette,
   Piano,
+  QrCode,
   Rocket,
   Sigma,
   Sparkles,
@@ -192,16 +194,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               <HoloPedestal color={profile.avatar.color || '#22d3ee'} size={156} />
             </button>
 
-            {/* Evolving Cosmic Pet Pill */}
+            {/* Evolving Cosmic Pet Pill -> Pet Sanctuary */}
             <button
               type="button"
               onClick={() => {
                 sfxTap();
-                onOpenHangar();
+                onOpenScreen('pet_sanctuary');
               }}
               className="mt-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-300/35 bg-[#091532]/85 hover:border-cyan-300/70 transition"
             >
-              <CosmicPetSVG stage={petInfo.stage} size={24} />
+              <CosmicPetSVG stage={petInfo.stage} size={24} petSkin={profile.cosmicPet?.equippedPetSkin} />
               <span className="text-xs font-bold text-white">{petInfo.label}</span>
               <span className="w-12 h-1.5 rounded-full bg-slate-900 overflow-hidden">
                 <span
@@ -362,6 +364,33 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               >
                 <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
                 En Equipo
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('church_qr');
+                }}
+                className="min-h-[44px] px-2.5 rounded-xl border border-amber-300/45 bg-amber-500/15 hover:bg-amber-500/25 text-[11px] font-bold text-amber-100 inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+              >
+                <QrCode className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span className="truncate">
+                  Iglesia QR ({profile.churchAttendanceHistory?.length || 0} · {profile.churchWeeklyStreak || 0}s)
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  onOpenScreen('bitacora');
+                }}
+                className="min-h-[44px] px-2.5 rounded-xl border border-cyan-300/40 bg-cyan-500/14 hover:bg-cyan-500/24 text-[11px] font-bold text-cyan-100 inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+              >
+                <BookMarked className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span className="truncate">Bitácora</span>
               </button>
             </div>
           </div>
@@ -750,7 +779,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     type="button"
                     onClick={() => {
                       sfxTap();
-                      onOpenHangar();
+                      onOpenScreen('pet_sanctuary');
                     }}
                     className="w-full min-h-[40px] px-3 rounded-xl border border-violet-300/35 bg-violet-500/14 hover:bg-violet-500/24 text-left text-xs font-semibold text-violet-50 inline-flex items-center gap-2 transition active:scale-[0.98]"
                   >

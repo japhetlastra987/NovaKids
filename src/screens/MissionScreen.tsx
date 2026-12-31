@@ -53,7 +53,7 @@ import {
   estrellitaSocraticHint,
 } from '../lib/dialogues';
 import { SOCIAL_MICRO_SCENES, WONDER_BY_GALAXY } from '../lib/humanistContent';
-import { appendDiscovery, appendTodayActivity, recordEmotion } from '../lib/storage';
+import { appendDiscovery, appendTodayActivity, recordEmotion, recordTopicResult } from '../lib/storage';
 import {
   ScaffoldLayer,
   appendSessionTelemetry,
@@ -189,6 +189,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const [scaffoldLayer, setScaffoldLayer] = useState<ScaffoldLayer>(0);
   const [unlockedHintSteps, setUnlockedHintSteps] = useState<number[]>([0]);
   const [gritFlowerBanner, setGritFlowerBanner] = useState(false);
+  const [impulseLocked, setImpulseLocked] = useState(false);
+  const [pendingVariant, setPendingVariant] = useState(false);
   const sessionStartRef = useRef(Date.now());
   const sessionMissesRef = useRef(0);
   const maxScaffoldRef = useRef<ScaffoldLayer>(0);
@@ -429,7 +431,15 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       );
 
       if (zdpRes.gritAwarded) gritNow = true;
-      return zdpRes.nextProfile;
+      const topicKey = challenge.planetId || planetId || `${type}_lv${activeLevelRef.current}`;
+      return recordTopicResult(
+        zdpRes.nextProfile,
+        topicKey,
+        displayTitle,
+        type,
+        challenge.planetId || planetId,
+        correct
+      );
     });
 
     if (gritNow) {
@@ -499,6 +509,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         (sessionCorrectRef.current / Math.max(1, sessionAttemptsRef.current)) * 100
       );
 
+      if (pendingVariant) {
+        setPendingVariant(false);
+        spawnChallenge();
+        return;
+      }
+
       if (step >= TOTAL_STEPS) {
         finishedRef.current = true;
         setStarsEarned(1);
@@ -525,10 +541,27 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const handleWrong = (customMsg?: string) => {
     const elapsed = (Date.now() - startedAtRef.current) / 1000;
+    const isImpulsive = elapsed < 1.5;
+
+    if (isImpulsive) {
+      setImpulseLocked(true);
+      const calmWarn = 'Respira profundo, comandante. Lee con atención antes de responder';
+      setFeedback({ text: calmWarn, good: false });
+      sfxSoftHint();
+      speakText(calmWarn);
+      window.setTimeout(() => {
+        setImpulseLocked(false);
+        setFeedback((prev) => (prev?.text === calmWarn ? null : prev));
+        startedAtRef.current = Date.now();
+      }, 3000);
+      return;
+    }
+
     responseTimesRef.current.push(elapsed);
     sessionAttemptsRef.current += 1;
     sessionMissesRef.current += 1;
     hadMissOnCurrentRef.current = true;
+    setPendingVariant(true);
     topicMissesRef.current += 1;
     const layer = getScaffoldLayer(topicMissesRef.current);
     setScaffoldLayer(layer);
@@ -554,27 +587,25 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
 
     const socraticBase = estrellitaSocraticHint(profile.name);
-    const msg = customMsg ? `${socraticBase} ${customMsg}` : socraticBase;
-    setTutorMessage(msg);
+    const hintText = customMsg
+      ? `${socraticBase} ${customMsg} Luego resolverás una variante parecida.`
+      : `${socraticBase} Luego resolverás una variante parecida para asegurar tu aprendizaje.`;
+    setTutorMessage(hintText);
 
-    if (layer >= 2) {
-      setMode('tutor');
-      speakText(`Tómate un respiro, ${profile.name}. Revisa la pista y vuelve a intentarlo.`);
-    } else {
-      setMode('tutor');
-      speakText(msg);
-    }
+    setMode('tutor');
+    speakText(
+      layer >= 2
+        ? `Tómate un respiro, ${profile.name}. Revisa la pista y vuelve a intentarlo.`
+        : hintText
+    );
   };
 
   const resumeFromTutor = () => {
     sfxTap();
     setShowMiniGame(false);
     setMode('warmup');
-    if (scaffoldLayer === 1 || scaffoldLayer === 2) {
-      // Retry the same concept gently so the child can autocorrect and earn gritScore!
-      startedAtRef.current = Date.now();
-      return;
-    }
+    startedAtRef.current = Date.now();
+    // Always spawn a fresh variant of the same concept after reviewing the explanation
     spawnChallenge();
   };
 
@@ -1248,7 +1279,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             </div>
           </div>
         ) : (
-          <div className="anim-pop-in space-y-3">
+          <div className="relative anim-pop-in space-y-3">
+            {impulseLocked && (
+              <div
+                role="alert"
+                className="rounded-2xl border-2 border-cyan-300/70 bg-cyan-950/90 px-4 py-3 text-center text-sm font-bold text-cyan-100 shadow-lg"
+              >
+                Respira profundo, comandante. Lee con atención antes de responder
+              </div>
+            )}
+            <div className={impulseLocked ? 'pointer-events-none opacity-45 select-none space-y-3' : 'space-y-3'}>
             <VisualDemoCue kind={challenge.kind} />
             {/* MATH 1: IMÁN DE ASTEROIDES Y ESTRELLAS */}
             {challenge.kind === 'math-count-crystals' && (
@@ -1942,6 +1982,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
                 onMistake={(tip) => handleWrong(tip)}
               />
             )}
+            </div>
           </div>
         )}
       </section>

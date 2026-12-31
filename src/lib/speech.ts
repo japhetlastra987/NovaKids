@@ -222,14 +222,6 @@ function getPhrasePitch(phrase: string, idx: number): number {
   return idx % 2 === 0 ? 1.03 : 1.0;
 }
 
-function getPauseMs(phrase: string): number {
-  if (phrase.endsWith('?')) return 340;
-  if (phrase.endsWith('!')) return 300;
-  if (phrase.endsWith('...')) return 360;
-  if (phrase.endsWith(',')) return 190;
-  return 260;
-}
-
 function base64ToBlobUrl(b64: string, mime = 'audio/mp3'): string {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
@@ -335,6 +327,21 @@ async function tryFetchNeuralAudio(text: string, rate: number): Promise<string |
   return null;
 }
 
+// Keep strong references to active utterances so Chromium/Safari GC never cuts speech silently
+const activeUtteranceRefs = new Set<SpeechSynthesisUtterance>();
+
+export function unlockSpeechEngine() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    getSpanishVoices();
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+  } catch {
+    // ignore
+  }
+}
+
 function speakLocalProsody(
   clean: string,
   rate: number,
@@ -345,7 +352,24 @@ function speakLocalProsody(
     if (speechId === activeSpeechId) onDone?.();
     return;
   }
-  const phrases = splitIntoPhrases(clean);
+
+  // Group into larger natural chunks (~240 chars max) instead of tiny micro-utterances
+  // so mobile browsers never drop subsequent chunks due to gesture expiry.
+  const rawSentences = splitIntoPhrases(clean);
+  const chunks: string[] = [];
+  let buf = '';
+  for (const s of rawSentences) {
+    if (!buf) {
+      buf = s;
+    } else if (buf.length + 1 + s.length <= 240) {
+      buf = `${buf} ${s}`;
+    } else {
+      chunks.push(buf);
+      buf = s;
+    }
+  }
+  if (buf) chunks.push(buf);
+
   const chosen = getPreferredVoice();
   let index = 0;
 
@@ -354,47 +378,88 @@ function speakLocalProsody(
     onDone?.();
   };
 
-  const speakNext = () => {
+  const speakChunk = () => {
     if (speechId !== activeSpeechId) return;
-    if (index >= phrases.length) {
+    if (index >= chunks.length) {
       finishAll();
       return;
     }
-    const chunk = phrases[index];
+    const chunk = chunks[index];
     const pitch = getPhrasePitch(chunk, index);
-    const pauseMs = getPauseMs(chunk);
     index++;
 
     try {
+      // Unstick Chromium / Android / Safari paused speech queue before speaking
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
       const u = new SpeechSynthesisUtterance(chunk);
       u.lang = chosen?.lang || 'es-MX';
       u.rate = rate;
       u.pitch = pitch;
+      u.volume = 1;
       if (chosen) u.voice = chosen;
 
-      const finish = () => {
+      let handled = false;
+      const doneOne = () => {
+        if (handled) return;
+        handled = true;
+        activeUtteranceRefs.delete(u);
         if (speechId !== activeSpeechId) return;
-        if (index < phrases.length) {
-          queueTimer = window.setTimeout(speakNext, pauseMs);
+        if (index < chunks.length) {
+          queueTimer = window.setTimeout(speakChunk, 120);
         } else {
           finishAll();
         }
       };
 
-      u.onend = finish;
-      u.onerror = finish;
+      u.onend = doneOne;
+      u.onerror = () => {
+        // One gentle retry if canceled/interrupted wasn't requested by us
+        if (speechId === activeSpeechId && !handled) {
+          activeUtteranceRefs.delete(u);
+          handled = true;
+          if (index < chunks.length) {
+            queueTimer = window.setTimeout(speakChunk, 100);
+          } else {
+            finishAll();
+          }
+        }
+      };
+
+      activeUtteranceRefs.add(u);
       window.speechSynthesis.speak(u);
+
+      // Extra Chromium kick in case the engine froze in paused state after speak()
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
     } catch {
       finishAll();
     }
   };
 
-  speakNext();
+  speakChunk();
 }
 
 export function speakText(raw: string, overrideRate?: number, onDone?: () => void) {
-  // Always cancel any ongoing or queued utterance immediately before starting a new one
-  cancelSpeech();
+  const synth =
+    typeof window !== 'undefined' && 'speechSynthesis' in window
+      ? window.speechSynthesis
+      : null;
+  const wasBusy = Boolean(synth && (synth.speaking || synth.pending));
+  const hasAudio = Boolean(activeAudioEl);
+
+  // Stop previous playback cleanly; avoid calling synth.cancel() on an idle engine
+  // so mobile/Chromium browsers never drop the new utterance silently.
+  activeUtteranceRefs.clear();
+  if (wasBusy || hasAudio || queueTimer !== null) {
+    cancelSpeech();
+  } else {
+    speakGeneration++;
+    activeSpeechId++;
+  }
 
   if (typeof window === 'undefined') {
     onDone?.();
@@ -449,7 +514,16 @@ export function speakText(raw: string, overrideRate?: number, onDone?: () => voi
     return;
   }
 
-  speakLocalProsody(clean, rate, mySpeechId, onDone);
+  // Avoid Chromium bug where cancel() + synchronous speak() drops the new utterance silently.
+  // When idle, call synchronously to preserve direct user-gesture unlock on iOS/Android.
+  if (wasBusy) {
+    queueTimer = window.setTimeout(() => {
+      if (mySpeechId !== activeSpeechId || myGen !== speakGeneration) return;
+      speakLocalProsody(clean, rate, mySpeechId, onDone);
+    }, 60);
+  } else {
+    speakLocalProsody(clean, rate, mySpeechId, onDone);
+  }
 }
 
 /**

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   AGE_STAGE_META,
+  AGE_STAGE_ORDER,
   AgeStage,
   EMOTION_DEFS,
   GALAXY_META,
@@ -26,6 +27,7 @@ import {
 } from '../types';
 import { AvatarSVG, EmotionMonsterSVG, HoloPedestal } from '../components/VectorArt';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { PrintableChurchQR } from '../components/PrintableChurchQR';
 import { formatVoiceLabel, speakText } from '../lib/speech';
 import { sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
 import { buildFaberMazlishBridge, getZdpSummary } from '../lib/pedagogyEngine';
@@ -444,10 +446,10 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
 
             <div className="space-y-2.5 pb-3 border-b border-emerald-300/20">
               <div className="text-sm font-bold text-white">
-                Etapa de edad y dificultad (3 a 12 años)
+                Etapa de edad y dificultad (0 a 13+ años)
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(['inicial', 'primaria_baja', 'primaria_alta'] as AgeStage[]).map((stage) => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                {AGE_STAGE_ORDER.map((stage) => {
                   const meta = AGE_STAGE_META[stage];
                   const active = (profile.ageStage || 'primaria_baja') === stage;
                   return (
@@ -737,6 +739,9 @@ export const ParentsScreen: React.FC<ParentsScreenProps> = ({
           </section>
         </div>
       </div>
+
+      {/* Printable QR Generator for Church Attendance */}
+      <PrintableChurchQR onNotify={onNotify} />
 
       {/* ZDP & Galería Espacial */}
       {(zdp.skills.length > 0 || (profile.savedDrawings && profile.savedDrawings.length > 0)) && (

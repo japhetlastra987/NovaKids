@@ -1,6 +1,12 @@
 import React, { useId, useState } from 'react';
 import { Volume2 } from 'lucide-react';
-import { BELL_NOTES, BellNoteId, playBellNote } from '../lib/audio';
+import {
+  BELL_NOTES,
+  BellNoteId,
+  playBellNote,
+  testBellSound,
+  unlockAudioContext,
+} from '../lib/audio';
 
 export const BellCharacterSVG: React.FC<{
   note: BellNoteId;
@@ -103,9 +109,11 @@ export const FreeBellPiano: React.FC<{
   onPlayNote?: (note: BellNoteId) => void;
 }> = ({ compact = false, onPlayNote }) => {
   const [ringing, setRinging] = useState<BellNoteId | null>(null);
+  const [tested, setTested] = useState(false);
 
   const ring = (note: BellNoteId) => {
-    playBellNote(note, 0.8);
+    unlockAudioContext();
+    playBellNote(note, 0.85);
     setRinging(note);
     onPlayNote?.(note);
     window.setTimeout(() => {
@@ -113,18 +121,34 @@ export const FreeBellPiano: React.FC<{
     }, 360);
   };
 
+  const handleTest = () => {
+    testBellSound();
+    setTested(true);
+    setRinging('DO');
+    window.setTimeout(() => setRinging('MI'), 140);
+    window.setTimeout(() => setRinging('SOL'), 280);
+    window.setTimeout(() => setRinging(null), 680);
+  };
+
   return (
     <div className="rounded-3xl holo-panel-music holo-brackets p-3.5 sm:p-5 space-y-3">
       {!compact && (
-        <div className="flex items-center justify-between text-xs px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
           <span className="font-bold text-cyan-200 inline-flex items-center gap-1.5">
             <Volume2 className="w-4 h-4 text-amber-300" /> Piano de Campanitas Libre
           </span>
-          <span className="text-slate-400">¡Toca para escucharlas!</span>
+          <button
+            type="button"
+            onPointerDown={handleTest}
+            className="min-h-[34px] px-3 rounded-xl border border-amber-300/45 bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 font-bold text-[11px] inline-flex items-center gap-1.5 touch-manipulation"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            {tested ? 'Sonido probado' : 'Probar sonido'}
+          </button>
         </div>
       )}
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-2 items-end pt-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2 items-end pt-2 select-none">
         {BELL_NOTES.map((b, idx) => {
           const isLit = ringing === b.id;
           // Staircase elevation: DO low -> SI high
@@ -133,9 +157,12 @@ export const FreeBellPiano: React.FC<{
             <button
               key={b.id}
               type="button"
-              onClick={() => ring(b.id)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                ring(b.id);
+              }}
               style={{ paddingBottom: `${padBottom}px` }}
-              className="flex flex-col items-center gap-1 focus:outline-none active:scale-90 transition-transform"
+              className="flex flex-col items-center gap-1 focus:outline-none active:scale-90 transition-transform touch-manipulation select-none"
               aria-label={`Tocar campanita ${b.id}`}
             >
               <BellCharacterSVG note={b.id} size={compact ? 42 : 62} singing={isLit} />
@@ -149,6 +176,21 @@ export const FreeBellPiano: React.FC<{
           );
         })}
       </div>
+
+      {!compact && (
+        <div className="rounded-xl border border-cyan-300/25 bg-[#07112a]/75 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+          <span>
+            Si no escuchas las campanitas en iPad/iPhone, verifica que el interruptor lateral de silencio esté desactivado y toca aquí para probar sonido.
+          </span>
+          <button
+            type="button"
+            onPointerDown={handleTest}
+            className="text-amber-300 font-bold underline underline-offset-2 touch-manipulation shrink-0"
+          >
+            Probar ahora
+          </button>
+        </div>
+      )}
     </div>
   );
 };

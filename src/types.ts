@@ -4,20 +4,36 @@ export type GameType = 'dash' | 'tetris' | 'mem' | 'race' | 'tiles';
 export type WorldId = 'interior' | 'mind' | 'ethics' | 'world';
 export type SessionMode = 'home' | 'music' | 'sunday';
 export type EmotionKey = 'alegria' | 'calma' | 'tristeza' | 'enojo' | 'miedo' | 'frustracion';
-export type AgeStage = 'inicial' | 'primaria_baja' | 'primaria_alta';
+export type AgeStage = 'bebes' | 'inicial' | 'primaria_baja' | 'primaria_alta' | 'adolescentes';
 export type SkinRarity = 'basico' | 'avanzado' | 'epico' | 'legendario';
 export type SkinKind = 'traje' | 'casco' | 'nave' | 'mascota';
+
+export const AGE_STAGE_ORDER: AgeStage[] = [
+  'bebes',
+  'inicial',
+  'primaria_baja',
+  'primaria_alta',
+  'adolescentes',
+];
 
 export const AGE_STAGE_META: Record<
   AgeStage,
   { id: AgeStage; label: string; shortLabel: string; range: string; speechRate: number; desc: string }
 > = {
+  bebes: {
+    id: 'bebes',
+    label: 'Bebés (0–2 años)',
+    shortLabel: '0–2 años',
+    range: '0–2',
+    speechRate: 0.82,
+    desc: 'Modo 100% visual y sensorial: ilustraciones grandes, sonidos suaves y frases breves al tocar.',
+  },
   inicial: {
     id: 'inicial',
     label: 'Inicial (3–5 años)',
     shortLabel: '3–5 años',
     range: '3–5',
-    speechRate: 0.85,
+    speechRate: 0.86,
     desc: 'Retos visuales, conteo, sílabas iniciales y voz pausada.',
   },
   primaria_baja: {
@@ -33,8 +49,16 @@ export const AGE_STAGE_META: Record<
     label: 'Primaria Alta (9–12 años)',
     shortLabel: '9–12 años',
     range: '9–12',
-    speechRate: 1.04,
+    speechRate: 1.02,
     desc: 'Problemas de varios pasos, lógica, ortografía, acentos y discernimiento.',
+  },
+  adolescentes: {
+    id: 'adolescentes',
+    label: 'Adolescentes (13+ años)',
+    shortLabel: '13+ años',
+    range: '13+',
+    speechRate: 1.05,
+    desc: 'Contexto teológico profundo, preguntas de reflexión crítica y aplicación práctica.',
   },
 };
 
@@ -136,6 +160,17 @@ export interface CosmicPetState {
   happiness: number; // 0..100
   fedCount: number;
   lastCaredDate: string;
+  // Expanded Sanctuary stats (backward-compatible)
+  hunger?: number; // 0..100 (100 = well fed)
+  cleanliness?: number; // 0..100 (100 = sparkling clean)
+  affection?: number; // 0..100
+  wisdom?: number; // 0..100
+  bondPoints?: number; // Vínculo y Amor
+  equippedPetSkin?: string; // e.g. 'pet_helmet', 'pet_cape'
+  unlockedPetSkins?: string[];
+  wisdomVerses?: Array<{ storyId: string; ref: string; verse: string; date: string }>;
+  wisdomStories?: Array<{ storyId: string; title: string; date: string }>;
+  careActionsTotal?: number;
 }
 
 export interface GratitudeEntry {
@@ -204,7 +239,10 @@ export type AppScreen =
   | 'music_tiles'
   | 'bible'
   | 'peace'
-  | 'science';
+  | 'science'
+  | 'bitacora'
+  | 'pet_sanctuary'
+  | 'church_qr';
 
 export type AvatarShape =
   | 'astro'
@@ -235,6 +273,14 @@ export interface AvatarConfig {
   acc: 'none' | 'antenna' | 'crown' | 'wings' | 'halo';
   pet: AvatarPet;
   trail?: AvatarTrail;
+  // Modular wardrobe (optional & combinable)
+  accentColor?: string;
+  hairColor?: string;
+  skinTone?: string;
+  hat?: string; // 'none' | 'hat_cap' | 'hat_crown' | 'hat_explorer' | 'hat_aviator' | 'hat_halo'
+  glasses?: string; // 'none' | 'gl_science' | 'gl_holo' | 'gl_sun' | 'gl_monocle'
+  shirt?: string; // 'none' | 'sh_stars' | 'sh_captain' | 'sh_royal' | 'sh_galaxy'
+  pants?: string; // 'none' | 'pt_astro' | 'pt_cargo' | 'pt_boots'
 }
 
 export interface ShipConfig {
@@ -328,6 +374,19 @@ export interface Profile {
   lastMoodCheckDate?: string; // YYYY-MM-DD
   unlockedSkins?: string[];
   equippedSkinId?: string;
+  // Modular wardrobe unlocked garments
+  unlockedGarments?: string[];
+  // Active learning weak-topic review queue (requires 3 consecutive correct answers to clear)
+  weakTopics?: Record<
+    string,
+    { label: string; area: GalaxyType; planetId?: string; misses: number; streak: number }
+  >;
+  // Bitácora Galáctica (collectible knowledge cards)
+  unlockedKnowledgeIds?: string[];
+  // Church QR Attendance (Wednesdays & Sundays)
+  lastChurchAttendanceDate?: string; // YYYY-MM-DD
+  churchAttendanceHistory?: string[]; // sorted YYYY-MM-DD[]
+  churchWeeklyStreak?: number;
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -995,6 +1054,34 @@ export const BADGE_DEFS: BadgeDef[] = [
     icon: 'star',
     color: '#f472b6',
     check: (p) => PLANET_CATALOG.music.some((pl) => (p.planetProgress[pl.id] || 0) >= 100),
+  },
+  {
+    id: 'good_shepherd',
+    title: 'Buen Pastor',
+    desc: 'Cuida a tu mascota 3 veces con esfuerzo',
+    category: 'heroismo',
+    icon: 'heart',
+    color: '#34d399',
+    check: (p) => (p.cosmicPet?.careActionsTotal || 0) >= 3 || (p.cosmicPet?.fedCount || 0) >= 3,
+  },
+  {
+    id: 'generous_heart',
+    title: 'Corazón Generoso',
+    desc: 'Acumula 20 puntos de Vínculo y Amor con tu mascota',
+    category: 'heroismo',
+    icon: 'heart',
+    color: '#fb7185',
+    check: (p) => (p.cosmicPet?.bondPoints || 0) >= 20,
+  },
+  {
+    id: 'faithful_teacher',
+    title: 'Maestro Fiel',
+    desc: 'Enseña 2 versículos o historias a tu mascota',
+    category: 'maestria',
+    icon: 'book',
+    color: '#facc15',
+    check: (p) =>
+      (p.cosmicPet?.wisdomVerses?.length || 0) + (p.cosmicPet?.wisdomStories?.length || 0) >= 2,
   },
 ];
 

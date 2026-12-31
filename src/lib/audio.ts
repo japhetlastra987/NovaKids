@@ -1,17 +1,25 @@
 let ctx: AudioContext | null = null;
 let sfxEnabled = true;
+let unlockBound = false;
 
 export function setSfxEnabled(val: boolean) {
   sfxEnabled = val;
 }
 
-function getCtx(): AudioContext | null {
+function getACConstructor(): (typeof AudioContext) | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    AudioContext?: typeof AudioContext;
+    webkitAudioContext?: typeof AudioContext;
+  };
+  return w.AudioContext || w.webkitAudioContext || null;
+}
+
+export function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   try {
     if (!ctx) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC = getACConstructor();
       if (AC) ctx = new AC();
     }
     if (ctx && ctx.state === 'suspended') {
@@ -21,6 +29,59 @@ function getCtx(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Unlocks Web Audio on iOS Safari (iPad/iPhone) and Android Chrome by resuming
+ * the singleton AudioContext and playing a silent 1-frame buffer inside a gesture.
+ */
+export function unlockAudioContext(): AudioContext | null {
+  const ac = getAudioCtx();
+  if (!ac) return null;
+  try {
+    if (ac.state === 'suspended') {
+      ac.resume().catch(() => {});
+    }
+    const buffer = ac.createBuffer(1, 1, 22050);
+    const src = ac.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ac.destination);
+    src.start(0);
+  } catch {
+    // Ignore restricted device errors
+  }
+  return ac;
+}
+
+function bindGlobalAudioUnlock() {
+  if (typeof window === 'undefined' || unlockBound) return;
+  unlockBound = true;
+  const handler = () => {
+    const ac = unlockAudioContext();
+    if (ac && ac.state === 'running') {
+      window.removeEventListener('pointerdown', handler, true);
+      window.removeEventListener('touchstart', handler, true);
+    }
+  };
+  window.addEventListener('pointerdown', handler, { capture: true, passive: true });
+  window.addEventListener('touchstart', handler, { capture: true, passive: true });
+}
+
+bindGlobalAudioUnlock();
+
+function getCtx(): AudioContext | null {
+  bindGlobalAudioUnlock();
+  return getAudioCtx();
+}
+
+export function testBellSound() {
+  unlockAudioContext();
+  const prev = sfxEnabled;
+  sfxEnabled = true;
+  playBellNote('DO', 0.45, 0);
+  playBellNote('MI', 0.45, 0.14);
+  playBellNote('SOL', 0.7, 0.28);
+  sfxEnabled = prev;
 }
 
 export function playTone(
@@ -39,12 +100,13 @@ export function playTone(
     const gain = ac.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(volume, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    gain.gain.setValueAtTime(0.0008, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
     osc.connect(gain);
     gain.connect(ac.destination);
     osc.start(start);
-    osc.stop(start + duration);
+    osc.stop(start + duration + 0.02);
   } catch {
     // Ignore audio errors on restricted devices
   }

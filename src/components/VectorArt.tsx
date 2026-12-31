@@ -25,6 +25,9 @@ export const AvatarSVG: React.FC<{
   const rawId = useId();
   const uid = rawId.replace(/:/g, '');
   const c = mood === 'gold' ? '#facc15' : avatar.color || '#22d3ee';
+  const accent = avatar.accentColor || '#facc15';
+  const hairCol = avatar.hairColor || '';
+  const skinCol = avatar.skinTone || '';
   const trailColors = getTrailColors(avatar.trail);
   const trailMain = trailColors[0] || c;
 
@@ -147,15 +150,63 @@ export const AvatarSVG: React.FC<{
           strokeWidth={avatar.shape === 'wizard' ? '2.2' : '1.4'}
           strokeOpacity={avatar.shape === 'wizard' ? '0.95' : '0.45'}
         />
-        {avatar.shape === 'wizard' ? (
+        {avatar.shirt === 'sh_stars' ? (
+          <g>
+            <rect x="38" y="92" width="56" height="19" rx="9" fill="#1e3a8a" stroke="#fde047" strokeWidth="1.2" />
+            <circle cx="52" cy="100" r="2" fill="#fde047" />
+            <circle cx="66" cy="98" r="2.6" fill="#fef9c3" />
+            <circle cx="80" cy="101" r="1.8" fill="#fde047" />
+            <line x1="52" y1="100" x2="66" y2="98" stroke="#fde047" strokeWidth="0.9" opacity="0.7" />
+            <line x1="66" y1="98" x2="80" y2="101" stroke="#fde047" strokeWidth="0.9" opacity="0.7" />
+          </g>
+        ) : avatar.shirt === 'sh_galaxy' ? (
+          <g>
+            <rect x="38" y="92" width="56" height="19" rx="9" fill="#5b21b6" stroke="#f472b6" strokeWidth="1.4" />
+            <path d="M40,103 Q66,95 92,103" fill="none" stroke="#f472b6" strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="66" cy="101" r="2.2" fill="#fef08a" />
+          </g>
+        ) : avatar.shirt === 'sh_captain' ? (
+          <g>
+            <rect x="38" y="92" width="56" height="19" rx="9" fill="#0f766e" stroke="#facc15" strokeWidth="1.5" />
+            <rect x="61" y="92" width="10" height="19" fill="#facc15" opacity="0.9" />
+            <circle cx="52" cy="100" r="3" fill="#fde047" />
+          </g>
+        ) : avatar.shirt === 'sh_royal' ? (
+          <g>
+            <rect x="38" y="92" width="56" height="19" rx="9" fill="#f8fafc" stroke="#f59e0b" strokeWidth="2" />
+            <path d="M66,94 L68.4,98.6 L73.5,99.3 L69.8,102.9 L70.6,108 L66,105.5 L61.4,108 L62.2,102.9 L58.5,99.3 L63.6,98.6 Z" fill="#f59e0b" />
+          </g>
+        ) : avatar.shape === 'wizard' ? (
           <path d="M66,95 L68.6,100.2 L74.2,101 L70.1,105 L71.1,110.5 L66,107.8 L60.9,110.5 L61.9,105 L57.8,101 L63.4,100.2 Z" fill="#facc15" stroke="#fef08a" strokeWidth="1" />
         ) : (
           <>
             <rect x="52" y="96" width="28" height="12" rx="5" fill="#081128" opacity="0.82" />
-            <circle cx="59" cy="102" r="2.6" fill="#facc15" />
+            <circle cx="59" cy="102" r="2.6" fill={accent} />
             <circle cx="66" cy="102" r="2.6" fill="#38bdf8" />
             <circle cx="73" cy="102" r="2.6" fill="#34d399" />
           </>
+        )}
+
+        {/* Modular pants / base boots */}
+        {avatar.pants === 'pt_astro' && (
+          <g>
+            <rect x="44" y="109" width="18" height="11" rx="5" fill="#334155" stroke="#38bdf8" strokeWidth="1.4" />
+            <rect x="70" y="109" width="18" height="11" rx="5" fill="#334155" stroke="#38bdf8" strokeWidth="1.4" />
+          </g>
+        )}
+        {avatar.pants === 'pt_cargo' && (
+          <g>
+            <rect x="44" y="109" width="18" height="11" rx="4" fill="#4d7c0f" stroke="#facc15" strokeWidth="1.3" />
+            <rect x="70" y="109" width="18" height="11" rx="4" fill="#4d7c0f" stroke="#facc15" strokeWidth="1.3" />
+          </g>
+        )}
+        {avatar.pants === 'pt_boots' && (
+          <g>
+            <rect x="42" y="109" width="20" height="12" rx="6" fill="#0369a1" stroke="#fb923c" strokeWidth="1.8" />
+            <rect x="70" y="109" width="20" height="12" rx="6" fill="#0369a1" stroke="#fb923c" strokeWidth="1.8" />
+            <ellipse cx="52" cy="122" rx="6" ry="2.2" fill="#fb923c" opacity="0.85" />
+            <ellipse cx="80" cy="122" rx="6" ry="2.2" fill="#fb923c" opacity="0.85" />
+          </g>
         )}
       </g>
 
@@ -371,20 +422,110 @@ export const AvatarSVG: React.FC<{
         );
       })()}
 
+      {/* Optional inner skin tone glow behind face when chosen */}
+      {skinCol && (
+        <ellipse cx="66" cy={avatar.shape === 'wizard' ? 68 : 66} rx="22" ry="18" fill={skinCol} opacity="0.22" />
+      )}
+
+      {/* Optional stylized hair tuft peeking above visor */}
+      {hairCol && (
+        <path
+          d="M42,46 Q52,32 66,35 Q80,31 90,46 Q78,40 66,43 Q54,40 42,46 Z"
+          fill={hairCol}
+          stroke="#ffffff"
+          strokeWidth="0.9"
+          strokeOpacity="0.35"
+        />
+      )}
+
       {/* Top accessories (hide antenna/crown overlap on wizard tall hat by lifting slightly) */}
-      {avatar.acc === 'antenna' && avatar.shape !== 'wizard' && (
+      {avatar.acc === 'antenna' && avatar.shape !== 'wizard' && !avatar.hat && (
         <g>
           <line x1="66" y1="28" x2="66" y2="11" stroke={c} strokeWidth="4" strokeLinecap="round" />
-          <circle cx="66" cy="10" r="6.5" fill="#facc15" stroke="#fef9c3" strokeWidth="1.5" />
+          <circle cx="66" cy="10" r="6.5" fill={accent} stroke="#fef9c3" strokeWidth="1.5" />
         </g>
       )}
-      {avatar.acc === 'crown' && avatar.shape !== 'wizard' && (
+      {avatar.acc === 'crown' && avatar.shape !== 'wizard' && !avatar.hat && (
         <polygon
           points="45,32 49,13 66,23 83,13 87,32"
           fill="#facc15"
           stroke="#fef08a"
           strokeWidth="1.6"
         />
+      )}
+
+      {/* Modular Hats & Helmets */}
+      {avatar.hat === 'hat_cap' && (
+        <g>
+          <path d="M36,41 Q66,18 96,41 Z" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.8" />
+          <path d="M34,40 Q66,46 105,40 Q94,35 34,40 Z" fill="#0284c7" stroke="#fde047" strokeWidth="1.4" />
+          <circle cx="66" cy="29" r="3" fill="#fde047" />
+        </g>
+      )}
+      {avatar.hat === 'hat_explorer' && (
+        <g>
+          <path d="M31,42 Q66,15 101,42 Z" fill="#10b981" stroke="#a7f3d0" strokeWidth="1.8" />
+          <rect x="30" y="39" width="72" height="6" rx="3" fill="#047857" />
+          <circle cx="66" cy="30" r="5" fill="#fef08a" stroke="#ffffff" strokeWidth="1.5" />
+        </g>
+      )}
+      {avatar.hat === 'hat_aviator' && (
+        <g>
+          <path d="M33,43 Q66,18 99,43 Z" fill="#92400e" stroke="#fde68a" strokeWidth="1.6" />
+          <rect x="44" y="34" width="16" height="9" rx="4" fill="#bae6fd" stroke="#facc15" strokeWidth="1.6" />
+          <rect x="72" y="34" width="16" height="9" rx="4" fill="#bae6fd" stroke="#facc15" strokeWidth="1.6" />
+        </g>
+      )}
+      {avatar.hat === 'hat_crown' && (
+        <g>
+          <polygon
+            points="41,37 46,12 58,24 66,8 74,24 86,12 91,37"
+            fill="#facc15"
+            stroke="#fffbeb"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <circle cx="66" cy="26" r="3.2" fill="#38bdf8" />
+        </g>
+      )}
+      {avatar.hat === 'hat_halo' && (
+        <ellipse
+          cx="66"
+          cy="17"
+          rx="27"
+          ry="7"
+          fill="none"
+          stroke="#fef08a"
+          strokeWidth="4.6"
+        />
+      )}
+
+      {/* Modular Glasses & Visors */}
+      {avatar.glasses === 'gl_science' && (
+        <g>
+          <circle cx="53" cy={avatar.shape === 'wizard' ? 64 : 62} r="9" fill="#67e8f9" fillOpacity="0.22" stroke="#e2e8f0" strokeWidth="2.4" />
+          <circle cx="79" cy={avatar.shape === 'wizard' ? 64 : 62} r="9" fill="#67e8f9" fillOpacity="0.22" stroke="#e2e8f0" strokeWidth="2.4" />
+          <line x1="62" y1={avatar.shape === 'wizard' ? 64 : 62} x2="70" y2={avatar.shape === 'wizard' ? 64 : 62} stroke="#e2e8f0" strokeWidth="2.4" />
+        </g>
+      )}
+      {avatar.glasses === 'gl_sun' && (
+        <g>
+          <rect x="41" y={(avatar.shape === 'wizard' ? 64 : 62) - 7} width="22" height="14" rx="5" fill="#0f172a" stroke="#f472b6" strokeWidth="2" />
+          <rect x="69" y={(avatar.shape === 'wizard' ? 64 : 62) - 7} width="22" height="14" rx="5" fill="#0f172a" stroke="#f472b6" strokeWidth="2" />
+          <line x1="63" y1={avatar.shape === 'wizard' ? 64 : 62} x2="69" y2={avatar.shape === 'wizard' ? 64 : 62} stroke="#f472b6" strokeWidth="2.5" />
+        </g>
+      )}
+      {avatar.glasses === 'gl_monocle' && (
+        <g>
+          <circle cx="79" cy={avatar.shape === 'wizard' ? 64 : 62} r="9.5" fill="#bae6fd" fillOpacity="0.2" stroke="#facc15" strokeWidth="2.6" />
+          <path d="M88,65 Q94,76 90,88" fill="none" stroke="#facc15" strokeWidth="1.6" />
+        </g>
+      )}
+      {avatar.glasses === 'gl_holo' && (
+        <g>
+          <rect x="38" y={(avatar.shape === 'wizard' ? 64 : 62) - 8} width="56" height="16" rx="7" fill="#22d3ee" fillOpacity="0.28" stroke="#22d3ee" strokeWidth="2.2" />
+          <line x1="44" y1={(avatar.shape === 'wizard' ? 64 : 62) - 2} x2="58" y2={(avatar.shape === 'wizard' ? 64 : 62) - 2} stroke="#f472b6" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
       )}
 
       {/* --- ANIMATED FLOATING PETS --- */}

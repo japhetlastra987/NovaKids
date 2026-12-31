@@ -13,6 +13,8 @@ import {
 import { BibleReadLog, Profile } from '../types';
 import { BIBLE_STORIES, BibleStoryDef } from '../lib/bibleContent';
 import { BibleSceneSVG } from '../components/BibleScenes';
+import { MASTER_BIBLE_LESSONS_META, MasterLessonId } from '../lib/creationLessonsData';
+import { MasterBibleLessonPlayer } from '../components/MasterBibleLessonPlayer';
 import { sfxGold, sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
 import { cancelSpeech, speakText } from '../lib/speech';
 import { appendDiscovery, appendTodayActivity, incrementDailyMission, todayKey } from '../lib/storage';
@@ -31,6 +33,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   onBack,
 }) => {
   const [selectedStory, setSelectedStory] = useState<BibleStoryDef | null>(null);
+  const [activeMaster, setActiveMaster] = useState<MasterLessonId | null>(null);
   const [stage, setStage] = useState<ReaderStage>('scene1');
   const [qIdx, setQIdx] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<string | null>(null);
@@ -38,6 +41,10 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   const [awarded, setAwarded] = useState(false);
 
   const progressMap = profile.bibleProgress || {};
+  // Exclude lessons already covered by multi-level master lessons so zero duplicates appear
+  const DUPLICATED_MASTER_IDS = new Set(['creation', 'eden', 'noah']);
+  const orderedStories = BIBLE_STORIES.filter((s) => !DUPLICATED_MASTER_IDS.has(s.id));
+  const totalLessonsCount = MASTER_BIBLE_LESSONS_META.length + orderedStories.length;
 
   const openStory = (story: BibleStoryDef) => {
     cancelSpeech();
@@ -104,6 +111,17 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
       `¡Excelente, ${profile.name}! Completaste ${selectedStory.title} y ganaste una estrella de esfuerzo. Ahora lleva el reto práctico a tu familia.`
     );
   };
+
+  if (activeMaster) {
+    return (
+      <MasterBibleLessonPlayer
+        lessonId={activeMaster}
+        profile={profile}
+        onUpdateProfile={onUpdateProfile}
+        onExit={() => setActiveMaster(null)}
+      />
+    );
+  }
 
   if (selectedStory) {
     const sceneIdx: 0 | 1 | 2 | -1 =
@@ -202,9 +220,8 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                {selectedStory.title}
+                {selectedStory.title} — {selectedStory.verseRef}
               </h1>
-              <p className="text-xs text-amber-200/90 mt-1">{selectedStory.verseRef}</p>
             </div>
             {stage !== 'done' && (
               <button
@@ -429,7 +446,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
           <ArrowLeft className="w-4 h-4" /> Galaxias
         </button>
         <span className="text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5">
-          <BookOpen className="w-4 h-4" /> Palabra Viva ({BIBLE_STORIES.length} historias)
+          <BookOpen className="w-4 h-4" /> Palabra Viva ({totalLessonsCount} lecciones en orden bíblico)
         </span>
       </div>
 
@@ -438,13 +455,61 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
           Historias Bíblicas Ilustradas
         </h1>
         <p className="text-sm text-slate-300 mt-1">
-          3 escenas fieles a la Escritura, versículo para memorizar, discernimiento y reto práctico diario.
+          Recorrido cronológico sin duplicados con 5 etapas de edad (0–2, 3–5, 6–8, 9–12 y 13+ años), versículo para memorizar, retos interactivos y aplicación diaria.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {BIBLE_STORIES.map((story) => {
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {MASTER_BIBLE_LESSONS_META.map((lesson) => {
+          const doneLvl = progressMap[lesson.id] || 0;
+          const cardUnlocked = profile.unlockedKnowledgeIds?.includes(lesson.knowledgeCardId);
+          return (
+            <button
+              key={lesson.id}
+              type="button"
+              onClick={() => {
+                cancelSpeech();
+                sfxTap();
+                setActiveMaster(lesson.id);
+              }}
+              className="group rounded-3xl holo-panel-gold holo-brackets-gold p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 hover:border-amber-300"
+            >
+              <div className="space-y-3">
+                <BibleSceneSVG scene={lesson.scene} />
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold text-cyan-300 tracking-wide">
+                      Lección {lesson.order} · Multinivel (0–13+ años)
+                    </div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">
+                      {lesson.title}
+                    </h2>
+                  </div>
+                  {doneLvl > 0 && (
+                    <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 mt-1" />
+                  )}
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                  “{lesson.teachVerseText}” · {lesson.scriptureRange}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-300/20 text-xs font-semibold">
+                <span className={cardUnlocked ? 'text-emerald-300' : 'text-amber-200'}>
+                  {cardUnlocked
+                    ? '✓ Tarjeta desbloqueada'
+                    : doneLvl > 0
+                      ? 'Completada · Repasar'
+                      : 'Explorar lección (+1 ★)'}
+                </span>
+                <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-0.5 transition" />
+              </div>
+            </button>
+          );
+        })}
+
+        {orderedStories.map((story, idx) => {
           const completed = (progressMap[story.id] || 0) > 0;
+          const chronoNumber = MASTER_BIBLE_LESSONS_META.length + idx + 1;
           return (
             <button
               key={story.id}
@@ -455,15 +520,20 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
               <div className="space-y-3">
                 <BibleSceneSVG scene={story.scene} />
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug">
-                    {story.title}
-                  </h2>
+                  <div>
+                    <div className="text-[11px] font-bold text-amber-200/85 tracking-wide">
+                      Lección {chronoNumber}
+                    </div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">
+                      {story.title} — {story.verseRef}
+                    </h2>
+                  </div>
                   {completed && (
                     <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 mt-1" />
                   )}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
-                  “{story.shortVerse}” · {story.verseRef}
+                  “{story.shortVerse}”
                 </p>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-amber-300/15 text-xs font-semibold">
@@ -475,7 +545,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             </button>
           );
         })}
-      </div>
+      </section>
     </main>
   );
 };
