@@ -71,6 +71,8 @@ import { PetSanctuaryScreen } from './screens/PetSanctuaryScreen';
 import { ChurchAttendanceScreen } from './screens/ChurchAttendanceScreen';
 import { ActiveBreakModal } from './components/ActiveBreakModal';
 import { PianoTilesGame } from './components/PianoTilesGame';
+import { EstrellitaFloatingBuddy } from './components/EstrellitaFloatingBuddy';
+import { WorldChapterId } from './lib/worldMapCatalog';
 import { appendDiscovery } from './lib/storage';
 import { VISUAL_ASSETS } from './lib/visualAssets';
 
@@ -430,8 +432,55 @@ export default function App() {
       screen === 'pet_sanctuary' ||
       screen === 'church_qr');
 
+  const handleUnlockWorld = useCallback(
+    (worldId: WorldChapterId, cost: number): boolean => {
+      if (!activeProfile) return false;
+      const already = new Set(['genesis', ...(activeProfile.unlockedWorlds || [])]);
+      if (already.has(worldId)) return true;
+      if (activeProfile.stars < cost) {
+        notify(`Te faltan ${cost - activeProfile.stars} estrellas para viajar a este planeta.`, 'warn');
+        return false;
+      }
+      updateActiveProfile((p) => ({
+        ...p,
+        stars: Math.max(0, p.stars - cost),
+        unlockedWorlds: Array.from(new Set(['genesis', ...(p.unlockedWorlds || []), worldId])),
+        discoveryNodes: appendDiscovery(p, `Desbloqueó el planeta ${worldId}`, 'discovery'),
+      }));
+      notify('¡Nuevo planeta desbloqueado con Combustible Estelar!', 'ok');
+      return true;
+    },
+    [activeProfile, notify, updateActiveProfile]
+  );
+
+  const handleQuickAgeStageChange = useCallback(
+    (stage: Profile['ageStage']) => {
+      if (!stage) return;
+      cancelSpeech();
+      updateActiveProfile((p) => ({ ...p, ageStage: stage }));
+      syncAgeStageForSpeech(stage);
+      notify(`Interfaz y voz adaptadas a ${AGE_STAGE_META[stage].label} (${AGE_STAGE_META[stage].range}).`);
+      if (settings.voiceEnabled) {
+        window.setTimeout(() => {
+          speakText(
+            stage === 'adolescentes'
+              ? `Archivo Estelar activado para ${activeProfile?.name || 'ti'}.`
+              : `Modo ${AGE_STAGE_META[stage].label} listo.`
+          );
+        }, 120);
+      }
+    },
+    [activeProfile?.name, notify, settings.voiceEnabled, updateActiveProfile]
+  );
+
+  const rootThemeClass = activeProfile
+    ? `cabin-theme-${activeProfile.cabinTheme || 'aurora'} ${
+        activeProfile.ageStage === 'adolescentes' ? 'age-adolescentes' : ''
+      }`
+    : '';
+
   return (
-    <div className="cockpit-bg relative min-h-dvh text-slate-100">
+    <div className={`cockpit-bg relative min-h-dvh text-slate-100 ${rootThemeClass}`}>
       <div className="cockpit-photo-layer" aria-hidden="true">
         <img
           src={VISUAL_ASSETS.cockpitBackdrop}
@@ -455,6 +504,7 @@ export default function App() {
               setScreen('hub');
             }
           }}
+          onChangeAgeStage={handleQuickAgeStageChange}
           onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
           onToggleVoice={() => setSettings((s) => ({ ...s, voiceEnabled: !s.voiceEnabled }))}
           onOpenEmotions={() => {
@@ -486,6 +536,8 @@ export default function App() {
           arcadeDailyDone={arcadeDailyDone}
           arcadeDailyGoal={arcadeDailyGoal}
           arcadeSecondsRemaining={arcadeSecondsRemaining}
+          onUpdateProfile={updateActiveProfile}
+          onNotify={notify}
           onOpenGalaxy={handleOpenGalaxy}
           onOpenScreen={(next) => {
             cancelSpeech();
@@ -627,7 +679,12 @@ export default function App() {
       ) : screen === 'constellations' ? (
         <ConstellationsScreen
           profile={activeProfile}
+          onUnlockWorld={handleUnlockWorld}
           onSelectTopic={(area, lv, pId) => handleStartMission(area, pId, 'planet', lv)}
+          onOpenScreen={(next) => {
+            cancelSpeech();
+            setScreen(next);
+          }}
           onBack={() => setScreen('hub')}
         />
       ) : screen === 'mission' ? (
@@ -751,33 +808,45 @@ export default function App() {
         />
       )}
 
-      {showChrome && (
-        <BottomNav
-          current={
-            screen === 'galaxy' ||
-            screen === 'emotions' ||
-            screen === 'calm' ||
-            screen === 'ideacanvas' ||
-            screen === 'ethics' ||
-            screen === 'social' ||
-            screen === 'drawing' ||
-            screen === 'stories' ||
-            screen === 'duo' ||
-            screen === 'music_tiles' ||
-            screen === 'bible' ||
-            screen === 'peace' ||
-            screen === 'science' ||
-            screen === 'bitacora' ||
-            screen === 'pet_sanctuary' ||
-            screen === 'church_qr'
-              ? 'hub'
-              : screen
-          }
-          onNavigate={(next) => {
-            cancelSpeech();
-            setScreen(next);
-          }}
-        />
+      {showChrome && activeProfile && (
+        <>
+          <EstrellitaFloatingBuddy
+            profile={activeProfile}
+            screen={screen}
+            voiceEnabled={settings.voiceEnabled}
+            onOpenCustomize={() => {
+              cancelSpeech();
+              setScreen('hangar');
+            }}
+          />
+          <BottomNav
+            ageStage={activeProfile.ageStage}
+            current={
+              screen === 'galaxy' ||
+              screen === 'emotions' ||
+              screen === 'calm' ||
+              screen === 'ideacanvas' ||
+              screen === 'ethics' ||
+              screen === 'social' ||
+              screen === 'drawing' ||
+              screen === 'stories' ||
+              screen === 'duo' ||
+              screen === 'music_tiles' ||
+              screen === 'bible' ||
+              screen === 'peace' ||
+              screen === 'science' ||
+              screen === 'bitacora' ||
+              screen === 'pet_sanctuary' ||
+              screen === 'church_qr'
+                ? 'hub'
+                : screen
+            }
+            onNavigate={(next) => {
+              cancelSpeech();
+              setScreen(next);
+            }}
+          />
+        </>
       )}
 
       {chestTopicLabel && activeProfile && (

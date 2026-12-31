@@ -1,12 +1,16 @@
-import React from 'react';
-import { ArrowLeft, Moon, Play, Rocket, Star } from 'lucide-react';
-import { GALAXY_META, GALAXY_ORDER, GalaxyType, PLANET_CATALOG, Profile } from '../types';
+import React, { useState } from 'react';
+import { ArrowLeft, Compass, Moon, Play, Rocket, Sparkles, Star } from 'lucide-react';
+import { AppScreen, GALAXY_META, GALAXY_ORDER, GalaxyType, PLANET_CATALOG, Profile } from '../types';
 import { CompanionGuide } from '../components/CompanionGuide';
+import { WorldMapView } from '../components/WorldMapView';
+import { WorldChapterId } from '../lib/worldMapCatalog';
 import { sfxTap } from '../lib/audio';
 
 interface ConstellationsScreenProps {
   profile: Profile;
+  onUnlockWorld: (worldId: WorldChapterId, cost: number) => boolean;
   onSelectTopic: (area: GalaxyType, level: number, planetId?: string) => void;
+  onOpenScreen: (screen: AppScreen) => void;
   onBack: () => void;
 }
 
@@ -28,9 +32,13 @@ const GALAXY_PANEL_CLASS: Partial<Record<GalaxyType, string>> = {
 
 export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
   profile,
+  onUnlockWorld,
   onSelectTopic,
+  onOpenScreen,
   onBack,
 }) => {
+  const [view, setView] = useState<'worlds' | 'constellations'>('worlds');
+  const isTeen = profile.ageStage === 'adolescentes';
   const totalTopics = GALAXY_ORDER.reduce((acc, g) => acc + PLANET_CATALOG[g].length, 0);
   const totalMastered = GALAXY_ORDER.reduce(
     (acc, g) => acc + PLANET_CATALOG[g].filter((pl) => (profile.planetProgress[pl.id] || 0) >= 100).length,
@@ -61,11 +69,17 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
         </button>
 
         <div className="text-center flex-1 min-w-[200px]">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-amber-200">
-            Mapa Estelar — Tu Viaje de Aprendizaje
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            {view === 'worlds'
+              ? isTeen
+                ? 'Rutas de Estudio Progresivo'
+                : 'Mapa de Mundos'
+              : 'Constelaciones por Materia'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300">
-            Explora las galaxias, completa misiones y brilla con cada estrella
+            {view === 'worlds'
+              ? 'Cada estrella que ganas impulsa tu viaje al siguiente planeta.'
+              : 'Explora las galaxias y completa retos paso a paso.'}
           </p>
         </div>
 
@@ -77,12 +91,57 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
         </div>
       </div>
 
-      {/* 2-column holographic constellation clusters */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {GALAXY_ORDER.map((area) => {
-          const meta = GALAXY_META[area];
-          const planets = PLANET_CATALOG[area];
-          const masteredCount = planets.filter((pl) => (profile.planetProgress[pl.id] || 0) >= 100).length;
+      {/* View Switcher */}
+      <div className="flex justify-center">
+        <div className="inline-flex p-1 rounded-2xl bg-[#081430]/85 border border-sky-300/25 gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setView('worlds');
+            }}
+            className={`min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition ${
+              view === 'worlds'
+                ? 'bg-cyan-400/25 border border-cyan-300/70 text-white'
+                : 'border border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            <Compass className="w-4 h-4 text-cyan-300" />
+            Mapa de Mundos
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setView('constellations');
+            }}
+            className={`min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition ${
+              view === 'constellations'
+                ? 'bg-amber-400/25 border border-amber-300/70 text-white'
+                : 'border border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-300" />
+            Constelaciones
+          </button>
+        </div>
+      </div>
+
+      {view === 'worlds' ? (
+        <WorldMapView
+          profile={profile}
+          onUnlockWorld={onUnlockWorld}
+          onLaunchGalaxy={(area, lv, pId) => onSelectTopic(area, lv || 1, pId)}
+          onOpenScreen={onOpenScreen}
+        />
+      ) : (
+        <>
+          {/* 2-column holographic constellation clusters */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {GALAXY_ORDER.map((area) => {
+              const meta = GALAXY_META[area];
+              const planets = PLANET_CATALOG[area];
+              const masteredCount = planets.filter((pl) => (profile.planetProgress[pl.id] || 0) >= 100).length;
           const nodes = planets.map((pl, idx) => {
             const pct = profile.planetProgress[pl.id] || 0;
             return {
@@ -233,19 +292,31 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
         })}
       </div>
 
-      {/* Bottom Estrellita progress summary & quick continue button matching mockup */}
-      <section className="holo-panel-gold rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Bottom progress summary & quick continue button */}
+      <section className={`${isTeen ? 'tactical-panel' : 'holo-panel-gold'} rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4`}>
         <div className="flex-1 min-w-0 w-full">
-          <CompanionGuide
-            mood={totalMastered > 0 ? 'celebrate' : 'welcome'}
-            message={
-              totalMastered > 0
-                ? `¡Cada estrella dorada es un tema que ya dominaste, ${profile.name}!`
-                : `Toca cualquier estrella de tus constelaciones, ${profile.name}, para empezar a iluminarlas.`
-            }
-            size={56}
-            compact
-          />
+          {isTeen ? (
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-1">
+                Siguiente módulo recomendado
+              </div>
+              <p className="text-sm text-slate-200 leading-snug">
+                Continúa con <span className="font-semibold text-white">{firstPending.pl.shortName}</span> para avanzar en tu ruta de estudio.
+              </p>
+            </div>
+          ) : (
+            <CompanionGuide
+              mood={totalMastered > 0 ? 'celebrate' : 'welcome'}
+              equippedAcc={profile.equippedGuideAcc}
+              message={
+                totalMastered > 0
+                  ? `¡Cada estrella dorada es un tema que ya dominaste, ${profile.name}!`
+                  : `Toca cualquier estrella de tus constelaciones, ${profile.name}, para empezar a iluminarlas.`
+              }
+              size={56}
+              compact
+            />
+          )}
         </div>
         <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
           <div className="text-left sm:text-right tabular-nums text-xs space-y-0.5">
@@ -264,6 +335,9 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
           </button>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 };
+

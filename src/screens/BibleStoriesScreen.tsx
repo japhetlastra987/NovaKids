@@ -4,17 +4,32 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  HeartHandshake,
+  ChevronRight,
   HelpCircle,
+  Play,
   ScrollText,
   Star,
   Volume2,
 } from 'lucide-react';
-import { BibleReadLog, Profile } from '../types';
+import { AgeStage, BibleReadLog, Profile } from '../types';
 import { BIBLE_STORIES, BibleStoryDef } from '../lib/bibleContent';
 import { BibleSceneSVG } from '../components/BibleScenes';
-import { MASTER_BIBLE_LESSONS_META, MasterLessonId } from '../lib/creationLessonsData';
+import {
+  ADAM_EVE_NARRATIVE,
+  CREATION_NARRATIVE,
+  MASTER_BIBLE_LESSONS_META,
+  MasterLessonId,
+  NOAH_NARRATIVE,
+} from '../lib/creationLessonsData';
 import { MasterBibleLessonPlayer } from '../components/MasterBibleLessonPlayer';
+import { ImmersiveSlide, ImmersiveStoryOverlay } from '../components/ImmersiveStoryOverlay';
+import { EarthMissionPanel } from '../components/EarthMissionPanel';
+import {
+  BIBLE_GALAXY_PLANETS,
+  BiblePlanetDef,
+  BibleTerritoryDef,
+  TerritoryStoryRef,
+} from '../lib/cadetAndMissions';
 import { sfxGold, sfxOk, sfxSoftHint, sfxTap } from '../lib/audio';
 import { cancelSpeech, speakText } from '../lib/speech';
 import { appendDiscovery, appendTodayActivity, incrementDailyMission, todayKey } from '../lib/storage';
@@ -32,6 +47,10 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   onUpdateProfile,
   onBack,
 }) => {
+  const ageStage: AgeStage = profile.ageStage || 'primaria_baja';
+  const [selectedPlanet, setSelectedPlanet] = useState<BiblePlanetDef | null>(null);
+  const [selectedTerritory, setSelectedTerritory] = useState<BibleTerritoryDef | null>(null);
+  const [immersiveRef, setImmersiveRef] = useState<TerritoryStoryRef | null>(null);
   const [selectedStory, setSelectedStory] = useState<BibleStoryDef | null>(null);
   const [activeMaster, setActiveMaster] = useState<MasterLessonId | null>(null);
   const [stage, setStage] = useState<ReaderStage>('scene1');
@@ -41,23 +60,67 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   const [awarded, setAwarded] = useState(false);
 
   const progressMap = profile.bibleProgress || {};
-  // Exclude lessons already covered by multi-level master lessons so zero duplicates appear
-  const DUPLICATED_MASTER_IDS = new Set(['creation', 'eden', 'noah']);
-  const orderedStories = BIBLE_STORIES.filter((s) => !DUPLICATED_MASTER_IDS.has(s.id));
-  const totalLessonsCount = MASTER_BIBLE_LESSONS_META.length + orderedStories.length;
 
-  const openStory = (story: BibleStoryDef) => {
+  const getImmersiveSlides = (ref: TerritoryStoryRef): {
+    scene: BibleTerritoryDef['scene'];
+    slides: ImmersiveSlide[];
+  } => {
+    if (ref.kind === 'master') {
+      const mId = ref.id as MasterLessonId;
+      const narr =
+        mId === 'creation_master'
+          ? CREATION_NARRATIVE[ageStage]
+          : mId === 'adam_eve_master'
+            ? ADAM_EVE_NARRATIVE[ageStage]
+            : NOAH_NARRATIVE[ageStage];
+      const meta = MASTER_BIBLE_LESSONS_META.find((m) => m.id === mId)!;
+      const slides: ImmersiveSlide[] = narr.cards.map((c) => ({
+        badge: c.badge,
+        title: c.title,
+        text: c.text,
+      }));
+      return { scene: meta.scene, slides };
+    }
+    const story = BIBLE_STORIES.find((s) => s.id === ref.id);
+    if (!story) {
+      return {
+        scene: 'creation',
+        slides: [{ badge: 'Historia', title: ref.title, text: ref.reference }],
+      };
+    }
+    return {
+      scene: story.scene,
+      slides: story.scenes.map((sc) => ({
+        badge: sc.stage,
+        title: sc.title,
+        text: sc.text,
+      })),
+    };
+  };
+
+  const launchStoryWithNarration = (ref: TerritoryStoryRef) => {
     cancelSpeech();
     sfxTap();
+    setImmersiveRef(ref);
+  };
+
+  const proceedFromNarration = (ref: TerritoryStoryRef) => {
+    setImmersiveRef(null);
+    if (ref.kind === 'master') {
+      setActiveMaster(ref.id as MasterLessonId);
+      return;
+    }
+    const story = BIBLE_STORIES.find((s) => s.id === ref.id);
+    if (!story) return;
     setSelectedStory(story);
-    setStage('scene1');
+    setStage('verse');
     setQIdx(0);
     setSelectedOpt(null);
     setFeedback(null);
     setAwarded(false);
   };
 
-  // Optional warm narration — NEVER blocks navigation or answering!
+  // Optional warm narration for regular story verse/quiz stages
   useEffect(() => {
     if (!selectedStory) return;
     if (stage === 'scene1') {
@@ -96,7 +159,6 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
       return {
         ...fueled,
         ...act,
-        // Strictly 1 single star per completed story
         stars: fueled.stars + 1,
         bibleProgress: {
           ...(fueled.bibleProgress || {}),
@@ -108,10 +170,29 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
       };
     });
     speakText(
-      `¡Excelente, ${profile.name}! Completaste ${selectedStory.title} y ganaste una estrella de esfuerzo. Ahora lleva el reto práctico a tu familia.`
+      `¡Excelente, ${profile.name}! Completaste ${selectedStory.title} y ganaste una estrella de esfuerzo. Ahora completa tu Misión en la Tierra en familia.`
     );
   };
 
+  /* ==================== NIVEL 4A: NARRACIÓN INMERSIVA ==================== */
+  if (immersiveRef) {
+    const { scene, slides } = getImmersiveSlides(immersiveRef);
+    return (
+      <ImmersiveStoryOverlay
+        title={immersiveRef.title}
+        reference={immersiveRef.reference}
+        scene={scene}
+        ambientTheme={immersiveRef.ambientTheme}
+        lightFlashOnIndex={immersiveRef.lightFlashOnIndex}
+        ageStage={ageStage}
+        slides={slides}
+        onFinishToLesson={() => proceedFromNarration(immersiveRef)}
+        onClose={() => setImmersiveRef(null)}
+      />
+    );
+  }
+
+  /* ==================== NIVEL 4B: LECCIÓN MAESTRA ==================== */
   if (activeMaster) {
     return (
       <MasterBibleLessonPlayer
@@ -123,6 +204,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
     );
   }
 
+  /* ==================== NIVEL 4C: LECTURA Y MISIONES ==================== */
   if (selectedStory) {
     const sceneIdx: 0 | 1 | 2 | -1 =
       stage === 'scene1' ? 0 : stage === 'scene2' ? 1 : stage === 'scene3' ? 2 : -1;
@@ -193,14 +275,13 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             }}
             className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
           >
-            <ArrowLeft className="w-4 h-4" /> Palabra Viva
+            <ArrowLeft className="w-4 h-4" /> Volver al territorio
           </button>
           <span className="text-xs font-semibold text-amber-300 tabular-nums">
             Paso {Math.min(stepNumber, 5)} de 5
           </span>
         </div>
 
-        {/* Clean visual progress bar */}
         <div className="grid grid-cols-5 gap-1.5">
           {['Escena 1', 'Escena 2', 'Escena 3', 'Versículo', 'Discernir'].map((lbl, idx) => (
             <div key={lbl} className="space-y-1">
@@ -218,11 +299,9 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
           <BibleSceneSVG scene={selectedStory.scene} />
 
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                {selectedStory.title} — {selectedStory.verseRef}
-              </h1>
-            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              {selectedStory.title} — {selectedStory.verseRef}
+            </h1>
             {stage !== 'done' && (
               <button
                 type="button"
@@ -242,21 +321,15 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             )}
           </div>
 
-          {/* SCENES 1, 2, 3 */}
           {currentScene && (
             <div className="space-y-4">
               <div className="holo-well rounded-2xl border border-amber-300/25 p-5 space-y-2">
-                <div className="text-xs font-bold text-amber-300">
-                  {currentScene.stage}
-                </div>
-                <h2 className="font-display text-xl font-bold text-white">
-                  {currentScene.title}
-                </h2>
+                <div className="text-xs font-bold text-amber-300">{currentScene.stage}</div>
+                <h2 className="font-display text-xl font-bold text-white">{currentScene.title}</h2>
                 <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
                   {currentScene.text}
                 </p>
               </div>
-
               <div className="flex items-center justify-between gap-3">
                 {stage !== 'scene1' ? (
                   <button
@@ -281,7 +354,6 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             </div>
           )}
 
-          {/* MEMORY VERSE */}
           {stage === 'verse' && (
             <div className="space-y-4">
               <div className="holo-well rounded-2xl border border-cyan-300/35 p-6 text-center space-y-3">
@@ -296,14 +368,13 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   {selectedStory.verseRef}
                 </div>
               </div>
-
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={goPrevScene}
                   className="min-h-[48px] px-4 rounded-2xl holo-card-btn text-slate-200 text-sm font-semibold inline-flex items-center gap-1.5"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Volver
+                  <ArrowLeft className="w-4 h-4" /> Ver escenas
                 </button>
                 <button
                   type="button"
@@ -317,7 +388,6 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             </div>
           )}
 
-          {/* 3 DISCERNMENT QUESTIONS */}
           {stage === 'quiz' && currentQ && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-semibold text-cyan-200">
@@ -329,11 +399,9 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   Pregunta {qIdx + 1} de {selectedStory.discernmentQuestions.length}
                 </span>
               </div>
-
               <p className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
                 {currentQ.question}
               </p>
-
               <div className="space-y-2.5">
                 {currentQ.options.map((opt) => {
                   const isPicked = selectedOpt === opt;
@@ -359,7 +427,6 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   );
                 })}
               </div>
-
               {feedback && (
                 <div
                   className={`rounded-2xl border px-4 py-3 text-sm ${
@@ -371,7 +438,6 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   {feedback.text}
                 </div>
               )}
-
               {feedback?.ok && (
                 <button
                   type="button"
@@ -380,17 +446,16 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                 >
                   {qIdx + 1 < selectedStory.discernmentQuestions.length
                     ? 'Siguiente pregunta'
-                    : 'Ver Reto Práctico del Día'}
+                    : 'Ver Misión en la Tierra'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
             </div>
           )}
 
-          {/* DONE + DAILY CHALLENGE */}
           {stage === 'done' && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-5 text-center space-y-2.5">
+              <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-5 text-center space-y-2">
                 <CheckCircle2 className="w-9 h-9 text-emerald-300 mx-auto" />
                 <div className="font-display text-xl font-bold text-white">
                   ¡Historia completada!
@@ -404,15 +469,11 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                 </p>
               </div>
 
-              <div className="holo-well rounded-2xl border border-amber-300/35 p-5 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
-                  <HeartHandshake className="w-5 h-5" />
-                  Reto Práctico del Día (para vivir en familia)
-                </div>
-                <p className="text-sm text-white leading-relaxed">
-                  {selectedStory.dailyChallenge}
-                </p>
-              </div>
+              <EarthMissionPanel
+                storyId={selectedStory.id}
+                profile={profile}
+                onUpdateProfile={onUpdateProfile}
+              />
 
               <button
                 type="button"
@@ -422,7 +483,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                 }}
                 className="w-full min-h-[50px] rounded-2xl holo-btn-emerald font-display font-bold text-sm"
               >
-                Volver a Palabra Viva
+                Volver al territorio
               </button>
             </div>
           )}
@@ -431,9 +492,159 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
     );
   }
 
+  /* ==================== NIVEL 3: TERRITORIO -> HISTORIAS ==================== */
+  if (selectedPlanet && selectedTerritory) {
+    return (
+      <main className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-24 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setSelectedTerritory(null);
+            }}
+            className="min-h-[44px] px-3.5 rounded-full holo-pill inline-flex items-center gap-1.5 text-sm font-medium text-cyan-100 hover:border-cyan-300 transition"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-300" /> {selectedPlanet.name}
+          </button>
+
+          <div className="text-xs text-slate-300 inline-flex items-center gap-1">
+            <span>Galaxia Palabra Viva</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span>{selectedPlanet.name}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-amber-300 font-semibold">{selectedTerritory.name}</span>
+          </div>
+        </div>
+
+        <header className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            {selectedTerritory.name}
+          </h1>
+          <p className="text-sm text-slate-300">{selectedTerritory.subtitle}</p>
+        </header>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {selectedTerritory.stories.map((st) => {
+            const done = (progressMap[st.id] || 0) > 0;
+            const scene = getImmersiveSlides(st).scene;
+            return (
+              <div
+                key={st.id}
+                className="rounded-3xl holo-panel-gold p-4 sm:p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3">
+                  <BibleSceneSVG scene={scene} />
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-amber-200 tracking-wide">
+                        {st.reference}
+                      </div>
+                      <h2 className="font-display text-xl font-bold text-white leading-snug">
+                        {st.title}
+                      </h2>
+                    </div>
+                    {done && (
+                      <Star className="w-5 h-5 fill-amber-300 text-amber-300 shrink-0 mt-1" />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => launchStoryWithNarration(st)}
+                    className="flex-1 min-h-[48px] px-4 rounded-2xl holo-btn-gold font-display font-bold text-sm inline-flex items-center justify-center gap-2"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    Escuchar Narración y Jugar
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      </main>
+    );
+  }
+
+  /* ==================== NIVEL 2B: PLANETA -> TERRITORIOS ==================== */
+  if (selectedPlanet) {
+    return (
+      <main className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-24 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setSelectedPlanet(null);
+            }}
+            className="min-h-[44px] px-3.5 rounded-full holo-pill inline-flex items-center gap-1.5 text-sm font-medium text-cyan-100 hover:border-cyan-300 transition"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-300" /> Planetas
+          </button>
+
+          <div className="text-xs text-slate-300 inline-flex items-center gap-1">
+            <span>Galaxia Palabra Viva</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-amber-300 font-semibold">{selectedPlanet.name}</span>
+          </div>
+        </div>
+
+        <header className="space-y-1">
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: selectedPlanet.accent }}>
+            {selectedPlanet.verse}
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            {selectedPlanet.name}
+          </h1>
+          <p className="text-sm text-slate-300">{selectedPlanet.subtitle}</p>
+        </header>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {selectedPlanet.territories.map((t) => {
+            const doneCount = t.stories.filter((s) => (progressMap[s.id] || 0) > 0).length;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  sfxTap();
+                  setSelectedTerritory(t);
+                  speakText(`Aterrizamos en ${t.name}. ${t.subtitle}`);
+                }}
+                className="group rounded-3xl holo-panel p-4 sm:p-5 text-left flex flex-col justify-between gap-4 hover:border-amber-300/60 transition"
+              >
+                <div className="space-y-3">
+                  <BibleSceneSVG scene={t.scene} />
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: t.accent }}>
+                      Territorio · {t.stories.length} {t.stories.length === 1 ? 'historia' : 'historias'}
+                    </div>
+                    <h2 className="font-display text-xl font-bold text-white mt-0.5">{t.name}</h2>
+                    <p className="text-xs sm:text-sm text-slate-300 mt-1">{t.subtitle}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-semibold">
+                  <span className="text-amber-200 tabular-nums">
+                    {doneCount}/{t.stories.length} completadas
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-cyan-200 group-hover:translate-x-0.5 transition">
+                    Entrar al territorio <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      </main>
+    );
+  }
+
+  /* ==================== NIVEL 2A: GALAXIA PALABRA VIVA -> PLANETAS ORBITANDO ==================== */
   return (
     <main className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-24 space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -441,106 +652,70 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
             sfxTap();
             onBack();
           }}
-          className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+          className="min-h-[44px] px-3.5 rounded-full holo-pill inline-flex items-center gap-1.5 text-sm font-medium text-cyan-100 hover:border-cyan-300 transition"
         >
-          <ArrowLeft className="w-4 h-4" /> Galaxias
+          <ArrowLeft className="w-4 h-4 text-cyan-300" /> Galaxias
         </button>
         <span className="text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5">
-          <BookOpen className="w-4 h-4" /> Palabra Viva ({totalLessonsCount} lecciones en orden bíblico)
+          <BookOpen className="w-4 h-4" /> Galaxia Palabra Viva
         </span>
       </div>
 
-      <header>
+      <header className="space-y-1">
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-          Historias Bíblicas Ilustradas
+          Elige un Planeta Bíblico
         </h1>
-        <p className="text-sm text-slate-300 mt-1">
-          Recorrido cronológico sin duplicados con 5 etapas de edad (0–2, 3–5, 6–8, 9–12 y 13+ años), versículo para memorizar, retos interactivos y aplicación diaria.
+        <p className="text-sm text-slate-300">
+          Aterriza en un planeta, explora sus territorios, vive la narración inmersiva y cumple tu Misión en la Tierra.
         </p>
       </header>
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {MASTER_BIBLE_LESSONS_META.map((lesson) => {
-          const doneLvl = progressMap[lesson.id] || 0;
-          const cardUnlocked = profile.unlockedKnowledgeIds?.includes(lesson.knowledgeCardId);
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {BIBLE_GALAXY_PLANETS.map((planet) => {
+          const allStories = planet.territories.flatMap((t) => t.stories);
+          const doneCount = allStories.filter((s) => (progressMap[s.id] || 0) > 0).length;
           return (
             <button
-              key={lesson.id}
+              key={planet.id}
               type="button"
               onClick={() => {
-                cancelSpeech();
                 sfxTap();
-                setActiveMaster(lesson.id);
+                setSelectedPlanet(planet);
+                speakText(`${planet.name}. ${planet.subtitle}`);
               }}
-              className="group rounded-3xl holo-panel-gold holo-brackets-gold p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 hover:border-amber-300"
+              className="group rounded-3xl holo-panel-gold p-5 text-left flex items-center gap-4 hover:border-amber-300/75 transition hover:-translate-y-0.5"
             >
-              <div className="space-y-3">
-                <BibleSceneSVG scene={lesson.scene} />
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-bold text-cyan-300 tracking-wide">
-                      Lección {lesson.order} · Multinivel (0–13+ años)
-                    </div>
-                    <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">
-                      {lesson.title}
-                    </h2>
-                  </div>
-                  {doneLvl > 0 && (
-                    <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 mt-1" />
-                  )}
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
-                  “{lesson.teachVerseText}” · {lesson.scriptureRange}
-                </p>
+              {/* Orbiting Planet Graphic */}
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
+                {planet.ringColor && (
+                  <span
+                    className="absolute w-24 h-7 rounded-full border-2 -rotate-12 pointer-events-none"
+                    style={{ borderColor: planet.ringColor }}
+                  />
+                )}
+                <div
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-white/50 shadow-xl transition-transform group-hover:scale-105 anim-float"
+                  style={{ background: planet.gradient }}
+                />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-300/20 text-xs font-semibold">
-                <span className={cardUnlocked ? 'text-emerald-300' : 'text-amber-200'}>
-                  {cardUnlocked
-                    ? '✓ Tarjeta desbloqueada'
-                    : doneLvl > 0
-                      ? 'Completada · Repasar'
-                      : 'Explorar lección (+1 ★)'}
-                </span>
-                <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-0.5 transition" />
-              </div>
-            </button>
-          );
-        })}
 
-        {orderedStories.map((story, idx) => {
-          const completed = (progressMap[story.id] || 0) > 0;
-          const chronoNumber = MASTER_BIBLE_LESSONS_META.length + idx + 1;
-          return (
-            <button
-              key={story.id}
-              type="button"
-              onClick={() => openStory(story)}
-              className="group rounded-3xl holo-panel-gold p-4 text-left space-y-3 flex flex-col justify-between transition hover:-translate-y-0.5 hover:border-amber-300/80"
-            >
-              <div className="space-y-3">
-                <BibleSceneSVG scene={story.scene} />
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-bold text-amber-200/85 tracking-wide">
-                      Lección {chronoNumber}
-                    </div>
-                    <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">
-                      {story.title} — {story.verseRef}
-                    </h2>
-                  </div>
-                  {completed && (
-                    <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 mt-1" />
-                  )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: planet.accent }}>
+                  {planet.verse} · {planet.territories.length}{' '}
+                  {planet.territories.length === 1 ? 'territorio' : 'territorios'}
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
-                  “{story.shortVerse}”
-                </p>
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t border-amber-300/15 text-xs font-semibold">
-                <span className={completed ? 'text-emerald-300' : 'text-amber-200'}>
-                  {completed ? 'Completada · Repasar' : 'Leer (3 escenas · +1 ★)'}
-                </span>
-                <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-0.5 transition" />
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-tight">
+                  {planet.name}
+                </h2>
+                <p className="text-xs text-slate-300 leading-snug">{planet.subtitle}</p>
+                <div className="pt-1.5 flex items-center justify-between text-xs font-semibold">
+                  <span className="text-emerald-300 tabular-nums">
+                    {doneCount}/{allStories.length} historias
+                  </span>
+                  <span className="text-amber-200 inline-flex items-center gap-1">
+                    Explorar <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
               </div>
             </button>
           );

@@ -54,6 +54,7 @@ import {
 } from '../lib/dialogues';
 import { SOCIAL_MICRO_SCENES, WONDER_BY_GALAXY } from '../lib/humanistContent';
 import { appendDiscovery, appendTodayActivity, recordEmotion, recordTopicResult } from '../lib/storage';
+import { getCadetStatus } from '../lib/cadetAndMissions';
 import {
   ScaffoldLayer,
   appendSessionTelemetry,
@@ -749,6 +750,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <div className="space-y-4">
               <CompanionGuide
                 mood="empathy"
+                equippedAcc={profile.equippedGuideAcc}
                 message={`Respiremos juntos un ratito, ${profile.name}.`}
                 size={54}
                 compact
@@ -968,6 +970,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             <div className="space-y-4">
               <CompanionGuide
                 mood={socialReply.synergy ? 'celebrate' : 'empathy'}
+                equippedAcc={profile.equippedGuideAcc}
                 message={socialReply.text}
                 size={52}
                 compact
@@ -1132,6 +1135,15 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         </div>
       )}
 
+      {/* Friendly Cadet Energy Mirror Notice */}
+      {getCadetStatus(profile).isDusty && (
+        <div className="rounded-2xl border border-amber-300/45 bg-amber-950/50 px-4 py-2.5 text-xs sm:text-sm text-amber-100 flex items-center justify-between gap-3 mb-3">
+          <span>
+            ¡Achís! Tu explorador tiene polvo espacial (60% de energía). Marca un hábito real en <strong>Mi Día de Cadete</strong> para recargar su brillo.
+          </span>
+        </div>
+      )}
+
       {/* Main Arena Surface */}
       <section
         className={`rounded-3xl p-5 sm:p-7 transition-colors ${
@@ -1145,7 +1157,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         {/* Estrellita Companion Bar */}
         <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-cyan-300/20">
           <div className="flex items-center gap-3 min-w-0">
-            <CompanionGuide mood={companionMood} size={56} burstKey={burstKey} />
+            <CompanionGuide mood={companionMood} equippedAcc={profile.equippedGuideAcc} size={56} burstKey={burstKey} />
             <p className="text-sm text-slate-200 leading-snug">
               {showMiniGame
                 ? `¡Nos vamos a la Luna Didáctica sin reloj, ${profile.name}!`

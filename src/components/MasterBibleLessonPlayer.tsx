@@ -57,6 +57,7 @@ import {
 import { sfxGold, sfxTap } from '../lib/audio';
 import { cancelSpeech, speakText } from '../lib/speech';
 import { appendDiscovery, appendTodayActivity, incrementDailyMission, todayKey } from '../lib/storage';
+import { EarthMissionPanel } from './EarthMissionPanel';
 
 interface MasterBibleLessonPlayerProps {
   lessonId: MasterLessonId;
@@ -770,12 +771,11 @@ export const MasterBibleLessonPlayer: React.FC<MasterBibleLessonPlayerProps> = (
               </div>
             )}
 
-            <div className="holo-well rounded-2xl border border-amber-300/35 p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
-                <HeartHandshake className="w-5 h-5" /> Reto Práctico en Familia
-              </div>
-              <p className="text-sm text-white leading-relaxed">{meta.dailyChallenge}</p>
-            </div>
+            <EarthMissionPanel
+              storyId={lessonId}
+              profile={profile}
+              onUpdateProfile={onUpdateProfile}
+            />
 
             <button
               type="button"

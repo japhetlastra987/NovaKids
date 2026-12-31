@@ -605,3 +605,122 @@ html.calm-sensory .scene-rain {
   animation: none !important;
 }
 
+/* ==================== TEMAS VISIBLES DE CABINA ==================== */
+.cabin-theme-emerald .cockpit-photo-layer::after,
+.cabin-theme-solar .cockpit-photo-layer::after,
+.cabin-theme-nebula .cockpit-photo-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cabin-theme-emerald .cockpit-photo-layer::after {
+  background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.18), transparent 60%);
+}
+
+.cabin-theme-solar .cockpit-photo-layer::after {
+  background: radial-gradient(circle at 75% 15%, rgba(245, 158, 11, 0.18), transparent 58%);
+}
+
+.cabin-theme-nebula .cockpit-photo-layer::after {
+  background: radial-gradient(circle at 50% 25%, rgba(168, 85, 247, 0.2), transparent 62%);
+}
+
+html.calm-sensory .cabin-theme-emerald .cockpit-photo-layer::after,
+html.calm-sensory .cabin-theme-solar .cockpit-photo-layer::after,
+html.calm-sensory .cabin-theme-nebula .cockpit-photo-layer::after {
+  display: none !important;
+}
+
+/* ==================== CONSOLA TÁCTICA / ARCHIVO ESTELAR (ADOLESCENTES) ==================== */
+.age-adolescentes {
+  background: linear-gradient(180deg, #0b111c 0%, #0e1624 55%, #090e17 100%);
+}
+
+.age-adolescentes .cockpit-photo-layer,
+.age-adolescentes .star-layer {
+  opacity: 0.16;
+}
+
+.tactical-panel {
+  background: rgba(15, 23, 38, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.35);
+}
+
+.tactical-panel-interactive {
+  background: rgba(15, 23, 38, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.tactical-panel-interactive:hover {
+  border-color: rgba(125, 211, 252, 0.45);
+  background: rgba(21, 32, 52, 0.94);
+}
+
+html.calm-sensory .tactical-panel,
+html.calm-sensory .tactical-panel-interactive {
+  background: rgba(25, 38, 54, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  box-shadow: none !important;
+}
+
+/* ==================== MAPA DE MUNDOS: RUTA LUMINOSA ==================== */
+@keyframes routeFlow {
+  0% { stroke-dashoffset: 28; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.world-route-flow {
+  stroke-dasharray: 8 6;
+  animation: routeFlow 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-route-flow {
+    animation: none !important;
+  }
+}
+
+html.calm-sensory .world-route-flow {
+  animation: none !important;
+  stroke-dasharray: 4 4;
+  filter: none !important;
+}
+
+/* ==================== NARRACIÓN INMERSIVA: LUZ DORADA ==================== */
+@keyframes lightBurstReveal {
+  0% { opacity: 0; transform: scale(0.75); }
+  45% { opacity: 0.72; transform: scale(1.12); }
+  100% { opacity: 0.24; transform: scale(1); }
+}
+
+.immersive-light-burst {
+  background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.75) 0%, rgba(251, 191, 36, 0.25) 42%, transparent 72%);
+  animation: lightBurstReveal 1.6s ease-out forwards;
+}
+
+@keyframes gentleDustFloat {
+  0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.35; }
+  50% { transform: translateY(-14px) translateX(8px); opacity: 0.75; }
+}
+
+.immersive-particle {
+  animation: gentleDustFloat 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .immersive-light-burst,
+  .immersive-particle {
+    animation: none !important;
+  }
+}
+
+html.calm-sensory .immersive-light-burst,
+html.calm-sensory .immersive-particle {
+  display: none !important;
+  animation: none !important;
+}
+

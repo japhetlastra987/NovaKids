@@ -319,3 +319,130 @@ export function playModeMelody(mode: MusicalModeKey, onStep?: (stepIdx: number) 
   });
 }
 
+/* ==================== SONIDOS AMBIENTALES SUAVES (NARRACIÓN) ==================== */
+export type AmbientTheme = 'cosmos' | 'light' | 'water' | 'garden' | 'wind';
+
+let ambientNodes: {
+  source?: AudioBufferSourceNode;
+  osc?: OscillatorNode;
+  gain?: GainNode;
+  timer?: number;
+} | null = null;
+
+function isCalmSensoryActive(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.classList.contains('calm-sensory');
+}
+
+export function stopAmbientSound() {
+  if (!ambientNodes) return;
+  try {
+    if (ambientNodes.timer) window.clearInterval(ambientNodes.timer);
+    if (ambientNodes.gain && ctx) {
+      ambientNodes.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+    }
+    const src = ambientNodes.source;
+    const osc = ambientNodes.osc;
+    window.setTimeout(() => {
+      try {
+        src?.stop();
+      } catch {
+        // ignore
+      }
+      try {
+        osc?.stop();
+      } catch {
+        // ignore
+      }
+    }, 280);
+  } catch {
+    // ignore cleanup errors
+  }
+  ambientNodes = null;
+}
+
+export function startAmbientSound(theme: AmbientTheme) {
+  stopAmbientSound();
+  if (!sfxEnabled || isCalmSensoryActive()) return;
+  const ac = getCtx();
+  if (!ac) return;
+
+  try {
+    const masterGain = ac.createGain();
+    masterGain.gain.setValueAtTime(0.0001, ac.currentTime);
+    masterGain.gain.exponentialRampToValueAtTime(0.045, ac.currentTime + 0.9);
+    masterGain.connect(ac.destination);
+
+    // Filtered pink-ish noise buffer for breeze / water / cosmos
+    const bufSize = ac.sampleRate * 2;
+    const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.03 * white) / 1.03;
+      lastOut = data[i];
+      data[i] *= 2.4;
+    }
+
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = ac.createBiquadFilter();
+    if (theme === 'water') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 340;
+      filter.Q.value = 0.8;
+    } else if (theme === 'wind') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+    } else if (theme === 'garden') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.5;
+    } else {
+      filter.type = 'lowpass';
+      filter.frequency.value = 190;
+    }
+
+    noise.connect(filter);
+    filter.connect(masterGain);
+    noise.start();
+
+    // Gentle warm harmonic pad
+    const osc = ac.createOscillator();
+    const oscGain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = theme === 'light' ? 261.63 : theme === 'garden' ? 220 : 130.81;
+    oscGain.gain.value = 0.14;
+    osc.connect(oscGain);
+    oscGain.connect(masterGain);
+    osc.start();
+
+    // Subtle periodic shimmer sparkles for light / cosmos / garden
+    const timer = window.setInterval(() => {
+      if (!sfxEnabled || isCalmSensoryActive()) {
+        stopAmbientSound();
+        return;
+      }
+      if (theme === 'light' || theme === 'cosmos' || theme === 'garden') {
+        const notes = theme === 'light' ? [523.25, 659.25, 783.99, 1046.5] : [392, 523.25, 659.25];
+        const f = notes[Math.floor(Math.random() * notes.length)];
+        playTone(f, 'sine', 1.2, 0.018, 0);
+      }
+    }, 3600);
+
+    ambientNodes = { source: noise, osc, gain: masterGain, timer };
+  } catch {
+    // ignore restricted Web Audio devices
+  }
+}
+
+export function playLightBurstChime() {
+  if (!sfxEnabled || isCalmSensoryActive()) return;
+  playTone(392, 'sine', 0.9, 0.05, 0);
+  playTone(523.25, 'triangle', 1.1, 0.06, 0.12);
+  playTone(659.25, 'sine', 1.3, 0.06, 0.24);
+  playTone(1046.5, 'sine', 1.6, 0.055, 0.42);
+}

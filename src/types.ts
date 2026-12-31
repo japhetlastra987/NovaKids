@@ -387,6 +387,18 @@ export interface Profile {
   lastChurchAttendanceDate?: string; // YYYY-MM-DD
   churchAttendanceHistory?: string[]; // sorted YYYY-MM-DD[]
   churchWeeklyStreak?: number;
+  // Progressive World Map ("Mapa de Mundos") & Estrellita / Cabin customization
+  unlockedWorlds?: string[];
+  equippedGuideAcc?: string;
+  unlockedGuideAccs?: string[];
+  cabinTheme?: 'aurora' | 'emerald' | 'solar' | 'nebula';
+  unlockedCabinThemes?: string[];
+  // Daily Cadet Log ("Mi Día de Cadete") & Moral Formation ("Misiones en la Tierra")
+  cadetLog?: Record<string, string[]>;
+  cadetHabitRewardDate?: string;
+  lastHygieneOrPrayerAt?: number;
+  earthMissionsDone?: string[];
+  characterBadges?: string[];
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;

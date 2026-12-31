@@ -15,6 +15,14 @@ import {
   SKIN_TONE_COLORS,
 } from '../lib/wardrobeCatalog';
 import { sfxBad, sfxOk, sfxTap } from '../lib/audio';
+import { CompanionGuide } from '../components/CompanionGuide';
+import {
+  CABIN_THEME_CATALOG,
+  CabinThemeDef,
+  GUIDE_ACC_CATALOG,
+  GuideAccDef,
+} from '../lib/worldMapCatalog';
+import { getCadetStatus } from '../lib/cadetAndMissions';
 
 interface HangarScreenProps {
   profile: Profile;
@@ -29,13 +37,62 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
   onOpenPetSanctuary,
   onNotify,
 }) => {
-  const [tab, setTab] = useState<'skins' | 'vestidor' | 'avatar' | 'ship'>('skins');
+  const isTeen = profile.ageStage === 'adolescentes';
+  const [tab, setTab] = useState<'skins' | 'vestidor' | 'avatar' | 'ship' | 'guia'>('skins');
   const [rarityFilter, setRarityFilter] = useState<'all' | SkinRarity>('all');
   const [garmentSlot, setGarmentSlot] = useState<GarmentSlot>('hat');
 
   const unlockedSkinSet = new Set(profile.unlockedSkins || []);
   const unlockedGarmentSet = new Set(profile.unlockedGarments || []);
+  const unlockedGuideAccSet = new Set(['none', ...(profile.unlockedGuideAccs || [])]);
+  const unlockedThemeSet = new Set(['aurora', ...(profile.unlockedCabinThemes || [])]);
   const equippedSkin = getSkinById(profile.equippedSkinId);
+
+  const handlePickGuideAcc = (acc: GuideAccDef) => {
+    const unlocked = unlockedGuideAccSet.has(acc.id);
+    if (!unlocked) {
+      if (profile.stars < acc.cost) {
+        sfxBad();
+        onNotify(`Te faltan ${acc.cost - profile.stars} estrellas para "${acc.label}".`, 'warn');
+        return;
+      }
+      sfxOk();
+      onUpdateProfile((p) => ({
+        ...p,
+        stars: Math.max(0, p.stars - acc.cost),
+        unlockedGuideAccs: Array.from(new Set(['none', ...(p.unlockedGuideAccs || []), acc.id])),
+        equippedGuideAcc: acc.id,
+      }));
+      onNotify(`¡Accesorio equipado para Estrellita: ${acc.label}!`, 'ok');
+      return;
+    }
+    sfxTap();
+    onUpdateProfile((p) => ({ ...p, equippedGuideAcc: acc.id }));
+    onNotify(`Equipado en Estrellita: ${acc.label}`, 'ok');
+  };
+
+  const handlePickCabinTheme = (theme: CabinThemeDef) => {
+    const unlocked = unlockedThemeSet.has(theme.id);
+    if (!unlocked) {
+      if (profile.stars < theme.cost) {
+        sfxBad();
+        onNotify(`Te faltan ${theme.cost - profile.stars} estrellas para "${theme.label}".`, 'warn');
+        return;
+      }
+      sfxOk();
+      onUpdateProfile((p) => ({
+        ...p,
+        stars: Math.max(0, p.stars - theme.cost),
+        unlockedCabinThemes: Array.from(new Set(['aurora', ...(p.unlockedCabinThemes || []), theme.id])),
+        cabinTheme: theme.id,
+      }));
+      onNotify(`¡Color de cabina desbloqueado: ${theme.label}!`, 'ok');
+      return;
+    }
+    sfxTap();
+    onUpdateProfile((p) => ({ ...p, cabinTheme: theme.id }));
+    onNotify(`Color de cabina aplicado: ${theme.label}`, 'ok');
+  };
 
   const handlePickGarment = (g: GarmentDef) => {
     const unlocked = unlockedGarmentSet.has(g.id);
@@ -263,6 +320,20 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
           >
             <Rocket className="w-4 h-4 text-cyan-300" /> Nave
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfxTap();
+              setTab('guia');
+            }}
+            className={`min-h-[42px] px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+              tab === 'guia'
+                ? 'bg-emerald-400/25 border border-emerald-300/75 text-white'
+                : 'border border-transparent text-slate-300 hover:text-white'
+            }`}
+          >
+            <Star className="w-4 h-4 text-emerald-300" /> {isTeen ? 'Cabina' : 'Guía y Cabina'}
+          </button>
         </div>
       </div>
 
@@ -284,7 +355,12 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
               {tab === 'ship' ? (
                 <ShipSVG ship={profile.ship} size={200} />
               ) : (
-                <AvatarSVG avatar={profile.avatar} size={172} mood="happy" />
+                <AvatarSVG
+                  avatar={profile.avatar}
+                  size={172}
+                  mood={getCadetStatus(profile).isDusty ? 'think' : 'happy'}
+                  dusty={getCadetStatus(profile).isDusty}
+                />
               )}
               {tab === 'skins' && equippedSkin && (
                 <div className="w-16 h-16 rounded-2xl border border-amber-300/50 bg-[#08132d]/85 p-1 flex items-center justify-center mb-6">
@@ -318,7 +394,7 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
                   : 'Tu nave mejorada vuela contigo en la Zona Arcade.'}
           </p>
 
-          {onOpenPetSanctuary && (
+          {!isTeen && onOpenPetSanctuary && (
             <button
               type="button"
               onClick={() => {
@@ -331,14 +407,117 @@ export const HangarScreen: React.FC<HangarScreenProps> = ({
             </button>
           )}
 
-          <div className="w-full mt-4 text-left">
-            <CosmicPetCareCard profile={profile} onUpdateProfile={onUpdateProfile} />
-          </div>
+          {!isTeen && (
+            <div className="w-full mt-4 text-left">
+              <CosmicPetCareCard profile={profile} onUpdateProfile={onUpdateProfile} />
+            </div>
+          )}
         </section>
 
         {/* ==================== RIGHT: CUSTOMIZATION CONTROLS ==================== */}
         <section className="lg:col-span-8 space-y-4">
-          {tab === 'skins' ? (
+          {tab === 'guia' ? (
+            <>
+              {!isTeen && (
+                <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-white">
+                        Accesorios de Estrellita
+                      </h2>
+                      <p className="text-xs text-slate-300">
+                        Usa tus estrellas ahorradas para equipar cascos, insignias y coronas visibles en toda la app.
+                      </p>
+                    </div>
+                    <CompanionGuide
+                      mood="welcome"
+                      equippedAcc={profile.equippedGuideAcc}
+                      size={60}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {GUIDE_ACC_CATALOG.map((acc) => {
+                      const unlocked = unlockedGuideAccSet.has(acc.id);
+                      const active = (profile.equippedGuideAcc || 'none') === acc.id;
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => handlePickGuideAcc(acc)}
+                          className={`min-h-[82px] p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
+                            active
+                              ? 'border-emerald-300 bg-emerald-400/18 text-white'
+                              : 'border-sky-300/20 bg-[#091532]/75 text-slate-200 hover:border-sky-200/45'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold">{acc.label}</span>
+                            {active ? (
+                              <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                            ) : !unlocked ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 tabular-nums">
+                                <Lock className="w-3 h-3" /> {acc.cost}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="text-xs text-slate-300 mt-1">{acc.desc}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-4">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">
+                    Colores de Cabina
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    Cambia la atmósfera luminosa de tu estación espacial y guarda tu preferencia.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {CABIN_THEME_CATALOG.map((th) => {
+                    const unlocked = unlockedThemeSet.has(th.id);
+                    const active = (profile.cabinTheme || 'aurora') === th.id;
+                    return (
+                      <button
+                        key={th.id}
+                        type="button"
+                        onClick={() => handlePickCabinTheme(th)}
+                        className={`min-h-[82px] p-3.5 rounded-2xl border text-left transition flex items-center gap-3 ${
+                          active
+                            ? 'border-cyan-300 bg-cyan-400/18 text-white'
+                            : 'border-sky-300/20 bg-[#091532]/75 text-slate-200 hover:border-sky-200/45'
+                        }`}
+                      >
+                        <span
+                          className="w-11 h-11 rounded-xl border border-white/30 shrink-0"
+                          style={{ background: th.swatch }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold truncate">{th.label}</span>
+                            {active ? (
+                              <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                            ) : !unlocked ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 tabular-nums">
+                                <Lock className="w-3 h-3" /> {th.cost}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="text-xs text-slate-300 block leading-snug mt-0.5">
+                            {th.desc}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : tab === 'skins' ? (
             <div className="holo-panel rounded-3xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

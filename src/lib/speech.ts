@@ -562,3 +562,61 @@ export function subscribeVoicesChanged(cb: (voices: SpeechSynthesisVoice[]) => v
     window.speechSynthesis.removeEventListener('voiceschanged', handler);
   };
 }
+
+/**
+ * Narrative sequencer with expressive pauses between paragraphs and age-tuned pacing:
+ * - 0–5 years (bebes/inicial): warmer and slower (0.80–0.84) with gentle pauses
+ * - 6–12 years (primaria): deeper epic storytelling pacing (0.90–0.94)
+ * - 13+ (adolescentes): measured reflective tone (0.96)
+ * Returns a cancel function.
+ */
+export function speakNarrativeSequence(
+  paragraphs: string[],
+  stage: AgeStage,
+  onParagraph: (idx: number) => void,
+  onDone: () => void
+): () => void {
+  let cancelled = false;
+  let timerId: number | null = null;
+
+  const rate =
+    stage === 'bebes'
+      ? 0.79
+      : stage === 'inicial'
+        ? 0.84
+        : stage === 'primaria_baja'
+          ? 0.9
+          : stage === 'primaria_alta'
+            ? 0.93
+            : 0.96;
+
+  const pauseMs = stage === 'bebes' || stage === 'inicial' ? 1050 : 750;
+
+  const playIdx = (idx: number) => {
+    if (cancelled) return;
+    if (idx >= paragraphs.length) {
+      onDone();
+      return;
+    }
+    onParagraph(idx);
+    const text = paragraphs[idx];
+    if (!currentSettings.voiceEnabled) {
+      const silentReadMs = Math.max(2400, Math.min(6200, text.length * 48));
+      timerId = window.setTimeout(() => playIdx(idx + 1), silentReadMs);
+      return;
+    }
+    speakText(text, rate, () => {
+      if (cancelled) return;
+      timerId = window.setTimeout(() => playIdx(idx + 1), pauseMs);
+    });
+  };
+
+  playIdx(0);
+
+  return () => {
+    cancelled = true;
+    if (timerId !== null) window.clearTimeout(timerId);
+    cancelSpeech();
+  };
+}
+

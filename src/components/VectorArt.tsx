@@ -21,7 +21,8 @@ export const AvatarSVG: React.FC<{
   size?: number;
   className?: string;
   mood?: 'normal' | 'happy' | 'gold' | 'think';
-}> = ({ avatar, size = 110, className = '', mood = 'normal' }) => {
+  dusty?: boolean;
+}> = ({ avatar, size = 110, className = '', mood = 'normal', dusty = false }) => {
   const rawId = useId();
   const uid = rawId.replace(/:/g, '');
   const c = mood === 'gold' ? '#facc15' : avatar.color || '#22d3ee';
@@ -586,6 +587,24 @@ export const AvatarSVG: React.FC<{
           <circle cx="3.2" cy="0" r="2" fill="#facc15" />
           <line x1="0" y1="-8" x2="0" y2="-14" stroke="#a78bfa" strokeWidth="2" />
           <circle cx="0" cy="-15" r="2.5" fill="#34d399" />
+        </g>
+      )}
+
+      {/* Space dust smudges & gentle tired puff when habits >24h overdue */}
+      {dusty && (
+        <g pointerEvents="none">
+          <circle cx="42" cy="84" r="6.5" fill="#78716c" opacity="0.52" />
+          <circle cx="48" cy="88" r="4" fill="#57534e" opacity="0.48" />
+          <circle cx="88" cy="76" r="5.5" fill="#78716c" opacity="0.5" />
+          <circle cx="82" cy="96" r="4.5" fill="#a8a29e" opacity="0.45" />
+          <circle cx="56" cy="102" r="3.8" fill="#57534e" opacity="0.46" />
+          <circle cx="94" cy="48" r="3.2" fill="#a8a29e" opacity="0.42" />
+          {/* Gentle tired sneeze / dust puff bubble */}
+          <g transform="translate(18, 42)">
+            <circle cx="0" cy="0" r="7" fill="#e7e5e4" opacity="0.72" />
+            <circle cx="-7" cy="-5" r="4.2" fill="#d6d3d1" opacity="0.65" />
+            <circle cx="-11" cy="-1" r="2.8" fill="#f5f5f4" opacity="0.6" />
+          </g>
         </g>
       )}
     </svg>

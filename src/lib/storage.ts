@@ -325,6 +325,11 @@ export function createDefaultProfile(name: string): Profile {
     lastChurchAttendanceDate: undefined,
     churchAttendanceHistory: [],
     churchWeeklyStreak: 0,
+    unlockedWorlds: ['genesis'],
+    equippedGuideAcc: 'none',
+    unlockedGuideAccs: ['none'],
+    cabinTheme: 'aurora',
+    unlockedCabinThemes: ['aurora'],
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 }
@@ -533,6 +538,39 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     churchWeeklyStreak: computeChurchWeeklyStreak(
       Array.isArray(raw.churchAttendanceHistory) ? raw.churchAttendanceHistory : []
     ),
+    unlockedWorlds: Array.from(
+      new Set(['genesis', ...(Array.isArray(raw.unlockedWorlds) ? raw.unlockedWorlds : [])])
+    ),
+    equippedGuideAcc:
+      typeof raw.equippedGuideAcc === 'string' && raw.equippedGuideAcc
+        ? raw.equippedGuideAcc
+        : 'none',
+    unlockedGuideAccs: Array.from(
+      new Set(['none', ...(Array.isArray(raw.unlockedGuideAccs) ? raw.unlockedGuideAccs : [])])
+    ),
+    cabinTheme:
+      raw.cabinTheme === 'aurora' ||
+      raw.cabinTheme === 'emerald' ||
+      raw.cabinTheme === 'solar' ||
+      raw.cabinTheme === 'nebula'
+        ? raw.cabinTheme
+        : 'aurora',
+    unlockedCabinThemes: Array.from(
+      new Set(['aurora', ...(Array.isArray(raw.unlockedCabinThemes) ? raw.unlockedCabinThemes : [])])
+    ),
+    cadetLog: raw.cadetLog && typeof raw.cadetLog === 'object' ? raw.cadetLog : {},
+    cadetHabitRewardDate:
+      typeof raw.cadetHabitRewardDate === 'string' ? raw.cadetHabitRewardDate : undefined,
+    lastHygieneOrPrayerAt:
+      typeof raw.lastHygieneOrPrayerAt === 'number' && Number.isFinite(raw.lastHygieneOrPrayerAt)
+        ? raw.lastHygieneOrPrayerAt
+        : undefined,
+    earthMissionsDone: Array.isArray(raw.earthMissionsDone)
+      ? Array.from(new Set(raw.earthMissionsDone))
+      : [],
+    characterBadges: Array.isArray(raw.characterBadges)
+      ? Array.from(new Set(raw.characterBadges))
+      : [],
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 
