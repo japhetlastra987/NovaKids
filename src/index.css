@@ -724,3 +724,101 @@ html.calm-sensory .immersive-particle {
   animation: none !important;
 }
 
+/* ==================== MAPA ESTELAR INTERACTIVO 3 NIVELES ==================== */
+.starmap-radar-grid {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.08) 0 1px, transparent 1px),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 79px, rgba(125, 211, 252, 0.09) 79px 80px),
+    linear-gradient(rgba(125, 211, 252, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+}
+
+@keyframes starmapPulseHalo {
+  0%, 100% { transform: scale(0.95); opacity: 0.45; }
+  50% { transform: scale(1.16); opacity: 0.92; }
+}
+
+.starmap-next-pulse {
+  animation: starmapPulseHalo 2.4s ease-in-out infinite;
+}
+
+@keyframes starmapSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.starmap-galaxy-spin {
+  animation: starmapSlowSpin 68s linear infinite;
+}
+
+@keyframes starmapTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+.starmap-twinkle {
+  animation: starmapTwinkle 3.8s ease-in-out infinite;
+}
+
+@keyframes starmapZoomArrive {
+  0% { opacity: 0; transform: scale(0.86); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.starmap-zoom-arrive {
+  animation: starmapZoomArrive 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes starmapZoomDepart {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+.starmap-zoom-depart {
+  animation: starmapZoomDepart 230ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes starmapZoomOutDepart {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.86); }
+}
+
+.starmap-zoom-out-depart {
+  animation: starmapZoomOutDepart 210ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.starmap-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.starmap-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starmap-next-pulse,
+  .starmap-galaxy-spin,
+  .starmap-twinkle,
+  .starmap-zoom-arrive,
+  .starmap-zoom-depart,
+  .starmap-zoom-out-depart {
+    animation: none !important;
+  }
+}
+
+html.calm-sensory .starmap-next-pulse,
+html.calm-sensory .starmap-galaxy-spin,
+html.calm-sensory .starmap-twinkle {
+  animation: none !important;
+}
+
+html.calm-sensory .starmap-twinkle {
+  opacity: 0.25 !important;
+}
+
+html.calm-sensory .starmap-radar-grid {
+  opacity: 0.35;
+}
+
+

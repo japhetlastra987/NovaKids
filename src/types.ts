@@ -242,7 +242,9 @@ export type AppScreen =
   | 'science'
   | 'bitacora'
   | 'pet_sanctuary'
-  | 'church_qr';
+  | 'church_qr'
+  | 'english_world'
+  | 'territory_lesson';
 
 export type AvatarShape =
   | 'astro'
@@ -399,6 +401,12 @@ export interface Profile {
   lastHygieneOrPrayerAt?: number;
   earthMissionsDone?: string[];
   characterBadges?: string[];
+  // Planeta English World progress & home missions
+  englishProgress?: Record<string, number>;
+  englishMissionsDone?: string[];
+  // 7-Galaxy curriculum territory progress & offline Earth missions (backward-compatible)
+  territoryProgress?: Record<string, number>;
+  territoryEarthDone?: string[];
 }
 
 export const CURRENT_SCHEMA_VERSION = 2;

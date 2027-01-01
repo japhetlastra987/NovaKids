@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Film, Moon, Music, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, Film, Globe2, Moon, Music, Play, Sparkles } from 'lucide-react';
 import {
   GALAXY_META,
   GalaxyType,
@@ -14,6 +14,15 @@ import { FreeBellPiano } from '../components/MusicalBells';
 import { CometSVG, MoonOrbSVG, PlanetOrbSVG, SunBossSVG } from '../components/VectorArt';
 import { sfxTap } from '../lib/audio';
 
+const MATH_PLANET_PNG: Record<string, string> = {
+  math_add: '/assets/planets/math_planet_addition.png',
+  math_sub: '/assets/planets/math_planet_subtraction.png',
+  math_mul: '/assets/planets/math_planet_multiplication.png',
+  math_div: '/assets/planets/math_planet_division.png',
+  math_frac: '/assets/planets/math_planet_fractions.png',
+  math_frac_ops: '/assets/planets/math_planet_logic.png',
+};
+
 interface GalaxyMapScreenProps {
   profile: Profile;
   galaxy: GalaxyType;
@@ -21,6 +30,7 @@ interface GalaxyMapScreenProps {
   onStartMission: (galaxy: GalaxyType, planetId: string | undefined, mode: MissionMode) => void;
   onOpenStories?: () => void;
   onOpenMusicTiles?: () => void;
+  onOpenEnglishWorld?: () => void;
   onBack: () => void;
 }
 
@@ -31,6 +41,7 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
   onStartMission,
   onOpenStories,
   onOpenMusicTiles,
+  onOpenEnglishWorld,
   onBack,
 }) => {
   const meta = GALAXY_META[galaxy];
@@ -130,6 +141,32 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
         size={58}
         compact
       />
+
+      {(galaxy === 'math' || galaxy === 'reading') && onOpenEnglishWorld && (
+        <button
+          type="button"
+          onClick={() => {
+            sfxTap();
+            onOpenEnglishWorld();
+          }}
+          className="w-full min-h-[76px] px-5 py-3 rounded-3xl border-2 border-sky-400/55 bg-sky-500/15 hover:bg-sky-500/25 flex items-center justify-between gap-3 text-left transition active:scale-[0.98]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-sky-400/25 border border-sky-300/45 text-sky-200 flex items-center justify-center shrink-0">
+              <Globe2 className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-display text-base sm:text-lg font-bold text-white leading-tight">
+                Planeta English World
+              </div>
+              <div className="text-xs text-sky-100/85 leading-snug">
+                Aprende inglés desde cero: familia, saludos, hábitos, colores y animales con voz dual
+              </div>
+            </div>
+          </div>
+          <Play className="w-5 h-5 text-sky-200 fill-current shrink-0" />
+        </button>
+      )}
 
       {galaxy === 'reading' && onOpenStories && (
         <button
@@ -239,7 +276,25 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
                 className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
               >
                 <div className="relative">
-                  <PlanetOrbSVG color={pl.color} size={58} pct={pct} hasRing={idx % 2 === 1} />
+                  {MATH_PLANET_PNG[pl.id] ? (
+                    <img
+                      src={MATH_PLANET_PNG[pl.id]}
+                      alt={pl.name}
+                      width={pl.id === 'math_mul' ? 70 : 62}
+                      height={pl.id === 'math_mul' ? 70 : 62}
+                      referrerPolicy="no-referrer"
+                      className="object-contain select-none pointer-events-none"
+                      style={{
+                        width: pl.id === 'math_mul' ? 70 : 62,
+                        height: pl.id === 'math_mul' ? 70 : 62,
+                        filter: pct >= 100
+                          ? `drop-shadow(0 0 12px ${pl.color})`
+                          : 'drop-shadow(0 6px 14px rgba(2,6,23,0.55))',
+                      }}
+                    />
+                  ) : (
+                    <PlanetOrbSVG color={pl.color} size={58} pct={pct} hasRing={idx % 2 === 1} />
+                  )}
                   <div className="absolute -right-1 -top-1">
                     <MoonOrbSVG size={18} />
                   </div>
@@ -320,18 +375,30 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
                     : 'holo-panel'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {MATH_PLANET_PNG[pl.id] ? (
+                      <img
+                        src={MATH_PLANET_PNG[pl.id]}
+                        alt=""
+                        width={46}
+                        height={46}
+                        referrerPolicy="no-referrer"
+                        className="w-11 h-11 object-contain shrink-0 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    ) : (
                       <span
                         className="w-3.5 h-3.5 rounded-full shrink-0"
                         style={{ backgroundColor: pl.color }}
                       />
+                    )}
+                    <div className="min-w-0">
                       <h3 className="font-display text-base font-bold text-white truncate">
                         {pl.name}
                       </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">{pl.subtitle}</p>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1">{pl.subtitle}</p>
                   </div>
                   <span
                     className="font-mono text-xs font-bold tabular-nums shrink-0"

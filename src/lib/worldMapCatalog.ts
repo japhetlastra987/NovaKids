@@ -146,6 +146,14 @@ export const WORLD_CHAPTERS: WorldChapterDef[] = [
         level: 1,
         planetId: 'mus_notes',
       },
+      {
+        id: 'pat_eng_1',
+        pillar: 'Mente Curiosa',
+        title: 'Planeta English World',
+        subtitle: 'Inglés desde cero: familia, saludos, hábitos, colores y animales',
+        kind: 'science',
+        screen: 'english_world',
+      },
     ],
   },
   {

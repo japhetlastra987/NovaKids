@@ -568,9 +568,61 @@ export function ensureProfile(raw: Partial<Profile> & { name: string; unlocked?:
     earthMissionsDone: Array.isArray(raw.earthMissionsDone)
       ? Array.from(new Set(raw.earthMissionsDone))
       : [],
-    characterBadges: Array.isArray(raw.characterBadges)
-      ? Array.from(new Set(raw.characterBadges))
+    characterBadges: Array.from(new Set(raw.characterBadges || [])),
+    englishProgress:
+      raw.englishProgress && typeof raw.englishProgress === 'object' ? raw.englishProgress : {},
+    englishMissionsDone: Array.isArray(raw.englishMissionsDone)
+      ? Array.from(new Set(raw.englishMissionsDone))
       : [],
+    territoryProgress: (() => {
+      const tp: Record<string, number> =
+        raw.territoryProgress && typeof raw.territoryProgress === 'object'
+          ? { ...raw.territoryProgress }
+          : {};
+      // Safe lossless migration from previous structures into 7-Galaxy unique territory IDs
+      const bp = raw.bibleProgress && typeof raw.bibleProgress === 'object' ? raw.bibleProgress : {};
+      if ((bp.creation || 0) > 0 || (bp.adam_eve || 0) > 0) tp.g01_gen_origins = Math.max(tp.g01_gen_origins || 0, 100);
+      if ((bp.noah || 0) > 0) tp.g01_gen_flood = Math.max(tp.g01_gen_flood || 0, 100);
+      if ((bp.david || 0) > 0 || (bp.daniel || 0) > 0) tp.g01_her_brave = Math.max(tp.g01_her_brave || 0, 100);
+      if ((bp.joseph || 0) > 0 || (bp.red_sea || 0) > 0) tp.g01_her_promise = Math.max(tp.g01_her_promise || 0, 100);
+      if ((bp.samaritan || 0) > 0) tp.g01_jes_love = Math.max(tp.g01_jes_love || 0, 100);
+      if ((bp.storm || 0) > 0 || (bp.lost_sheep || 0) > 0) tp.g01_jes_miracles = Math.max(tp.g01_jes_miracles || 0, 100);
+
+      const ep = raw.englishProgress && typeof raw.englishProgress === 'object' ? raw.englishProgress : {};
+      if ((ep.family || 0) >= 100) tp.g02_en_family = 100;
+      if ((ep.greetings || 0) >= 100) tp.g02_en_magic = 100;
+      if ((ep.body_habits || 0) >= 100) tp.g02_en_body = 100;
+      if ((ep.colors_animals || 0) >= 100) tp.g02_en_colors = 100;
+
+      if ((planetProgress.read_puzzle || 0) >= 100) tp.g02_read_decode = Math.max(tp.g02_read_decode || 0, 100);
+      if ((planetProgress.time_tense || 0) >= 100) tp.g02_gram_tenses = Math.max(tp.g02_gram_tenses || 0, 100);
+      if ((planetProgress.math_add || 0) >= 100 || (planetProgress.math_sub || 0) >= 100) {
+        tp.g03_op_addsub = Math.max(tp.g03_op_addsub || 0, 100);
+      }
+      if ((planetProgress.math_mul || 0) >= 100 || (planetProgress.math_div || 0) >= 100) {
+        tp.g03_op_muldiv = Math.max(tp.g03_op_muldiv || 0, 100);
+      }
+      if ((planetProgress.math_frac || 0) >= 100 || (planetProgress.math_eq || 0) >= 100) {
+        tp.g03_frac_parts = Math.max(tp.g03_frac_parts || 0, 100);
+      }
+      if ((planetProgress.mus_rhythm || 0) >= 100) tp.g07_mus_pulse = Math.max(tp.g07_mus_pulse || 0, 100);
+      if ((planetProgress.mus_notes || 0) >= 100) tp.g07_mus_bells = Math.max(tp.g07_mus_bells || 0, 100);
+      if ((raw.emotionLog?.length || 0) > 0) tp.g06_em_self = Math.max(tp.g06_em_self || 0, 100);
+      if ((raw.savedDrawings?.length || 0) > 0) tp.g07_art_free = Math.max(tp.g07_art_free || 0, 100);
+      if ((raw.curiosityCount || 0) > 0) tp.g04_mat_matter = Math.max(tp.g04_mat_matter || 0, 100);
+      return tp;
+    })(),
+    territoryEarthDone: (() => {
+      const done = new Set<string>(
+        Array.isArray(raw.territoryEarthDone) ? raw.territoryEarthDone : []
+      );
+      const em = Array.isArray(raw.englishMissionsDone) ? raw.englishMissionsDone : [];
+      if (em.includes('family')) done.add('g02_en_family');
+      if (em.includes('greetings')) done.add('g02_en_magic');
+      if (em.includes('body_habits')) done.add('g02_en_body');
+      if (em.includes('colors_animals')) done.add('g02_en_colors');
+      return Array.from(done);
+    })(),
     schemaVersion: CURRENT_SCHEMA_VERSION,
   };
 

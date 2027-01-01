@@ -10,6 +10,7 @@ import {
   Egg,
   Film,
   Gamepad2,
+  Globe2,
   Heart,
   Layers,
   Lock,
@@ -200,6 +201,18 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            sfxTap();
+            speakText('Vamos al Planeta English World para aprender palabras en inglés.');
+            onOpenScreen('english_world');
+          }}
+          className="min-h-[58px] px-6 rounded-full border-2 border-sky-300/60 bg-sky-500/20 hover:bg-sky-500/30 text-white font-display text-lg font-bold inline-flex items-center gap-2.5 transition active:scale-95"
+        >
+          <Globe2 className="w-6 h-6 text-sky-200" />
+          English World · Inglés
+        </button>
       </main>
     );
   }
@@ -392,6 +405,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
           <div className="flex flex-wrap gap-2">
             {[
+              { label: 'Planeta English World', onClick: () => onOpenScreen('english_world') },
               { label: 'Lectura y Redacción', onClick: () => onOpenGalaxy('reading') },
               { label: 'Iglesia QR', onClick: () => onOpenScreen('church_qr') },
               { label: 'Bitácora', onClick: () => onOpenScreen('bitacora') },
@@ -481,6 +495,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     color: string;
     onClick: () => void;
   }> = [
+    {
+      id: 'english_world',
+      label: 'Planeta English World',
+      desc: 'Inglés desde cero con voz',
+      icon: Globe2,
+      color: 'text-sky-300',
+      onClick: () => onOpenScreen('english_world'),
+    },
     {
       id: 'arcade',
       label: arcadeUnlocked ? 'Zona Arcade' : 'Arcade (Bloqueado)',
@@ -734,7 +756,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 Herramientas de Cabina
               </div>
               <div className="text-xs text-slate-300 truncate">
-                Iglesia QR, Bitácora, Dibujar, Cuentos, En Equipo y Zona Arcade
+                Planeta English World, Iglesia QR, Bitácora, Dibujar, Cuentos y Zona Arcade
               </div>
             </div>
           </div>

@@ -51,10 +51,11 @@ export const EstrellitaFloatingBuddy: React.FC<EstrellitaFloatingBuddyProps> = (
   const [bubbleText, setBubbleText] = useState('');
   const [pulseCount, setPulseCount] = useState(0);
 
-  // Never show cartoonish floating mascot for teens or during mission/arcade/profiles
+  // Never show duplicate floating mascot on constellations (which pins its own Estrellita card), teens, or during mission/arcade/profiles
   const hidden =
     ageStage === 'adolescentes' ||
     screen === 'profiles' ||
+    screen === 'constellations' ||
     screen === 'arcade' ||
     screen === 'mission' ||
     screen === 'result';
@@ -67,7 +68,7 @@ export const EstrellitaFloatingBuddy: React.FC<EstrellitaFloatingBuddyProps> = (
     }
     const line = getScreenLine(screen, profile.name, ageStage);
     setBubbleText(line);
-    if (screen === 'hub' || screen === 'constellations') {
+    if (screen === 'hub') {
       setBubbleOpen(true);
       const timer = window.setTimeout(() => setBubbleOpen(false), 6200);
       return () => window.clearTimeout(timer);

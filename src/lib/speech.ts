@@ -620,3 +620,176 @@ export function speakNarrativeSequence(
   };
 }
 
+/* ==================== MOTOR DE VOZ DUAL (ESPAÑOL + INGLÉS en-US) ==================== */
+function rankEnglishVoice(v: SpeechSynthesisVoice): number {
+  const name = v.name.toLowerCase();
+  const lang = v.lang.toLowerCase().replace('_', '-');
+  let score = 0;
+
+  if (lang === 'en-us') score += 140;
+  else if (lang === 'en-gb') score += 80;
+  else if (lang.startsWith('en')) score += 60;
+
+  if (/\bnatural\b/.test(name)) score += 350;
+  if (/\bonline\b/.test(name)) score += 260;
+  if (/\bgoogle\b/.test(name)) score += 220;
+  if (/aria|jenny|ava|samantha|emma|sonia|allison|karen/.test(name)) score += 150;
+  if (/neural|wavenet|studio/.test(name)) score += 120;
+  if (/espeak|festival|compact/.test(name)) score -= 80;
+
+  return score;
+}
+
+export function getEnglishVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const all = window.speechSynthesis.getVoices();
+  return all
+    .filter((v) => /^en([-_]|$)/i.test(v.lang))
+    .sort((a, b) => rankEnglishVoice(b) - rankEnglishVoice(a));
+}
+
+export function getPreferredEnglishVoice(): SpeechSynthesisVoice | undefined {
+  return getEnglishVoices()[0];
+}
+
+export function speakEnglish(
+  raw: string,
+  englishRate = 0.9,
+  onDone?: () => void
+): () => void {
+  let cancelled = false;
+  let safetyTimer: number | null = null;
+  let startTimer: number | null = null;
+
+  const finish = () => {
+    if (safetyTimer !== null) {
+      window.clearTimeout(safetyTimer);
+      safetyTimer = null;
+    }
+    if (!cancelled) onDone?.();
+  };
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !currentSettings.voiceEnabled) {
+    finish();
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  const synth = window.speechSynthesis;
+  const clean = cleanSpeechText(raw);
+  if (!clean) {
+    finish();
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  const wasBusy = synth.speaking || synth.pending;
+  activeUtteranceRefs.clear();
+  if (wasBusy || activeAudioEl || queueTimer !== null) {
+    cancelSpeech();
+  } else {
+    speakGeneration++;
+    activeSpeechId++;
+  }
+
+  const mySpeechId = activeSpeechId;
+
+  const runSpeak = () => {
+    if (cancelled || mySpeechId !== activeSpeechId) return;
+    try {
+      if (synth.paused) synth.resume();
+      const u = new SpeechSynthesisUtterance(clean);
+      const enVoice = getPreferredEnglishVoice();
+      u.lang = enVoice?.lang || 'en-US';
+      if (enVoice) u.voice = enVoice;
+      u.rate = Math.max(0.55, Math.min(1.15, englishRate));
+      u.pitch = 1.03;
+      u.volume = 1;
+
+      let settled = false;
+      const doneOne = () => {
+        if (settled) return;
+        settled = true;
+        activeUtteranceRefs.delete(u);
+        if (mySpeechId === activeSpeechId) finish();
+      };
+
+      u.onend = doneOne;
+      u.onerror = doneOne;
+      activeUtteranceRefs.add(u);
+
+      const estMs = Math.max(1800, Math.min(7500, clean.length * (150 / Math.max(0.55, u.rate)) + 1200));
+      safetyTimer = window.setTimeout(doneOne, estMs);
+
+      synth.speak(u);
+      if (synth.paused) synth.resume();
+    } catch {
+      finish();
+    }
+  };
+
+  // Give Chromium/Android a clean tick when switching from Spanish to English
+  if (wasBusy) {
+    startTimer = window.setTimeout(runSpeak, 110);
+  } else {
+    runSpeak();
+  }
+
+  return () => {
+    cancelled = true;
+    if (startTimer !== null) window.clearTimeout(startTimer);
+    if (safetyTimer !== null) window.clearTimeout(safetyTimer);
+    cancelSpeech();
+  };
+}
+
+/**
+ * Dual-language teacher flow:
+ * 1) Guides in warm Spanish ("Mamá en inglés se dice...")
+ * 2) Cleanly pauses so browser TTS resets locale safely
+ * 3) Pronounces the English word clearly in en-US at the chosen speed (0.65x or 0.9x)
+ */
+export function speakBilingualIntro(
+  spanishLead: string,
+  englishWord: string,
+  englishRate = 0.9,
+  onPhase?: (phase: 'es' | 'en' | 'done') => void
+): () => void {
+  let cancelled = false;
+  let pauseTimer: number | null = null;
+  let cancelEn: (() => void) | null = null;
+
+  if (!currentSettings.voiceEnabled) {
+    onPhase?.('en');
+    pauseTimer = window.setTimeout(() => {
+      if (!cancelled) onPhase?.('done');
+    }, 900);
+    return () => {
+      cancelled = true;
+      if (pauseTimer !== null) window.clearTimeout(pauseTimer);
+    };
+  }
+
+  onPhase?.('es');
+  speakText(spanishLead, Math.min(0.95, getEffectiveSpeechRate()), () => {
+    if (cancelled) return;
+    pauseTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      onPhase?.('en');
+      cancelEn = speakEnglish(englishWord, englishRate, () => {
+        if (!cancelled) onPhase?.('done');
+      });
+    }, 320);
+  });
+
+  return () => {
+    cancelled = true;
+    if (pauseTimer !== null) window.clearTimeout(pauseTimer);
+    cancelEn?.();
+    cancelSpeech();
+  };
+}
+
+

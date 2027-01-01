@@ -88,9 +88,10 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
         slides: [{ badge: 'Historia', title: ref.title, text: ref.reference }],
       };
     }
+    const activeScenes = story.ageScenes?.[ageStage] || story.scenes;
     return {
       scene: story.scene,
-      slides: story.scenes.map((sc) => ({
+      slides: activeScenes.map((sc) => ({
         badge: sc.stage,
         title: sc.title,
         text: sc.text,
@@ -123,14 +124,19 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
   // Optional warm narration for regular story verse/quiz stages
   useEffect(() => {
     if (!selectedStory) return;
+    const activeScenes = selectedStory.ageScenes?.[ageStage] || selectedStory.scenes;
+    const activeVerse = selectedStory.ageVerses?.[ageStage] || {
+      verse: selectedStory.shortVerse,
+      ref: selectedStory.verseRef,
+    };
     if (stage === 'scene1') {
-      speakText(`${selectedStory.title}. ${selectedStory.scenes[0].title}. ${selectedStory.scenes[0].text}`);
+      speakText(`${selectedStory.title}. ${activeScenes[0].title}. ${activeScenes[0].text}`);
     } else if (stage === 'scene2') {
-      speakText(`${selectedStory.scenes[1].title}. ${selectedStory.scenes[1].text}`);
+      speakText(`${activeScenes[1].title}. ${activeScenes[1].text}`);
     } else if (stage === 'scene3') {
-      speakText(`${selectedStory.scenes[2].title}. ${selectedStory.scenes[2].text}`);
+      speakText(`${activeScenes[2].title}. ${activeScenes[2].text}`);
     } else if (stage === 'verse') {
-      speakText(`Versículo para memorizar, en ${selectedStory.verseRef}: ${selectedStory.shortVerse}`);
+      speakText(`Versículo para memorizar, en ${activeVerse.ref}: ${activeVerse.verse}`);
     } else if (stage === 'quiz') {
       const q = selectedStory.discernmentQuestions[qIdx];
       if (q) speakText(q.question);
@@ -138,7 +144,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
     return () => {
       cancelSpeech();
     };
-  }, [selectedStory, stage, qIdx]);
+  }, [ageStage, selectedStory, stage, qIdx]);
 
   const finishStory = () => {
     if (!selectedStory || awarded) return;
@@ -206,9 +212,15 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
 
   /* ==================== NIVEL 4C: LECTURA Y MISIONES ==================== */
   if (selectedStory) {
+    const activeScenes = selectedStory.ageScenes?.[ageStage] || selectedStory.scenes;
+    const activeVerse = selectedStory.ageVerses?.[ageStage] || {
+      verse: selectedStory.shortVerse,
+      ref: selectedStory.verseRef,
+    };
+    const activePrayer = selectedStory.prayerByAge?.[ageStage];
     const sceneIdx: 0 | 1 | 2 | -1 =
       stage === 'scene1' ? 0 : stage === 'scene2' ? 1 : stage === 'scene3' ? 2 : -1;
-    const currentScene = sceneIdx === -1 ? null : selectedStory.scenes[sceneIdx];
+    const currentScene = sceneIdx === -1 ? null : activeScenes[sceneIdx];
     const stepOrder: ReaderStage[] = ['scene1', 'scene2', 'scene3', 'verse', 'quiz', 'done'];
     const stepNumber = stepOrder.indexOf(stage) + 1;
     const currentQ = selectedStory.discernmentQuestions[qIdx];
@@ -309,7 +321,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   const text = currentScene
                     ? `${currentScene.title}. ${currentScene.text}`
                     : stage === 'verse'
-                      ? `${selectedStory.shortVerse}. ${selectedStory.verseRef}`
+                      ? `${activeVerse.verse}. ${activeVerse.ref}${activePrayer ? `. Oración: ${activePrayer}` : ''}`
                       : currentQ?.question || '';
                   speakText(text);
                 }}
@@ -362,11 +374,19 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   Versículo para memorizar
                 </div>
                 <blockquote className="font-display text-lg sm:text-2xl font-bold text-white leading-snug">
-                  “{selectedStory.shortVerse}”
+                  “{activeVerse.verse}”
                 </blockquote>
                 <div className="text-sm font-semibold text-amber-300">
-                  {selectedStory.verseRef}
+                  {activeVerse.ref}
                 </div>
+                {activePrayer && (
+                  <div className="mt-3 pt-3 border-t border-white/10 text-xs sm:text-sm text-cyan-100 leading-relaxed max-w-lg mx-auto">
+                    <span className="font-bold uppercase tracking-wider text-amber-200 block text-[10px] mb-1">
+                      Oración guiada
+                    </span>
+                    {activePrayer}
+                  </div>
+                )}
               </div>
               <div className="flex items-center justify-between gap-3">
                 <button
@@ -465,7 +485,7 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
                   +1 estrella de esfuerzo
                 </div>
                 <p className="text-xs text-slate-200 max-w-md mx-auto">
-                  “{selectedStory.shortVerse}” — {selectedStory.verseRef}
+                  “{activeVerse.verse}” — {activeVerse.ref}
                 </p>
               </div>
 
@@ -686,16 +706,20 @@ export const BibleStoriesScreen: React.FC<BibleStoriesScreenProps> = ({
               className="group rounded-3xl holo-panel-gold p-5 text-left flex items-center gap-4 hover:border-amber-300/75 transition hover:-translate-y-0.5"
             >
               {/* Orbiting Planet Graphic */}
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
-                {planet.ringColor && (
-                  <span
-                    className="absolute w-24 h-7 rounded-full border-2 -rotate-12 pointer-events-none"
-                    style={{ borderColor: planet.ringColor }}
-                  />
-                )}
-                <div
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-white/50 shadow-xl transition-transform group-hover:scale-105 anim-float"
-                  style={{ background: planet.gradient }}
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+                <img
+                  src={
+                    planet.id === 'genesis'
+                      ? '/assets/planets/planet_creation.png'
+                      : planet.id === 'patriarcas'
+                      ? '/assets/planets/planet_patriarchs.png'
+                      : planet.id === 'exodo'
+                      ? '/assets/planets/planet_exodus.png'
+                      : '/assets/planets/planet_wisdom.png'
+                  }
+                  alt={planet.name}
+                  referrerPolicy="no-referrer"
+                  className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-[0_8px_18px_rgba(2,6,23,0.55)] transition-transform group-hover:scale-105 anim-float select-none pointer-events-none"
                 />
               </div>
 

@@ -69,6 +69,8 @@ import { ScienceScreen } from './screens/ScienceScreen';
 import { BitacoraScreen } from './screens/BitacoraScreen';
 import { PetSanctuaryScreen } from './screens/PetSanctuaryScreen';
 import { ChurchAttendanceScreen } from './screens/ChurchAttendanceScreen';
+import { EnglishWorldScreen } from './screens/EnglishWorldScreen';
+import { TerritoryLessonScreen } from './screens/TerritoryLessonScreen';
 import { ActiveBreakModal } from './components/ActiveBreakModal';
 import { PianoTilesGame } from './components/PianoTilesGame';
 import { EstrellitaFloatingBuddy } from './components/EstrellitaFloatingBuddy';
@@ -94,6 +96,7 @@ export default function App() {
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const [activeStudySec, setActiveStudySec] = useState(0);
   const [showActiveBreak, setShowActiveBreak] = useState(false);
+  const [activeTerritoryId, setActiveTerritoryId] = useState<string | null>(null);
 
   const activeProfile = profiles.find((p) => p.id === activeId) || null;
 
@@ -430,7 +433,9 @@ export default function App() {
       screen === 'science' ||
       screen === 'bitacora' ||
       screen === 'pet_sanctuary' ||
-      screen === 'church_qr');
+      screen === 'church_qr' ||
+      screen === 'english_world' ||
+      screen === 'territory_lesson');
 
   const handleUnlockWorld = useCallback(
     (worldId: WorldChapterId, cost: number): boolean => {
@@ -649,7 +654,22 @@ export default function App() {
           onStartMission={(g, pId, mode) => handleStartMission(g, pId, mode)}
           onOpenStories={() => setScreen('stories')}
           onOpenMusicTiles={() => setScreen('music_tiles')}
+          onOpenEnglishWorld={() => {
+            cancelSpeech();
+            setScreen('english_world');
+          }}
           onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'english_world' ? (
+        <EnglishWorldScreen
+          profile={activeProfile}
+          onUpdateProfile={updateActiveProfile}
+          onBack={() => {
+            cancelSpeech();
+            setMissionType('math');
+            setScreen('galaxy');
+          }}
+          onNotify={notify}
         />
       ) : screen === 'music_tiles' ? (
         <main className="relative z-10 mx-auto max-w-2xl px-4 pt-4 pb-24 space-y-4">
@@ -681,11 +701,28 @@ export default function App() {
           profile={activeProfile}
           onUnlockWorld={handleUnlockWorld}
           onSelectTopic={(area, lv, pId) => handleStartMission(area, pId, 'planet', lv)}
+          onOpenTerritory={(id) => {
+            cancelSpeech();
+            setActiveTerritoryId(id);
+            setScreen('territory_lesson');
+          }}
+          onBack={() => setScreen('hub')}
+        />
+      ) : screen === 'territory_lesson' && activeTerritoryId ? (
+        <TerritoryLessonScreen
+          profile={activeProfile}
+          territoryId={activeTerritoryId}
+          onUpdateProfile={updateActiveProfile}
           onOpenScreen={(next) => {
             cancelSpeech();
             setScreen(next);
           }}
-          onBack={() => setScreen('hub')}
+          onLaunchMission={(area, lv, pId) => handleStartMission(area, pId, 'planet', lv)}
+          onBack={() => {
+            cancelSpeech();
+            setScreen('constellations');
+          }}
+          onNotify={notify}
         />
       ) : screen === 'mission' ? (
         <MissionScreen
@@ -837,7 +874,9 @@ export default function App() {
               screen === 'science' ||
               screen === 'bitacora' ||
               screen === 'pet_sanctuary' ||
-              screen === 'church_qr'
+              screen === 'church_qr' ||
+              screen === 'english_world' ||
+              screen === 'territory_lesson'
                 ? 'hub'
                 : screen
             }

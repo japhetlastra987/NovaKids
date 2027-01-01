@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Compass, Moon, Play, Rocket, Sparkles, Star } from 'lucide-react';
-import { AppScreen, GALAXY_META, GALAXY_ORDER, GalaxyType, PLANET_CATALOG, Profile } from '../types';
+import { GALAXY_META, GALAXY_ORDER, GalaxyType, PLANET_CATALOG, Profile } from '../types';
 import { CompanionGuide } from '../components/CompanionGuide';
-import { WorldMapView } from '../components/WorldMapView';
+import { InteractiveStarMap } from '../components/InteractiveStarMap';
+import { getUniverseTotals } from '../lib/starMapCatalog';
 import { WorldChapterId } from '../lib/worldMapCatalog';
 import { sfxTap } from '../lib/audio';
 
@@ -10,7 +11,7 @@ interface ConstellationsScreenProps {
   profile: Profile;
   onUnlockWorld: (worldId: WorldChapterId, cost: number) => boolean;
   onSelectTopic: (area: GalaxyType, level: number, planetId?: string) => void;
-  onOpenScreen: (screen: AppScreen) => void;
+  onOpenTerritory: (territoryId: string) => void;
   onBack: () => void;
 }
 
@@ -34,11 +35,12 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
   profile,
   onUnlockWorld,
   onSelectTopic,
-  onOpenScreen,
+  onOpenTerritory,
   onBack,
 }) => {
   const [view, setView] = useState<'worlds' | 'constellations'>('worlds');
   const isTeen = profile.ageStage === 'adolescentes';
+  const universeTotals = getUniverseTotals(profile);
   const totalTopics = GALAXY_ORDER.reduce((acc, g) => acc + PLANET_CATALOG[g].length, 0);
   const totalMastered = GALAXY_ORDER.reduce(
     (acc, g) => acc + PLANET_CATALOG[g].filter((pl) => (profile.planetProgress[pl.id] || 0) >= 100).length,
@@ -84,9 +86,13 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
         </div>
 
         <div className="holo-pill rounded-2xl px-4 py-1.5 text-right tabular-nums">
-          <div className="text-[10px] text-cyan-200">Planetas dominados</div>
+          <div className="text-[10px] text-cyan-200">
+            {view === 'worlds' ? 'Territorios explorados' : 'Planetas dominados'}
+          </div>
           <div className="font-display text-lg font-bold text-amber-300">
-            {totalMastered} / {totalTopics}
+            {view === 'worlds'
+              ? `${universeTotals.doneTerritories} / ${universeTotals.totalTerritories}`
+              : `${totalMastered} / ${totalTopics}`}
           </div>
         </div>
       </div>
@@ -128,11 +134,10 @@ export const ConstellationsScreen: React.FC<ConstellationsScreenProps> = ({
       </div>
 
       {view === 'worlds' ? (
-        <WorldMapView
+        <InteractiveStarMap
           profile={profile}
           onUnlockWorld={onUnlockWorld}
-          onLaunchGalaxy={(area, lv, pId) => onSelectTopic(area, lv || 1, pId)}
-          onOpenScreen={onOpenScreen}
+          onOpenTerritory={onOpenTerritory}
         />
       ) : (
         <>
