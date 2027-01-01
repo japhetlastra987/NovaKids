@@ -5,6 +5,7 @@ export type BibleSceneId =
   | 'eden'
   | 'cain_abel'
   | 'noah'
+  | 'tower_babel'
   | 'abraham_lot'
   | 'abraham_isaac'
   | 'jacob'
@@ -14,6 +15,7 @@ export type BibleSceneId =
   | 'red_sea'
   | 'plagues'
   | 'ten_commandments'
+  | 'balaam'
   | 'jonah'
   | 'david'
   | 'daniel'
@@ -1268,6 +1270,168 @@ export const BibleSceneSVG: React.FC<{
           <SparkleStar cx={178} cy={78} r={3} delay="0.3s" color="#fef08a" />
           <SparkleStar cx={142} cy={46} r={2.2} delay="1s" color="#ffffff" />
           <SparkleStar cx={216} cy={36} r={2.4} delay="0.6s" color="#fef9c3" />
+        </>
+      )}
+
+      {scene === 'tower_babel' && (
+        <>
+          <defs>
+            <linearGradient id={id('tbSky')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="65%" stopColor="#bae6fd" />
+              <stop offset="100%" stopColor="#fef3c7" />
+            </linearGradient>
+            <linearGradient id={id('tbTower')} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="50%" stopColor="#fcd34d" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+            <linearGradient id={id('tbHill')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d97706" />
+              <stop offset="100%" stopColor="#92400e" />
+            </linearGradient>
+          </defs>
+          <rect width="360" height="180" fill={`url(#${id('tbSky')})`} />
+          {/* Warm sun */}
+          <circle cx="58" cy="42" r="21" fill="#fef08a" opacity="0.92" className="scene-twinkle" />
+          {/* Fluffy clouds wrapping the top of the tower */}
+          <g fill="#ffffff" opacity="0.9">
+            <ellipse cx="132" cy="44" rx="34" ry="12" />
+            <ellipse cx="118" cy="36" rx="18" ry="11" />
+            <ellipse cx="232" cy="40" rx="36" ry="13" />
+            <ellipse cx="248" cy="32" rx="19" ry="11" />
+            <ellipse cx="182" cy="28" rx="32" ry="10" opacity="0.82" />
+          </g>
+          {/* Stepped brick ziggurat tower */}
+          <g stroke="#78350f" strokeWidth="1.2">
+            <rect x="158" y="34" width="44" height="22" rx="2" fill={`url(#${id('tbTower')})`} />
+            <rect x="144" y="54" width="72" height="24" rx="2" fill={`url(#${id('tbTower')})`} />
+            <rect x="128" y="76" width="104" height="26" rx="2" fill={`url(#${id('tbTower')})`} />
+            <rect x="110" y="100" width="140" height="28" rx="2" fill={`url(#${id('tbTower')})`} />
+            <rect x="92" y="126" width="176" height="32" rx="2" fill={`url(#${id('tbTower')})`} />
+          </g>
+          {/* Arched gate & subtle brick lines */}
+          <path d="M168,158 L168,136 A12,12 0 0 1 192,136 L192,158 Z" fill="#451a03" opacity="0.72" />
+          <g stroke="#78350f" strokeWidth="1" opacity="0.45">
+            <line x1="150" y1="66" x2="210" y2="66" />
+            <line x1="136" y1="89" x2="224" y2="89" />
+            <line x1="118" y1="114" x2="242" y2="114" />
+            <line x1="100" y1="142" x2="162" y2="142" />
+            <line x1="198" y1="142" x2="260" y2="142" />
+          </g>
+          {/* Speech bubbles representing many languages */}
+          <g>
+            <rect x="64" y="72" width="48" height="20" rx="10" fill="#ffffff" stroke="#0284c7" strokeWidth="1.4" />
+            <text x="88" y="85.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0369a1">Hola!</text>
+            <rect x="248" y="64" width="44" height="20" rx="10" fill="#ffffff" stroke="#059669" strokeWidth="1.4" />
+            <text x="270" y="77.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">Hello!</text>
+            <rect x="266" y="96" width="54" height="20" rx="10" fill="#ffffff" stroke="#7c3aed" strokeWidth="1.4" />
+            <text x="293" y="109.5" textAnchor="middle" fontSize="9" fontWeight="800" fill="#6d28d9">Bonjour!</text>
+          </g>
+          {/* Golden plain hills */}
+          <path d="M0,148 Q90,134 180,150 T360,144 L360,180 L0,180 Z" fill={`url(#${id('tbHill')})`} />
+          <path d="M0,160 Q110,148 220,162 T360,156 L360,180 L0,180 Z" fill="#65a30d" opacity="0.82" />
+          {/* Families scattering peacefully in different directions */}
+          <CharacterFigure x={46} y={118} tunic="#2563eb" tunicDark="#1e40af" hair="#44403c" sash="#fde047" scale={0.72} />
+          <CharacterFigure x={72} y={124} tunic="#ec4899" tunicDark="#be185d" hair="#78350f" scale={0.62} />
+          <CharacterFigure x={286} y={120} tunic="#10b981" tunicDark="#047857" hair="#1c1917" headWrap="#fef3c7" scale={0.72} />
+          <CharacterFigure x={316} y={125} tunic="#f97316" tunicDark="#c2410c" hair="#44403c" scale={0.6} />
+          <SparkleStar cx={180} cy={14} r={2.8} delay="0.2s" color="#fef08a" />
+          <SparkleStar cx={302} cy={46} r={2.2} delay="0.9s" color="#ffffff" />
+        </>
+      )}
+
+      {scene === 'balaam' && (
+        <>
+          <defs>
+            <linearGradient id={id('blSky')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="68%" stopColor="#e0f2fe" />
+              <stop offset="100%" stopColor="#fef3c7" />
+            </linearGradient>
+            <linearGradient id={id('blPath')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f5d08a" />
+              <stop offset="100%" stopColor="#d97706" />
+            </linearGradient>
+            <radialGradient id={id('blGlow')} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.95" />
+              <stop offset="50%" stopColor="#fde047" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="360" height="180" fill={`url(#${id('blSky')})`} />
+          {/* Rolling green hills in the distance */}
+          <path d="M0,96 Q80,68 180,88 T360,76 L360,126 L0,126 Z" fill="#65a30d" opacity="0.72" />
+          {/* Stone wall along the vineyard path */}
+          <path d="M0,104 L360,100 L360,128 L0,132 Z" fill="#d6b48c" stroke="#92400e" strokeWidth="1.2" />
+          <g stroke="#a16207" strokeWidth="1" opacity="0.55">
+            <line x1="0" y1="114" x2="360" y2="110" />
+            <line x1="56" y1="104" x2="56" y2="114" />
+            <line x1="116" y1="103" x2="116" y2="113" />
+            <line x1="184" y1="102" x2="184" y2="112" />
+            <line x1="252" y1="101" x2="252" y2="111" />
+            <line x1="312" y1="100" x2="312" y2="110" />
+          </g>
+          {/* Warm sandy path */}
+          <path d="M0,128 Q180,118 360,126 L360,180 L0,180 Z" fill={`url(#${id('blPath')})`} />
+          {/* Radiant Angel of the Lord with wings & light sword */}
+          <circle cx="272" cy="88" r="56" fill={`url(#${id('blGlow')})`} className="scene-twinkle" />
+          <g transform="translate(272,88)">
+            {/* Wings */}
+            <path d="M-8,-6 Q-36,-30 -44,-2 Q-30,10 -6,12 Z" fill="#ffffff" stroke="#fde047" strokeWidth="1.2" />
+            <path d="M8,-6 Q36,-30 44,-2 Q30,10 6,12 Z" fill="#ffffff" stroke="#fde047" strokeWidth="1.2" />
+            {/* Shining robe */}
+            <path d="M-12,38 Q-10,8 -6,0 L6,0 Q10,8 12,38 Z" fill="#fffbeb" stroke="#fcd34d" strokeWidth="1.2" />
+            <rect x="-8" y="16" width="16" height="4" rx="2" fill="#facc15" />
+            {/* Head */}
+            <circle cx="0" cy="-10" r="9.5" fill="#fde68a" />
+            <path d="M-9,-12 Q0,-22 9,-12" fill="#f59e0b" opacity="0.65" />
+            <circle cx="-3" cy="-10" r="1.1" fill="#1e293b" />
+            <circle cx="3" cy="-10" r="1.1" fill="#1e293b" />
+            {/* Light sword held up */}
+            <path d="M-18,12 L-30,-22 L-24,-24 L-12,10 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.2" />
+            <rect x="-21" y="8" width="11" height="3.5" rx="1.5" fill="#d97706" transform="rotate(-18 -15 10)" />
+          </g>
+          {/* Balaam astonished on the left */}
+          <CharacterFigure x={84} y={108} tunic="#0ea5e9" tunicDark="#0369a1" hair="#44403c" headWrap="#0284c7" beard sash="#f97316" scale={0.95} handsRaised />
+          {/* Gentle smiling gray donkey speaking */}
+          <g transform="translate(154,132)">
+            <ellipse cx="0" cy="24" rx="34" ry="6" fill="#78350f" opacity="0.24" />
+            {/* Legs */}
+            <rect x="-20" y="6" width="7" height="18" rx="3" fill="#64748b" />
+            <rect x="-8" y="8" width="7" height="16" rx="3" fill="#94a3b8" />
+            <rect x="8" y="8" width="7" height="16" rx="3" fill="#64748b" />
+            <rect x="18" y="6" width="7" height="18" rx="3" fill="#94a3b8" />
+            {/* Body & red saddle blanket */}
+            <ellipse cx="0" cy="2" rx="26" ry="14" fill="#94a3b8" stroke="#475569" strokeWidth="1.2" />
+            <path d="M-14,-11 L12,-11 L16,4 L-16,4 Z" fill="#dc2626" stroke="#facc15" strokeWidth="1.6" />
+            {/* Neck & friendly head turning toward Balaam */}
+            <path d="M12,-4 Q22,-18 28,-22 L38,-14 Q28,0 20,6 Z" fill="#94a3b8" />
+            <ellipse cx="30" cy="-22" rx="11" ry="8.5" fill="#cbd5e1" stroke="#475569" strokeWidth="1.2" />
+            {/* Long ears */}
+            <ellipse cx="22" cy="-35" rx="3.8" ry="10" transform="rotate(-18 22 -35)" fill="#94a3b8" stroke="#475569" strokeWidth="1" />
+            <ellipse cx="31" cy="-36" rx="3.8" ry="10" transform="rotate(14 31 -36)" fill="#94a3b8" stroke="#475569" strokeWidth="1" />
+            {/* Smiling eyes & open mouth speaking */}
+            <circle cx="28" cy="-24" r="1.6" fill="#1e293b" />
+            <circle cx="35" cy="-24" r="1.6" fill="#1e293b" />
+            <path d="M31,-17 Q36,-13 40,-18" fill="#7c2d12" />
+            {/* Subtle speech bubble */}
+            <circle cx="52" cy="-36" r="3" fill="#ffffff" opacity="0.9" />
+            <rect x="44" y="-58" width="44" height="17" rx="8.5" fill="#ffffff" stroke="#0284c7" strokeWidth="1.2" />
+            <text x="66" y="-46.5" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#0369a1">¡Detente!</text>
+          </g>
+          {/* Wildflowers in lower corner */}
+          <g>
+            <circle cx="24" cy="164" r="4" fill="#fb7185" />
+            <circle cx="24" cy="164" r="1.6" fill="#fef08a" />
+            <circle cx="36" cy="168" r="3.5" fill="#facc15" />
+            <circle cx="36" cy="168" r="1.4" fill="#b45309" />
+            <circle cx="326" cy="166" r="4" fill="#f472b6" />
+            <circle cx="326" cy="166" r="1.6" fill="#fef08a" />
+            <circle cx="340" cy="160" r="3.5" fill="#a78bfa" />
+          </g>
+          <SparkleStar cx={238} cy={38} r={2.8} delay="0.3s" color="#fef08a" />
+          <SparkleStar cx={312} cy={42} r={2.4} delay="0.9s" color="#ffffff" />
         </>
       )}
     </svg>

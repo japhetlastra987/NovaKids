@@ -260,6 +260,7 @@ const CUSTOM_PLANET_PNG: Partial<Record<PlanetVisualTheme, string>> = {
   math_div: '/assets/planets/math_planet_division.png',
   math_frac: '/assets/planets/math_planet_fractions.png',
   math_logic: '/assets/planets/math_planet_logic.png',
+  english: '/assets/planets/planet_english_world.png',
 };
 
 export const IllustratedPlanetSVG: React.FC<{

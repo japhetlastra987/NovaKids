@@ -70,11 +70,11 @@ export const TERRITORY_LESSONS: Record<string, TerritoryLessonContent> = {
     shortcut: { label: 'Abrir Palabra Viva', screen: 'bible' },
   },
   g01_gen_flood: {
-    highlightLabel: 'Génesis 6–9',
+    highlightLabel: 'Génesis 6–11',
     narration: {
-      early: 'Noé escuchó a Dios y construyó un barco enorme. Entraron muchos animales de dos en dos y Dios los cuidó.',
-      primary: 'Aunque pocos le creían, Noé obedeció a Dios y construyó el arca. Dios salvó a su familia y puso un arcoíris en el cielo como promesa fiel.',
-      teen: 'El relato del arca contrasta la corrupción humana con la fidelidad perseverante de Noé. La obediencia auténtica suele nadar contracorriente.',
+      early: 'Noé construyó un arca enorme y Dios puso un arcoíris de promesa. Después, en Babel, Dios enseñó a ser humildes dando muchos idiomas.',
+      primary: 'Noé obedeció construyendo el arca (Génesis 6–9). Tiempo después, en la Torre de Babel (Génesis 11), Dios frenó el orgullo y dio origen a los idiomas para que sigamos sus planes.',
+      teen: 'Del diluvio a Babel (Génesis 6–11): mientras la obediencia perseverante de Noé trae salvación, el orgullo autónomo de Sinar lleva a la dispersión y muestra que Dios pesa los motivos del corazón.',
     },
     questions: {
       early: {
@@ -146,11 +146,11 @@ export const TERRITORY_LESSONS: Record<string, TerritoryLessonContent> = {
     shortcut: { label: 'Abrir Palabra Viva', screen: 'bible' },
   },
   g01_her_promise: {
-    highlightLabel: 'Génesis 13–50 · Éxodo 1–20',
+    highlightLabel: 'Génesis 13–50 · Éxodo 1–20 · Números 22–24',
     narration: {
-      early: 'Abraham compartió en paz con Lot, Dios cuidó al bebé Moisés en su canasta, perdonó a Jacob y José, y habló en la Zarza Ardiente.',
-      primary: 'Desde Abraham y Lot (Proverbios 14:12), Isaac (Jehová-Jireh), Jacob y José hasta la fe de los padres del bebé Moisés (Hebreos 11:23) y el Sinaí, Dios guía y protege a Su pueblo.',
-      teen: 'Desde elegir con sabiduría (Proverbios 14:12) y confiar en la provisión (Génesis 22:8) hasta la providencia en el Nilo (Hebreos 11:23) y la ley santa (Romanos 7:12), toda la promesa apunta hacia Cristo.',
+      early: 'Abraham compartió en paz con Lot, Dios cuidó al bebé Moisés, perdonó a Jacob y José, y hasta hizo hablar a la burra de Balaam para decir palabras buenas.',
+      primary: 'Desde Abraham y Lot (Proverbios 14:12), Isaac, Jacob y José hasta el bebé Moisés, el Sinaí y Balaam y su burra (Romanos 8:31), Dios guía y protege a Su pueblo.',
+      teen: 'Desde elegir con sabiduría (Proverbios 14:12) y confiar en la provisión (Génesis 22:8) hasta el Nilo, la ley santa y la soberanía de Dios ante Balaam (Romanos 8:31), toda la promesa apunta hacia Cristo.',
     },
     questions: {
       early: {

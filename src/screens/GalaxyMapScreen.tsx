@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Film, Globe2, Moon, Music, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, Film, Moon, Music, Play, Sparkles } from 'lucide-react';
 import {
   GALAXY_META,
   GalaxyType,
@@ -11,7 +11,7 @@ import {
 import { CompanionGuide } from '../components/CompanionGuide';
 import { MiniComprehensionGame } from '../components/MiniComprehensionGame';
 import { FreeBellPiano } from '../components/MusicalBells';
-import { CometSVG, MoonOrbSVG, PlanetOrbSVG, SunBossSVG } from '../components/VectorArt';
+import { MoonOrbSVG, PlanetOrbSVG, SunBossSVG } from '../components/VectorArt';
 import { sfxTap } from '../lib/audio';
 
 const MATH_PLANET_PNG: Record<string, string> = {
@@ -152,9 +152,16 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
           className="w-full min-h-[76px] px-5 py-3 rounded-3xl border-2 border-sky-400/55 bg-sky-500/15 hover:bg-sky-500/25 flex items-center justify-between gap-3 text-left transition active:scale-[0.98]"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-sky-400/25 border border-sky-300/45 text-sky-200 flex items-center justify-center shrink-0">
-              <Globe2 className="w-6 h-6" />
-            </div>
+            <img
+              src="/assets/planets/planet_english_world.png"
+              alt=""
+              width={56}
+              height={56}
+              referrerPolicy="no-referrer"
+              className="w-14 h-14 object-contain shrink-0 pointer-events-none"
+              style={{ filter: 'drop-shadow(0 4px 12px rgba(56, 189, 248, 0.45))' }}
+              aria-hidden="true"
+            />
             <div className="min-w-0">
               <div className="font-display text-base sm:text-lg font-bold text-white leading-tight">
                 Planeta English World
@@ -253,10 +260,34 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
             aria-label={`Desafío ${meta.sunName}`}
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
           >
-            <SunBossSVG size={112} pct={sunPct} />
-            <span className="absolute font-display text-[11px] font-extrabold text-slate-950 tracking-wide drop-shadow">
-              SOL
-            </span>
+            {galaxy === 'math' ? (
+              <div className="relative flex flex-col items-center">
+                <img
+                  src="/assets/planets/sun_math_golden.png"
+                  alt=""
+                  width={126}
+                  height={126}
+                  referrerPolicy="no-referrer"
+                  className="w-[126px] h-[126px] object-contain pointer-events-none"
+                  style={{
+                    filter: sunPct >= 100
+                      ? 'drop-shadow(0 0 22px rgba(251, 191, 36, 0.78))'
+                      : 'drop-shadow(0 0 16px rgba(251, 191, 36, 0.48))',
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="-mt-3 px-2.5 py-0.5 rounded-full bg-slate-950/85 border border-amber-300/60 font-display text-[10px] font-extrabold text-amber-200 tracking-wide shadow">
+                  SOL
+                </span>
+              </div>
+            ) : (
+              <>
+                <SunBossSVG size={112} pct={sunPct} />
+                <span className="absolute font-display text-[11px] font-extrabold text-slate-950 tracking-wide drop-shadow">
+                  SOL
+                </span>
+              </>
+            )}
           </button>
 
           {/* Orbiting multi-layered planets with craters, rings & moons */}
@@ -319,7 +350,20 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
             className="min-h-[68px] px-4 py-2.5 rounded-2xl border border-amber-400/50 bg-amber-400/15 hover:bg-amber-400/25 text-left flex items-center justify-between gap-2 transition active:scale-[0.98] disabled:opacity-50"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <SunBossSVG size={48} pct={sunPct} className="shrink-0" />
+              {galaxy === 'math' ? (
+                <img
+                  src="/assets/planets/sun_math_golden.png"
+                  alt=""
+                  width={52}
+                  height={52}
+                  referrerPolicy="no-referrer"
+                  className="w-[52px] h-[52px] object-contain shrink-0 pointer-events-none"
+                  style={{ filter: 'drop-shadow(0 0 10px rgba(251, 191, 36, 0.45))' }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <SunBossSVG size={48} pct={sunPct} className="shrink-0" />
+              )}
               <div className="min-w-0">
                 <div className="font-display font-bold text-sm sm:text-base text-amber-200 truncate">
                   {meta.sunName}
@@ -342,7 +386,16 @@ export const GalaxyMapScreen: React.FC<GalaxyMapScreenProps> = ({
             className="min-h-[68px] px-4 py-2.5 rounded-2xl border border-fuchsia-400/45 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-left flex items-center justify-between gap-2 transition active:scale-[0.98] disabled:opacity-50"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <CometSVG size={64} className="shrink-0" />
+              <img
+                src="/assets/planets/comet_cosmic.png"
+                alt=""
+                width={58}
+                height={58}
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 object-contain shrink-0 pointer-events-none"
+                style={{ filter: 'drop-shadow(0 0 10px rgba(192, 132, 252, 0.45))' }}
+                aria-hidden="true"
+              />
               <div className="min-w-0">
                 <div className="font-display font-bold text-sm sm:text-base text-fuchsia-200 truncate">
                   {meta.cometName}

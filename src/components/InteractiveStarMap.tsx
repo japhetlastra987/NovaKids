@@ -579,15 +579,34 @@ export const InteractiveStarMap: React.FC<InteractiveStarMapProps> = ({
 
                 {/* Radiant Central Sun */}
                 <div
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
                 >
-                  <RadiantSunSVG
-                    label={activeGalaxy.sunName}
-                    accent={activeGalaxy.accent}
-                    secondary={activeGalaxy.secondary}
-                    coreColor={activeGalaxy.sunCore}
-                    size={168}
-                  />
+                  {activeGalaxy.id === 'matematicas_logica' ? (
+                    <div className="relative flex flex-col items-center">
+                      <img
+                        src="/assets/planets/sun_math_golden.png"
+                        alt={activeGalaxy.sunName}
+                        width={186}
+                        height={186}
+                        referrerPolicy="no-referrer"
+                        className="w-[186px] h-[186px] object-contain select-none pointer-events-none"
+                        style={{
+                          filter: 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.52))',
+                        }}
+                      />
+                      <span className="-mt-4 px-3 py-0.5 rounded-full bg-slate-950/85 border border-amber-300/60 font-display text-[11px] font-extrabold text-amber-200 tracking-wide whitespace-nowrap shadow">
+                        {activeGalaxy.sunName}
+                      </span>
+                    </div>
+                  ) : (
+                    <RadiantSunSVG
+                      label={activeGalaxy.sunName}
+                      accent={activeGalaxy.accent}
+                      secondary={activeGalaxy.secondary}
+                      coreColor={activeGalaxy.sunCore}
+                      size={168}
+                    />
+                  )}
                 </div>
 
                 {/* Orbiting Illustrated Planets */}

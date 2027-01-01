@@ -106,7 +106,7 @@ export const STAR_GALAXIES: StarGalaxyDef[] = [
           {
             id: 'g01_gen_flood',
             title: 'Territorio del Gran Diluvio',
-            subtitle: 'El Arca de Noé',
+            subtitle: 'El Arca de Noé · La Torre de Babel',
             pos: { x: 78, y: 34 },
           },
         ],
@@ -134,7 +134,7 @@ export const STAR_GALAXIES: StarGalaxyDef[] = [
           {
             id: 'g01_her_promise',
             title: 'Territorio de la Promesa',
-            subtitle: 'Abraham y Lot · Isaac · Jacob · José · Moisés',
+            subtitle: 'Patriarcas · Moisés · Balaam',
             pos: { x: 78, y: 34 },
           },
         ],

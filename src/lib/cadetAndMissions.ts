@@ -726,6 +726,80 @@ export const EARTH_MISSIONS: Record<string, EarthMissionDef> = {
       verseRef: 'Génesis 50:20 · Romanos 8:28',
     },
   },
+  tower_babel: {
+    id: 'earth_tower_babel',
+    storyKey: 'tower_babel',
+    badge: 'paciencia',
+    title: 'Misión en la Tierra: Humildad y Gracias en Idiomas',
+    tasks: {
+      bebes: 'Apila tres bloques suaves en equipo con mamá o papá y celebra cuando digan «¡gracias!».',
+      inicial: 'Arma una torre de bloques o vasos trabajando juntos y di «gracias» en dos idiomas: Gracias y Thank you.',
+      primaria_baja: 'Guarda los juguetes o cosas de la sala en equipo sin discutir y aprende a decir «Gracias, Thank you, Merci».',
+      primaria_alta: 'Construye en casa una torre simple escuchando las ideas de todos; al terminar oren dando gracias en tres idiomas.',
+      adolescentes: 'Identifica una conversación donde te cueste escuchar y practica responder hoy con humildad, sin querer «tener siempre la razón».',
+    },
+    dilemma: {
+      question: {
+        bebes: 'Si quieres armar una torre alta con mamá o papá:',
+        inicial: 'Si haces una torre muy bonita con tus amigos, ¿qué siente un corazón bueno?',
+        primaria_baja: 'Si te felicitan por un buen trabajo, ¿qué es mejor hacer?',
+        primaria_alta: 'Tu equipo logró un gran proyecto. ¿Cómo evitas caer en el orgullo malo de Babel?',
+        adolescentes: 'Según Génesis 11:4 y Proverbios 16:18, ¿cómo distingues la sana excelencia del orgullo autónomo?',
+      },
+      options: [
+        {
+          id: 'pride',
+          label: 'Creerme mejor que todos y dejar a Dios fuera de mis planes',
+          correct: false,
+          feedback: 'Ese fue el orgullo de Babel. Dios pesa los motivos del corazón y resiste al soberbio.',
+        },
+        {
+          id: 'humble_thanks',
+          label: 'Agradecer a Dios, reconocer al equipo y seguir sus planes',
+          correct: true,
+          feedback: '¡Muy bien! Así celebramos el buen trabajo con humildad y gratitud.',
+        },
+      ],
+      verseRef: 'Proverbios 16:18 · Génesis 11:9',
+    },
+  },
+  balaam: {
+    id: 'earth_balaam',
+    storyKey: 'balaam',
+    badge: 'respeto',
+    title: 'Misión en la Tierra: Palabras que Bendicen',
+    tasks: {
+      bebes: 'Imita el sonido del burrito con mamá o papá y regala una sonrisa y una palabra dulce hoy.',
+      inicial: 'Juega a «Oídos para Dios» (párate ante acciones buenas y quédate sentado ante las malas) y di algo bonito a tu familia.',
+      primaria_baja: 'Imagina que tus palabras son como pasta dental: hoy elige tres palabras amables para bendecir a alguien en casa.',
+      primaria_alta: 'Recuerda Romanos 8:31 cuando sientas presión para hablar mal de alguien, y cambia ese comentario por una palabra que edifique.',
+      adolescentes: 'Revisa hoy cómo hablas en persona y en mensajes: evita cualquier crítica dañina y anima con una frase honesta a alguien cercano.',
+    },
+    dilemma: {
+      question: {
+        bebes: 'Si Dios te pide decir palabras buenas:',
+        inicial: 'Si alguien te ofrece un dulce para decir una mentira o algo feo, ¿qué haces?',
+        primaria_baja: 'Un amigo te ofrece un premio si hablas mal de otro niño. ¿Qué eliges?',
+        primaria_alta: 'Cuando alguien te presiona para desobedecer lo correcto, ¿qué te recuerda la historia de Balaam?',
+        adolescentes: '¿Qué principio une la historia de Balaam (Números 22–24) con Romanos 8:31?',
+      },
+      options: [
+        {
+          id: 'curse_prize',
+          label: 'Aceptar el premio y decir lo malo aunque sepa que está mal',
+          correct: false,
+          feedback: 'Ningún premio vale más que obedecer a Dios y cuidar a las personas con nuestras palabras.',
+        },
+        {
+          id: 'bless_obey',
+          label: 'Obedecer a Dios totalmente, pedir ayuda en casa y hablar solo palabras buenas',
+          correct: true,
+          feedback: '¡Exacto! Dios tiene el control y quiere que nuestra boca bendiga como lo aprendió Balaam.',
+        },
+      ],
+      verseRef: 'Romanos 8:31 · Números 22–24',
+    },
+  },
   default_story: {
     id: 'earth_general',
     storyKey: 'default_story',
@@ -836,6 +910,13 @@ export const BIBLE_GALAXY_PLANETS: BiblePlanetDef[] = [
             reference: 'Génesis 6–9',
             ambientTheme: 'water',
           },
+          {
+            kind: 'story',
+            id: 'tower_babel',
+            title: 'La Torre de Babel',
+            reference: 'Génesis 11:1–9',
+            ambientTheme: 'wind',
+          },
         ],
       },
     ],
@@ -936,6 +1017,13 @@ export const BIBLE_GALAXY_PLANETS: BiblePlanetDef[] = [
             id: 'ten_commandments',
             title: 'Los Diez Mandamientos',
             reference: 'Éxodo 19–20',
+            ambientTheme: 'wind',
+          },
+          {
+            kind: 'story',
+            id: 'balaam',
+            title: 'Balaam y su burra',
+            reference: 'Números 22–24',
             ambientTheme: 'wind',
           },
           {

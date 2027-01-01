@@ -405,6 +405,172 @@ export const BIBLE_STORIES: BibleStoryDef[] = [
     ],
   },
   {
+    id: 'tower_babel',
+    title: 'La Torre de Babel',
+    scene: 'tower_babel',
+    color: '#f59e0b',
+    shortVerse: 'Antes del quebrantamiento es la soberbia, y antes de la caída la altivez de espíritu.',
+    verseRef: 'Proverbios 16:18',
+    scenes: [
+      {
+        stage: '1. El llamado o situación',
+        title: 'Un mismo idioma y un plan sin Dios',
+        text: 'Después del diluvio, Dios mandó a las familias llenar toda la tierra. Pero en la llanura de Sinar todos hablaban el mismo idioma y decidieron quedarse juntos para hacerse famosos construyendo una torre que llegara al cielo.',
+      },
+      {
+        stage: '2. La prueba de fe y decisión',
+        title: 'Orgullo bueno frente a orgullo malo',
+        text: 'Trabajaron ladrillo tras ladrillo con alquitrán. Alegrarse por hacer un buen trabajo o ayudar es sano, como cuando Dios dijo «es bueno». Pero ellos cayeron en el orgullo malo: querían ser los más grandes y dejar a Dios fuera de sus planes.',
+      },
+      {
+        stage: '3. Desenlace y enseñanza de Dios',
+        title: 'El origen de los idiomas y el plan de Dios',
+        text: 'Dios confundió sus idiomas para que sus palabras sonaran como balbuceo («Babel»). Al no entenderse, dejaron la torre y se esparcieron por la tierra. Aprendieron que la humildad y obedecer a Dios siempre son mejores que el orgullo.',
+      },
+    ],
+    ageScenes: {
+      bebes: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Todos hablaban igual',
+          text: 'Hace mucho tiempo, todas las personas hablaban el mismo idioma y empezaron a construir una torre muy alta.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Querían ser los más famosos',
+          text: 'Se llenaron de orgullo y olvidaron escuchar a Dios, que es el más grande.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: '¡Sonaba como «babel»!',
+          text: 'Dios les dio muchos idiomas distintos y se esparcieron por el mundo. Un día, Jesús unirá a todos nuevamente.',
+        },
+      ],
+      inicial: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Ladrillos hacia las nubes',
+          text: 'Después de Noé, la gente hizo ladrillos y levantó una torre gigante para presumir que eran muy poderosos.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Dios conoce el corazón',
+          text: 'A Dios le alegra cuando hacemos algo bien, pero no le gusta cuando nos creemos mejores que los demás.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Muchos idiomas, una sola verdad',
+          text: 'Dios mezcló sus palabras y nadie entendía si pedían un ladrillo o agua. Así nacieron los idiomas y obedecieron el plan de Dios.',
+        },
+      ],
+      primaria_baja: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'La llanura de Sinar',
+          text: 'Dios mandó a los descendientes de Noé llenar toda la tierra, pero ellos prefirieron quedarse en un solo lugar y construir una torre altísima para hacerse famosos.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Dos clases de orgullo',
+          text: 'Sentirte contento por esforzarte y ayudar es bueno. Creerte mejor que otros y sacar a Dios de tus planes es orgullo malo que daña a todos.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'El poder de escuchar a Dios',
+          text: 'En Babel Dios confundió sus lenguas y tuvieron que dispersarse. El Señor nos invita a trabajar unidos, pero siempre siguiendo sus planes.',
+        },
+      ],
+      primaria_alta: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Unidad con el motivo equivocado',
+          text: 'En Génesis 11 todos hablaban una sola lengua y tenían gran capacidad para trabajar juntos, pero usaron esa unidad en Sinar para exaltarse a sí mismos en lugar de honrar a Dios.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Los peligros de los motivos',
+          text: 'Proverbios 16:2 recuerda que Dios pesa los motivos del corazón. Cuando la ambición y el orgullo nos mueven, aun las grandes obras se desvían del propósito divino.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Consecuencias del orgullo y origen de las lenguas',
+          text: 'Dios dispersó a las naciones confundiendo su idioma. Así cumplió su mandato de poblar la tierra y mostró que la humildad siempre es el camino sabio (Proverbios 16:18; Santiago 4:6).',
+        },
+      ],
+      adolescentes: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'El poder de la unidad y la cultura en Sinar',
+          text: 'Los descendientes de Sem, Cam y Jafet poseían tecnología de ladrillos, alquitrán y un mismo idioma (Génesis 11:1–6). La unidad multiplica el alcance humano, tanto para el bien como para el mal.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Motivos del corazón y orgullo autónomo',
+          text: '«Hagámonos un nombre» (Génesis 11:4) revela el deseo de vivir sin depender de Dios. Proverbios 16:2 y 16:18 advierten que el orgullo precede a la caída y Dios pesa nuestros motivos reales.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Comunicación, diversidad y restauración',
+          text: 'Al confundir las lenguas en Babel (Génesis 11:8–9), Dios frenó el orgullo colectivo. Cuidar cómo nos comunicamos en casa, en redes y en oración con Dios honra su diseño; y en Cristo, personas de toda lengua serán reunidas.',
+        },
+      ],
+    },
+    ageVerses: {
+      bebes: { verse: 'Dios es el más grande y nos ama.', ref: 'Génesis 11' },
+      inicial: { verse: 'El orgullo trae caída; es mejor obedecer a Dios.', ref: 'Proverbios 16:18' },
+      primaria_baja: { verse: 'Antes del quebrantamiento es la soberbia.', ref: 'Proverbios 16:18' },
+      primaria_alta: { verse: 'Por eso se llamó su nombre Babel, porque allí confundió el Señor el lenguaje de toda la tierra.', ref: 'Génesis 11:9' },
+      adolescentes: { verse: 'Por eso se llamó su nombre Babel, porque allí confundió el Señor el lenguaje de toda la tierra. Y desde allí los dispersó el Señor sobre la faz de toda la tierra.', ref: 'Génesis 11:9' },
+    },
+    prayerByAge: {
+      bebes: 'Gracias, Dios, por cuidar a mi familia. Ayúdame a obedecerte siempre.',
+      inicial: 'Señor, gracias por tantos idiomas. Gracias, Thank you, Merci, Obrigado por todo lo bueno que me das.',
+      primaria_baja: 'Padre, ayúdame a tener un corazón humilde y a decir Gracias, Thank you, Merci, Danke por tus bendiciones.',
+      primaria_alta: 'Dios sabio, guarda mi corazón del orgullo y enséñame a seguir tus planes en equipo y con amor.',
+      adolescentes: 'Señor, examina mis motivos y líbrame de querer «hacerme un nombre» sin Ti. Ayúdame a comunicarme con humildad en casa y en todo lugar, agradeciendo tu gracia.',
+    },
+    discernmentQuestions: [
+      {
+        question: '¿Cuál es la diferencia entre el orgullo bueno y el orgullo malo que vimos en Babel?',
+        options: [
+          'El bueno agradece un buen trabajo; el malo se cree mejor que otros y deja a Dios fuera',
+          'No hay diferencia: nunca debemos alegrarnos al ayudar',
+          'El orgullo malo solo existe cuando se usan ladrillos',
+        ],
+        answer: 'El bueno agradece un buen trabajo; el malo se cree mejor que otros y deja a Dios fuera',
+        explanation: 'A Dios le alegra el esfuerzo y la gratitud, pero Proverbios 16:18 advierte contra la soberbia.',
+      },
+      {
+        question: '¿Por qué detuvo Dios la construcción de la Torre de Babel?',
+        options: [
+          'Porque querían exaltarse sin obedecer su plan de llenar la tierra',
+          'Porque se quedaron sin arena en la llanura',
+          'Porque la torre era demasiado pequeña para verla',
+        ],
+        answer: 'Porque querían exaltarse sin obedecer su plan de llenar la tierra',
+        explanation: 'Génesis 11:4–9 muestra que el problema fue su corazón orgulloso y desobediente.',
+      },
+      {
+        question: '¿Qué enseñanza práctica nos deja Babel sobre la comunicación?',
+        options: [
+          'Que escuchar, hablar con respeto y entender al otro nos permite trabajar unidos',
+          'Que no vale la pena conversar con quienes piensan distinto',
+          'Que debemos guardar silencio siempre para no equivocarnos',
+        ],
+        answer: 'Que escuchar, hablar con respeto y entender al otro nos permite trabajar unidos',
+        explanation: 'La buena comunicación refleja humildad y amor en familia, con amigos y en oración.',
+      },
+    ],
+    dailyChallenge:
+      'Construyan en familia una torre de bloques o vasos trabajando en equipo, y al terminar oren dando «gracias» en tres idiomas: Gracias, Thank you y Merci (o Obrigado / Danke).',
+    familyQuestion: '¿Cuándo es más fácil sentirnos orgullosos y cómo podemos recordar incluir siempre a Dios en nuestros planes?',
+    level1Keywords: [
+      { word: 'Humildad', meaning: 'Seguir los planes de Dios' },
+      { word: 'Babel', meaning: 'Mezcla o confusión de idiomas' },
+      { word: 'Unidad', meaning: 'Trabajar juntos con buen motivo' },
+    ],
+  },
+  {
     id: 'abraham_lot',
     title: 'Abraham y Lot',
     scene: 'abraham_lot',
@@ -1896,6 +2062,172 @@ export const BIBLE_STORIES: BibleStoryDef[] = [
       { word: 'Monte Sinaí', meaning: 'Lugar donde Dios dio la ley' },
       { word: 'Mandamientos', meaning: 'Reglas buenas que nos cuidan' },
       { word: 'Gratitud', meaning: 'Alegrarse sin tener envidia' },
+    ],
+  },
+  {
+    id: 'balaam',
+    title: 'Balaam y su burra',
+    scene: 'balaam',
+    color: '#0ea5e9',
+    shortVerse: 'Si Dios es por nosotros, ¿quién contra nosotros?',
+    verseRef: 'Romanos 8:31',
+    scenes: [
+      {
+        stage: '1. El llamado o situación',
+        title: 'El rey Balac ofrece dinero para hacer el mal',
+        text: 'Dios prometió llevar a los israelitas a una tierra especial. El rey Balac tuvo miedo y ofreció mucho dinero a Balaam para que maldijera a Israel. Dios le dijo claramente a Balaam que no fuera ni dijera nada malo.',
+      },
+      {
+        stage: '2. La prueba de fe y decisión',
+        title: 'La burra ve al ángel y habla',
+        text: 'Cuando Balac ofreció más dinero, Balaam salió en su burra. Dios envió un ángel con espada brillante para detenerlo; solo la burra lo veía y se apartó tres veces para salvarlo. Balaam se enojó, ¡y Dios hizo que la burra hablara para detener su mal trato!',
+      },
+      {
+        stage: '3. Desenlace y enseñanza de Dios',
+        title: 'Obedecer totalmente y cuidar las palabras',
+        text: 'Dios abrió los ojos de Balaam para ver al ángel. Balaam pidió perdón, obedeció y solo bendijo a Israel. Como la pasta dental que no vuelve al tubo, nuestras palabras importan: Dios tiene el control y quiere que hablemos siempre bien.',
+      },
+    ],
+    ageScenes: {
+      bebes: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Una misión muy especial',
+          text: 'Un rey le pidió a Balaam que dijera cosas feas sobre el pueblo de Dios, pero Dios le dijo que no.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: '¡La burra vio al ángel!',
+          text: 'Dios mandó un ángel brillante al camino. Solo la burra lo vio y habló para cuidar a Balaam.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Solo palabras buenas',
+          text: 'Balaam escuchó a Dios y dijo palabras buenas y de bendición.',
+        },
+      ],
+      inicial: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Un regalo para hacer el mal',
+          text: 'El rey Balac ofreció dinero a Balaam para hablar mal de Israel. Pero nunca debemos aceptar premios para desobedecer a Dios.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'El milagro de la burra que habla',
+          text: 'La burra se apartó del ángel tres veces para proteger a Balaam. Cuando Balaam se enojó, Dios le dio voz a la burra para preguntarle por qué la lastimaba.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Palabras que cuidan',
+          text: 'Balaam vio al ángel, pidió perdón y bendijo a Israel. Como la pasta de dientes, las palabras que salen ya no vuelven atrás: ¡elige palabras amables!',
+        },
+      ],
+      primaria_baja: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Obedecer aunque ofrezcan premios',
+          text: 'Cuando el pueblo de Israel avanzaba hacia la Tierra Prometida, el rey Balac trató de pagarle a Balaam para maldecirlos. Dios le ordenó no hacerlo.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Tres desvíos y una advertencia',
+          text: 'Balaam quiso ir tras el dinero, pero un ángel del Señor cerró el camino. Su burra salvó su vida tres veces y habló por el poder de Dios para hacerlo reflexionar.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Dios siempre tiene el control',
+          text: 'Balaam comprendió que nadie puede detener el plan de Dios. En lugar de maldecir, pronunció bendiciones sobre Israel (Romanos 8:31).',
+        },
+      ],
+      primaria_alta: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'La tentación del rey Balac',
+          text: 'En Números 22–24, Balac ofreció riquezas y honores a Balaam para hablar contra el pueblo protegido por Dios. Dios le advirtió que no maldijera a quienes Él había bendecido.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Obediencia parcial no es obediencia',
+          text: 'Balaam insistió buscando una excusa para complacer al rey. Dios usó al ángel y a la propia burra para demostrar que Su soberanía supera cualquier plan humano.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'El poder de nuestras palabras',
+          text: 'Así como no podemos meter la pasta dental de vuelta en el tubo, nuestras palabras dejan huellas. Cuando obedecemos a Dios totalmente, nuestra boca bendice y edifica.',
+        },
+      ],
+      adolescentes: [
+        {
+          stage: '1. El llamado o situación',
+          title: 'Presión externa y ambición personal',
+          text: 'En Números 22–24, Balac intentó comprar la voz de Balaam con prestigio y dinero. Muchas veces enfrentamos presiones para decir o hacer lo que sabemos que desagrada a Dios.',
+        },
+        {
+          stage: '2. La prueba de fe y decisión',
+          title: 'Ceguera espiritual frente a obediencia total',
+          text: 'Es irónico que la burra viera al ángel mientras Balaam caminaba ciego por su ambición. Escuchar solo lo que queremos o negociar con la conciencia nos impide obedecer con integridad.',
+        },
+        {
+          stage: '3. Desenlace y enseñanza de Dios',
+          title: 'Soberanía de Dios y cuidado del lenguaje',
+          text: 'Dios convirtió el intento de maldición en bendición, confirmando Romanos 8:31: si Dios está con nosotros, nadie puede prevalecer contra Su propósito. Nuestras palabras también deben reflejar verdad y gracia.',
+        },
+      ],
+    },
+    ageVerses: {
+      bebes: { verse: 'Dios nos cuida y siempre tiene el control.', ref: 'Romanos 8:31' },
+      inicial: { verse: 'Si Dios está con nosotros, ¿quién contra nosotros?', ref: 'Romanos 8:31' },
+      primaria_baja: { verse: 'Si Dios es por nosotros, ¿quién contra nosotros?', ref: 'Romanos 8:31' },
+      primaria_alta: { verse: 'Si Dios es por nosotros, ¿quién contra nosotros?', ref: 'Romanos 8:31' },
+      adolescentes: { verse: '¿Qué, pues, diremos a esto? Si Dios es por nosotros, ¿quién contra nosotros?', ref: 'Romanos 8:31' },
+    },
+    prayerByAge: {
+      bebes: 'Gracias, Dios, por protegerme y ayudarme a decir palabras bonitas.',
+      inicial: 'Señor, gracias por cuidar mis pasos. Ayúdame a obedecerte siempre y a hablar palabras amables.',
+      primaria_baja: 'Padre, recuérdame que Tú tienes el control. Ayúdame a cuidar lo que sale de mi boca y a no aceptar hacer nada malo.',
+      primaria_alta: 'Dios fiel, dame oídos atentos para obedecerte totalmente, incluso cuando otros me presionen, y usa mis palabras para bendecir.',
+      adolescentes: 'Señor, guarda mi corazón de buscar premios o aprobación por encima de tu verdad. Abre mis ojos para discernir tu voluntad y usa mi voz para edificar con gracia.',
+    },
+    discernmentQuestions: [
+      {
+        question: '¿Qué nos enseña el ejemplo de la pasta dental sobre nuestras palabras?',
+        options: [
+          'Que una vez que decimos algo, no podemos volver a meterlo: debemos hablar con cuidado',
+          'Que podemos decir cualquier cosa fea porque no importa',
+          'Que solo debemos hablar cuando nos lavamos los dientes',
+        ],
+        answer: 'Que una vez que decimos algo, no podemos volver a meterlo: debemos hablar con cuidado',
+        explanation: 'Aunque pidamos perdón, las palabras dejan huella; por eso elegimos palabras que bendicen.',
+      },
+      {
+        question: '¿Qué hizo Balaam cuando el rey Balac le ofreció dinero para maldecir a Israel?',
+        options: [
+          'Al final tuvo que obedecer a Dios y hablar solo palabras de bendición',
+          'Cambió el plan de Dios para siempre',
+          'Logró esconderse del ángel para siempre',
+        ],
+        answer: 'Al final tuvo que obedecer a Dios y hablar solo palabras de bendición',
+        explanation: 'Dios tiene el control total: Romanos 8:31 afirma que si Dios es por nosotros, nadie puede contra su plan.',
+      },
+      {
+        question: '¿Qué debes hacer si alguien te ofrece un premio para hacer algo malo?',
+        options: [
+          'Obedecer primero a Dios, decir «no» y contárselo a mamá o papá',
+          'Aceptar el premio si nadie está mirando',
+          'Quedarte callado y guardar el secreto',
+        ],
+        answer: 'Obedecer primero a Dios, decir «no» y contárselo a mamá o papá',
+        explanation: 'Tener «oídos para Dios» significa obedecerlo totalmente y pedir ayuda a nuestros padres.',
+      },
+    ],
+    dailyChallenge:
+      'Jueguen en casa a «Oídos para Dios»: si mamá o papá dicen una acción buena, te pones de pie; si es mala, te quedas sentado. Al terminar, digan tres palabras amables a alguien de la familia.',
+    familyQuestion: '¿Qué palabra de bendición podemos regalarle hoy a alguien en casa para animar su corazón?',
+    level1Keywords: [
+      { word: 'Obediencia', meaning: 'Hacer todo lo que Dios pide' },
+      { word: 'Palabras', meaning: 'Usar la boca para bendecir' },
+      { word: 'Control', meaning: 'Dios cuida siempre a su pueblo' },
     ],
   },
   {

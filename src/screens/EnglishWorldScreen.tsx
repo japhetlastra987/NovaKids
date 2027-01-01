@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Compass,
   Ear,
-  Globe2,
   Home,
   RotateCcw,
   Sparkles,
@@ -366,9 +365,15 @@ export const EnglishWorldScreen: React.FC<EnglishWorldScreenProps> = ({
 
         {/* Hero planet card */}
         <section className={`${isTeen ? 'tactical-panel' : 'holo-panel holo-brackets'} rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4`}>
-          <div className="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-300/45 flex items-center justify-center shrink-0">
-            <Globe2 className="w-9 h-9 text-sky-300" />
-          </div>
+          <img
+            src="/assets/planets/planet_english_world.png"
+            alt="Planeta English World"
+            width={88}
+            height={88}
+            referrerPolicy="no-referrer"
+            className="w-20 h-20 sm:w-[88px] sm:h-[88px] object-contain shrink-0 pointer-events-none"
+            style={{ filter: 'drop-shadow(0 8px 18px rgba(56, 189, 248, 0.42))' }}
+          />
           <div className="space-y-1 flex-1">
             <div className="text-xs font-semibold uppercase tracking-wider text-sky-300">
               Galaxia Mente Curiosa · Planeta Bilingüe
